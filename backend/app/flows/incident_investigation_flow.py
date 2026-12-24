@@ -99,7 +99,9 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
         self.investigation = investigation
         self.llm = llm
         self.repo = repo
-        self.bundle_dir = (bundles_root / incident.bundle_id).resolve()
+        from app.config import resolve_bundle_dir
+
+        self.bundle_dir = resolve_bundle_dir(bundles_root, incident.bundle_id)
         self.tracker = tracker
         self.runtime = SharedToolRuntime(
             investigation=investigation,

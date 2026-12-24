@@ -59,7 +59,7 @@ data/bundles/ (Mounted Read-Only in Docker)   |   evaluation/ground_truth/ (Isol
 
 ## 4. Safety Design
 
-- **Read-Only Enforcement:** The tool registry (`backend/app/tools/registry.py`) contains only 19 read-only tools. Incident bundles are mounted `:ro` in `docker-compose.yml`.
+- **Read-Only Enforcement:** The tool registry (`backend/app/tools/registry.py`) contains only 19 read-only tools. Original incident bundles are mounted `:ro` in `docker-compose.yml`, while user-uploaded `.zip` bundles are validated in a separate writable `traceon_uploads` staging volume so original evidence is never modified.
 - **Path & Query Safety:** `resolve_safe_bundle_path` blocks `..`, absolute paths, drive letters, and symlink escapes. Uploaded `.zip` bundles are size-checked (10 MB) and scanned for path traversal.
 - **Redaction Before Persistence:** `redact_text` masks API keys, tokens, passwords, connection strings, emails, phone numbers, and SSNs before SQLite storage, LLM prompts, logs, or UI display.
 - **Untrusted Data Isolation:** Logs, commits, and source rows are wrapped in `<untrusted_data>` delimiters. Prompt-injection patterns are flagged (`PROMPT_INJECTION_DETECTED`) and surfaced in the UI.
@@ -91,13 +91,18 @@ python -c "from pathlib import Path; from evaluation.runner import run_evaluatio
 
 ---
 
-## 6. 5-Minute Demo Script
+## 6. Repeatable Hackathon Demo Script (`bundle-sql-transform-101`)
 
-1. **Overview:** Open `http://localhost:5173` to inspect live incident counts, verdict distribution, and token/latency metrics.
-2. **Incident Workspace:** Select `bundle-sql-transform-101` (or generate a new fault bundle like `cascading_failure` or `false_alarm`) and click **Start Autonomous Investigation**.
-3. **Live Investigation:** Watch the SSE state machine progress through `TRIAGE → HYPOTHESIZE → PLAN → ACT → EVALUATE → CHALLENGE → VERIFY → AWAITING_HUMAN_REVIEW` with live budget meters.
-4. **Hypothesis Board & Causal Graph:** Inspect competing hypotheses, see rejected alternatives, and click nodes/edges in the React Flow causal graph.
-5. **RCA Report & Evidence Explorer:** Click any `EV-...` chip on a verified claim to jump directly to the redacted, hash-verified evidence, then record a human review (`ACCEPT` / `REJECT` / `REQUEST_MORE_INVESTIGATION`) and export Markdown/JSON.
+1. **Open TRACEON Dashboard:** Navigate to `http://localhost:5173` (**Overview**).
+2. **Select Incident Bundle:** Open **Incident Workspace** and select `bundle-sql-transform-101` (leave **Use Replay Mode** unchecked for live NVIDIA NIM execution).
+3. **Start Investigation:** Click **Start Investigation** (redirects automatically to **Agent Workflow**).
+4. **OBSERVE & DETECT:** Watch `OBSERVE & DETECT` inspect alerts, metrics, run history, and logs to classify the incident, severity (`SEV3`), and first affected component.
+5. **INVESTIGATE:** Watch `INVESTIGATE` dynamically select read-only tools (`read_sql_transform`, `profile_source_data`, `get_git_history`, `get_git_diff`, etc.) and test competing hypotheses on **Hypothesis Board**.
+6. **DIAGNOSE:** Watch `DIAGNOSE` verify cited evidence IDs, challenge the leading hypothesis, and produce a verified root-cause diagnosis.
+7. **Evidence Explorer:** Open **Evidence Explorer** (or click any `EV-...` chip) to inspect redacted, SHA-256 hash-verified evidence records.
+8. **Causal Graph:** Open **Causal Graph** to inspect the NetworkX dependency topology and click nodes/edges to view cited evidence.
+9. **RCA Report:** Open **RCA Report** to review the verified root-cause claim (`CLM-1`), heuristic confidence breakdown, causal chain, and Markdown/JSON exports.
+10. **Human Review:** In **Human Review & Sign-Off**, click **Accept Diagnosis** to record the mandatory human review without altering the simulated platform.
 
 ---
 

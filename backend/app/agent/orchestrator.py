@@ -217,6 +217,10 @@ class InvestigationOrchestrator:
         self.repo.create_investigation(inv)
 
         bundle_dir = (self.bundles_root / incident.bundle_id).resolve()
+        if not (bundle_dir / "manifest.json").exists():
+            from app.config import resolve_bundle_dir
+
+            bundle_dir = resolve_bundle_dir(self.bundles_root, incident.bundle_id)
         dep_graph, _ = load_dependency_graph(bundle_dir)
         tracker = BudgetTracker(bcfg)
         trace_seq = [0]

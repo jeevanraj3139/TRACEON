@@ -67,6 +67,7 @@ def _make_test_container(tmp_path: Path) -> AppContainer:
     settings = Settings(
         TRACEON_DB_PATH=str(tmp_path / "test_api.db"),
         TRACEON_BUNDLES_DIR=str(bundles),
+        TRACEON_UPLOADS_DIR=str(tmp_path / "uploads"),
         TRACEON_RECORDINGS_DIR=str(tmp_path / "recordings"),
         LLM_API_KEY="",
     )
@@ -95,6 +96,50 @@ def test_api_health_scenarios_and_upload_security(tmp_path: Path) -> None:
     bad_buf.seek(0)
     r_bad = client.post("/api/scenarios/upload", files={"file": ("bad.zip", bad_buf.getvalue(), "application/zip")})
     assert r_bad.status_code == 400
+
+    # Collision with read-only bundle must be rejected (409)
+    dup_buf = io.BytesIO()
+    with zipfile.ZipFile(dup_buf, "w") as zf:
+        zf.writestr(
+            "manifest.json",
+            json.dumps(
+                {
+                    "bundle_id": "bundle-sql-transform-101",
+                    "name": "dup",
+                    "description": "dup",
+                    "fault_type": "sql_transform",
+                    "seed": 101,
+                }
+            ),
+        )
+    r_dup = client.post("/api/scenarios/upload", files={"file": ("dup.zip", dup_buf.getvalue(), "application/zip")})
+    assert r_dup.status_code == 409
+
+    # Valid upload goes into writable uploads_root and is available to list & create incident
+    ok_buf = io.BytesIO()
+    with zipfile.ZipFile(ok_buf, "w") as zf:
+        zf.writestr(
+            "manifest.json",
+            json.dumps(
+                {
+                    "bundle_id": "bundle-uploaded-test-901",
+                    "name": "Uploaded Test",
+                    "description": "Uploaded test bundle",
+                    "fault_type": "sql_transform",
+                    "seed": 901,
+                    "simulated": True,
+                }
+            ),
+        )
+    r_ok = client.post("/api/scenarios/upload", files={"file": ("ok.zip", ok_buf.getvalue(), "application/zip")})
+    assert r_ok.status_code == 200
+    assert r_ok.json()["bundle_id"] == "bundle-uploaded-test-901"
+    assert any(s["bundle_id"] == "bundle-uploaded-test-901" for s in client.get("/api/scenarios").json())
+    r_inc = client.post(
+        "/api/incidents",
+        json={"signal_title": "Uploaded test", "signal_source": "test", "bundle_id": "bundle-uploaded-test-901"},
+    )
+    assert r_inc.status_code == 200
 
 
 def test_api_full_investigation_lifecycle_sse_and_review(tmp_path: Path) -> None:

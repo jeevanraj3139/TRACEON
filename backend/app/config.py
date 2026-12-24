@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     traceon_env: str = Field(default="development", alias="TRACEON_ENV")
     traceon_db_path: str = Field(default="data/traceon.db", alias="TRACEON_DB_PATH")
     traceon_bundles_dir: str = Field(default="data/bundles", alias="TRACEON_BUNDLES_DIR")
+    traceon_uploads_dir: str = Field(default="data/uploads", alias="TRACEON_UPLOADS_DIR")
     traceon_recordings_dir: str = Field(default="data/recordings", alias="TRACEON_RECORDINGS_DIR")
     traceon_replay_mode: bool = Field(default=False, alias="TRACEON_REPLAY_MODE")
 
@@ -34,12 +35,31 @@ class Settings(BaseSettings):
         return Path(self.traceon_bundles_dir).resolve()
 
     @property
+    def uploads_root(self) -> Path:
+        return Path(self.traceon_uploads_dir).resolve()
+
+    @property
     def recordings_root(self) -> Path:
         return Path(self.traceon_recordings_dir).resolve()
 
     @property
     def db_path(self) -> Path:
         return Path(self.traceon_db_path).resolve()
+
+
+def resolve_bundle_dir(bundles_root: Path, bundle_id: str, uploads_root: Path | None = None) -> Path:
+    """Resolve a bundle directory from read-only bundles_root first, then writable uploads_root."""
+    safe_bid = Path(bundle_id).name
+    if safe_bid != bundle_id or ".." in safe_bid or not safe_bid:
+        return (bundles_root / "__invalid__").resolve()
+    ro_candidate = (bundles_root / safe_bid).resolve()
+    if ro_candidate.exists() and (ro_candidate / "manifest.json").exists():
+        return ro_candidate
+    up_root = (uploads_root or (bundles_root.parent / "uploads")).resolve()
+    up_candidate = (up_root / safe_bid).resolve()
+    if up_candidate.exists() and (up_candidate / "manifest.json").exists():
+        return up_candidate
+    return ro_candidate
 
 
 def get_settings() -> Settings:

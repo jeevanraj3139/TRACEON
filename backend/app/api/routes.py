@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import shutil
+import stat
 import threading
 import uuid
 import zipfile
@@ -16,6 +18,7 @@ from pydantic import BaseModel, Field
 from app.agent.orchestrator import InvestigationOrchestrator
 from app.agent.report import build_investigation_graph, render_report_markdown
 from app.api.deps import AppContainer, get_container
+from app.config import resolve_bundle_dir
 from app.llm import LLMConfigurationError
 from app.models import (
     AgentExecution,
@@ -100,15 +103,21 @@ def get_overview(c: AppContainer = Depends(get_container)) -> dict[str, Any]:
 # ---- Scenarios ----
 @router.get("/scenarios", response_model=list[ScenarioInfo])
 def list_scenarios(c: AppContainer = Depends(get_container)) -> list[ScenarioInfo]:
-    root = c.settings.bundles_root
-    if not root.exists():
-        return []
+    seen: set[str] = set()
     out: list[ScenarioInfo] = []
-    for p in sorted(root.iterdir()):
-        manifest_file = p / "manifest.json"
-        if p.is_dir() and manifest_file.exists():
-            m = json.loads(manifest_file.read_text(encoding="utf-8"))
-            out.append(ScenarioInfo(**m))
+    for root in (c.settings.bundles_root, c.settings.uploads_root):
+        if not root.exists():
+            continue
+        for p in sorted(root.iterdir()):
+            if p.name.startswith("."):
+                continue
+            manifest_file = p / "manifest.json"
+            if p.is_dir() and manifest_file.exists():
+                m = json.loads(manifest_file.read_text(encoding="utf-8"))
+                info = ScenarioInfo(**m)
+                if info.bundle_id not in seen:
+                    seen.add(info.bundle_id)
+                    out.append(info)
     return out
 
 
@@ -122,13 +131,23 @@ def generate_new_scenario(req: ScenarioGenerateRequest, c: AppContainer = Depend
     if req.fault_type not in FAULT_INJECTORS:
         raise HTTPException(status_code=400, detail=f"Unknown fault_type '{req.fault_type}'")
     gt_dir = Path("evaluation/ground_truth")
-    return generate_scenario(
-        fault_type=req.fault_type,
-        seed=req.seed,
-        bundles_dir=c.settings.bundles_root,
-        ground_truth_dir=gt_dir,
-        bundle_id=req.bundle_id,
-    )
+    try:
+        return generate_scenario(
+            fault_type=req.fault_type,
+            seed=req.seed,
+            bundles_dir=c.settings.bundles_root,
+            ground_truth_dir=gt_dir,
+            bundle_id=req.bundle_id,
+        )
+    except OSError:
+        c.settings.uploads_root.mkdir(parents=True, exist_ok=True)
+        return generate_scenario(
+            fault_type=req.fault_type,
+            seed=req.seed,
+            bundles_dir=c.settings.uploads_root,
+            ground_truth_dir=gt_dir,
+            bundle_id=req.bundle_id,
+        )
 
 
 @router.post("/scenarios/upload")
@@ -142,10 +161,17 @@ async def upload_bundle(file: UploadFile = File(...), c: AppContainer = Depends(
     except zipfile.BadZipFile as exc:
         raise HTTPException(status_code=400, detail="Uploaded file must be a valid .zip archive.") from exc
 
-    # Reject path traversal in zip members
-    for name in zf.namelist():
+    max_uncompressed = 50 * 1024 * 1024
+    total_uncompressed = 0
+    for member in zf.infolist():
+        name = member.filename
         if name.startswith("/") or name.startswith("\\") or ".." in Path(name).parts or ":" in name:
             raise HTTPException(status_code=400, detail=f"Path traversal detected in archive member: {name}")
+        if stat.S_ISLNK(member.external_attr >> 16):
+            raise HTTPException(status_code=400, detail=f"Symlink entries are not allowed in archive: {name}")
+        total_uncompressed += member.file_size
+        if total_uncompressed > max_uncompressed:
+            raise HTTPException(status_code=413, detail="Uncompressed archive exceeds 50 MB safety limit.")
 
     if "manifest.json" not in zf.namelist():
         raise HTTPException(status_code=400, detail="Bundle archive must contain manifest.json at root.")
@@ -157,20 +183,38 @@ async def upload_bundle(file: UploadFile = File(...), c: AppContainer = Depends(
         raise HTTPException(status_code=400, detail=f"Invalid manifest.json: {exc}") from exc
 
     safe_bid = Path(info.bundle_id).name
-    if safe_bid != info.bundle_id or ".." in safe_bid:
+    if safe_bid != info.bundle_id or ".." in safe_bid or not safe_bid or safe_bid.startswith("."):
         raise HTTPException(status_code=400, detail="Invalid bundle_id in manifest.json")
 
-    target_dir = (c.settings.bundles_root / safe_bid).resolve()
-    target_dir.mkdir(parents=True, exist_ok=True)
-    for member in zf.infolist():
-        if member.is_dir():
-            continue
-        dest = (target_dir / member.filename).resolve()
-        dest.relative_to(target_dir)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(zf.read(member.filename))
+    ro_existing = (c.settings.bundles_root / safe_bid).resolve()
+    if ro_existing.exists():
+        raise HTTPException(
+            status_code=409,
+            detail=f"Bundle '{safe_bid}' already exists in read-only evidence store. Use a new bundle_id.",
+        )
 
-    bundle_hash = compute_bundle_hash(target_dir)
+    uploads_root = c.settings.uploads_root
+    staging_dir = (uploads_root / ".staging" / uuid.uuid4().hex).resolve()
+    target_dir = (uploads_root / safe_bid).resolve()
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        for member in zf.infolist():
+            if member.is_dir():
+                continue
+            rel = Path(*Path(member.filename.replace("\\", "/")).parts)
+            dest = (staging_dir / rel).resolve()
+            dest.relative_to(staging_dir)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(zf.read(member.filename))
+
+        bundle_hash = compute_bundle_hash(staging_dir)
+        if target_dir.exists():
+            shutil.rmtree(target_dir)
+        shutil.move(str(staging_dir), str(target_dir))
+    finally:
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir, ignore_errors=True)
+
     return {"bundle_id": safe_bid, "bundle_hash": bundle_hash, "simulated": info.simulated}
 
 
@@ -182,7 +226,7 @@ def list_incidents(c: AppContainer = Depends(get_container)) -> list[Incident]:
 
 @router.post("/incidents", response_model=Incident)
 def create_incident(req: IncidentCreate, c: AppContainer = Depends(get_container)) -> Incident:
-    bundle_dir = (c.settings.bundles_root / req.bundle_id).resolve()
+    bundle_dir = resolve_bundle_dir(c.settings.bundles_root, req.bundle_id, c.settings.uploads_root)
     if not bundle_dir.exists() or not (bundle_dir / "manifest.json").exists():
         raise HTTPException(status_code=404, detail=f"Bundle '{req.bundle_id}' not found.")
     inc = Incident(
@@ -316,7 +360,7 @@ def get_investigation_graph(investigation_id: str, c: AppContainer = Depends(get
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found.")
     report = c.repo.get_report(investigation_id)
-    bundle_dir = (c.settings.bundles_root / inv.bundle_id).resolve()
+    bundle_dir = resolve_bundle_dir(c.settings.bundles_root, inv.bundle_id, c.settings.uploads_root)
     return build_investigation_graph(investigation_id, bundle_dir, report, inv.first_affected_component)
 
 

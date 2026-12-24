@@ -11,6 +11,7 @@ services:
       # Incident bundles are mounted strictly read-only
       - ./data/bundles:/app/data/bundles:ro
       - ./data/recordings:/app/data/recordings:ro
+      - traceon_uploads:/app/data/uploads
       - traceon_db:/app/data/db
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
@@ -30,3 +31,4 @@ services:
 
 volumes:
   traceon_db:
+  traceon_uploads:
