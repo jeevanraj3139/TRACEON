@@ -92,6 +92,9 @@ export function App() {
   const [health, setHealth] = useState<{ model: string; llm_configured: boolean; replay_mode_default: boolean } | null>(
     null
   );
+  const [llmVerified, setLlmVerified] = useState<"VERIFIED" | "KEY_MISSING" | "AUTH_FAILED" | "ERROR" | "CHECKING" | null>(
+    null
+  );
 
   const refreshList = async () => {
     try {
@@ -101,6 +104,15 @@ export function App() {
       setBackendConnected(true);
       if (invs.length > 0 && !activeInvId) {
         setActiveInvId(invs[0].id);
+      }
+      if (h.llm_configured) {
+        setLlmVerified((prev) => (prev === "VERIFIED" ? "VERIFIED" : "CHECKING"));
+        api
+          .healthLlm()
+          .then((res) => setLlmVerified(res.status))
+          .catch(() => setLlmVerified("ERROR"));
+      } else {
+        setLlmVerified("KEY_MISSING");
       }
     } catch {
       setBackendConnected(false);
@@ -209,14 +221,24 @@ export function App() {
             <span className="text-text-muted">NVIDIA NIM</span>
             <span
               className={
-                health?.llm_configured
+                llmVerified === "VERIFIED"
                   ? "text-accent"
                   : health?.replay_mode_default
                     ? "text-amber-400"
-                    : "text-red-400"
+                    : health?.llm_configured
+                      ? "text-amber-400"
+                      : "text-red-400"
               }
             >
-              {health?.llm_configured ? "Online" : health?.replay_mode_default ? "Replay Only" : "Key Missing"}
+              {llmVerified === "VERIFIED"
+                ? "Verified"
+                : health?.replay_mode_default
+                  ? "Replay Mode"
+                  : health?.llm_configured
+                    ? llmVerified === "AUTH_FAILED"
+                      ? "Auth Failed"
+                      : "Configured"
+                    : "Key Missing"}
             </span>
           </div>
           <div className="flex items-center justify-between text-[10px] text-text-muted pt-1 border-t border-border-subtle/60">
@@ -230,7 +252,12 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 bg-bg-canvas bg-tech-grid p-5 md:p-8 overflow-y-auto">
-        <div key={screen} className="max-w-7xl mx-auto animate-page-enter">
+        <div key={screen} className="max-w-7xl mx-auto animate-page-enter space-y-4">
+          {health && !health.llm_configured && !health.replay_mode_default && (
+            <div className="p-3 bg-red-500/10 border border-red-500/35 rounded text-xs font-mono text-red-300">
+              NVIDIA NIM API key is missing. Add LLM_API_KEY to the project-root .env file and restart the backend.
+            </div>
+          )}
           {screen === "overview" && (
             <OverviewPage
               onSelectInvestigation={(id) => {

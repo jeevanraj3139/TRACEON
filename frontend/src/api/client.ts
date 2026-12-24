@@ -38,6 +38,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => request<{ status: string; model: string; llm_configured: boolean; replay_mode_default: boolean }>("/health"),
+  healthLlm: () =>
+    request<{
+      status: "VERIFIED" | "KEY_MISSING" | "AUTH_FAILED" | "ERROR";
+      model: string;
+      key_configured: boolean;
+      auth_ok: boolean;
+      request_ok: boolean;
+      replay_mode_default: boolean;
+      detail: string;
+    }>("/health/llm"),
   overview: () => request<OverviewData>("/overview"),
   listScenarios: () => request<ScenarioInfo[]>("/scenarios"),
   listFaultTypes: () => request<string[]>("/scenarios/fault-types"),

@@ -62,14 +62,71 @@ class EvaluationRunRequest(BaseModel):
 
 @router.get("/health")
 def health(c: AppContainer = Depends(get_container)) -> dict[str, Any]:
-    has_key = bool(c.settings.llm_api_key and c.settings.llm_api_key != "your_nvidia_nim_api_key_here")
     return {
         "status": "ok",
         "model": c.settings.llm_model,
-        "llm_configured": has_key,
+        "llm_configured": c.settings.is_llm_configured,
         "replay_mode_default": c.settings.traceon_replay_mode,
         "bundles_dir": str(c.settings.bundles_root),
     }
+
+
+@router.get("/health/llm")
+def verify_llm_connectivity(c: AppContainer = Depends(get_container)) -> dict[str, Any]:
+    """Perform a small, real authenticated check against NVIDIA NIM without leaking credentials."""
+    if not c.settings.is_llm_configured:
+        return {
+            "status": "KEY_MISSING",
+            "model": c.settings.llm_model,
+            "key_configured": False,
+            "auth_ok": False,
+            "request_ok": False,
+            "replay_mode_default": c.settings.traceon_replay_mode,
+            "detail": "NVIDIA NIM API key is missing. Add LLM_API_KEY to the project-root .env file and restart the backend.",
+        }
+
+    import httpx
+
+    url = f"{c.settings.llm_base_url.rstrip('/')}/chat/completions"
+    headers = {"Authorization": f"Bearer {c.settings.llm_api_key}", "Content-Type": "application/json"}
+    payload = {
+        "model": c.settings.llm_model,
+        "messages": [{"role": "user", "content": "Reply with OK."}],
+        "max_tokens": 8,
+        "temperature": 0,
+    }
+    try:
+        resp = httpx.post(url, headers=headers, json=payload, timeout=20.0)
+        if resp.status_code in (401, 403):
+            return {
+                "status": "AUTH_FAILED",
+                "model": c.settings.llm_model,
+                "key_configured": True,
+                "auth_ok": False,
+                "request_ok": False,
+                "replay_mode_default": c.settings.traceon_replay_mode,
+                "detail": f"NVIDIA NIM authentication failed (HTTP {resp.status_code}). Check your LLM_API_KEY.",
+            }
+        resp.raise_for_status()
+        return {
+            "status": "VERIFIED",
+            "model": c.settings.llm_model,
+            "key_configured": True,
+            "auth_ok": True,
+            "request_ok": True,
+            "replay_mode_default": c.settings.traceon_replay_mode,
+            "detail": "NVIDIA NIM authentication and chat completion succeeded.",
+        }
+    except Exception as exc:
+        return {
+            "status": "ERROR",
+            "model": c.settings.llm_model,
+            "key_configured": True,
+            "auth_ok": False,
+            "request_ok": False,
+            "replay_mode_default": c.settings.traceon_replay_mode,
+            "detail": f"NVIDIA NIM request failed: {type(exc).__name__}",
+        }
 
 
 @router.get("/overview")
@@ -293,11 +350,10 @@ def start_investigation(req: InvestigationStartRequest, c: AppContainer = Depend
         return {"investigation_id": inv_id, "status": "STARTED"}
 
     # Live CrewAI Flow execution (no silent ReplayLLM fallback)
-    key = (c.settings.llm_api_key or "").strip()
-    if not key or key == "your_nvidia_nim_api_key_here":
+    if not c.settings.is_llm_configured:
         raise HTTPException(
             status_code=400,
-            detail="LLM_API_KEY is not configured. Set LLM_API_KEY in .env or explicitly request replay_mode=true.",
+            detail="NVIDIA NIM API key is missing. Add LLM_API_KEY to the project-root .env file and restart the backend.",
         )
 
     def _on_event(ev: TraceEvent) -> None:
@@ -477,13 +533,11 @@ def get_evaluation_results(c: AppContainer = Depends(get_container)) -> list[Eva
 
 @router.post("/evaluation/run", response_model=EvaluationReport)
 def run_evaluation_endpoint(req: EvaluationRunRequest, c: AppContainer = Depends(get_container)) -> EvaluationReport:
-    if not req.replay_mode:
-        key = (c.settings.llm_api_key or "").strip()
-        if not key or key == "your_nvidia_nim_api_key_here":
-            raise HTTPException(
-                status_code=400,
-                detail="LLM_API_KEY is not configured in .env. Set a valid NVIDIA NIM API key or use Replay Mode.",
-            )
+    if not req.replay_mode and not c.settings.is_llm_configured:
+        raise HTTPException(
+            status_code=400,
+            detail="NVIDIA NIM API key is missing. Add LLM_API_KEY to the project-root .env file and restart the backend.",
+        )
 
     if not _eval_lock.acquire(blocking=False):
         raise HTTPException(status_code=409, detail="An evaluation run is already in progress.")

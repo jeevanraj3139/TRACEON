@@ -118,7 +118,7 @@ export function WorkspacePage({ llmConfigured = null, onInvestigationStarted }: 
 
       {error && <ErrorBanner message={error} />}
       {!replayMode && llmConfigured === false && (
-        <ErrorBanner message="LLM_API_KEY is not configured in .env. Add your NVIDIA NIM key and restart the backend to run live investigations, or check Replay Mode if a recording exists." />
+        <ErrorBanner message="NVIDIA NIM API key is missing. Add LLM_API_KEY to the project-root .env file and restart the backend." />
       )}
       {notice && (
         <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/35 rounded text-xs font-mono text-emerald-300 flex items-center gap-2">

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +17,18 @@ class Settings(BaseSettings):
     llm_api_key: str = Field(default="", alias="LLM_API_KEY")
     llm_model: str = Field(default="nvidia/nemotron-3.5-lightning-30b-a3b", alias="LLM_MODEL")
     llm_temperature: float = Field(default=0.0, alias="LLM_TEMPERATURE")
+
+    @field_validator("llm_api_key", "llm_model", "llm_base_url", mode="before")
+    @classmethod
+    def _strip_quotes_and_whitespace(cls, v: object) -> object:
+        if isinstance(v, str):
+            return v.strip().strip('"').strip("'").strip()
+        return v
+
+    @property
+    def is_llm_configured(self) -> bool:
+        k = (self.llm_api_key or "").strip()
+        return bool(k and k != "your_nvidia_nim_api_key_here")
 
     traceon_env: str = Field(default="development", alias="TRACEON_ENV")
     traceon_db_path: str = Field(default="data/traceon.db", alias="TRACEON_DB_PATH")
