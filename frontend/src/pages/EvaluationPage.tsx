@@ -3,6 +3,7 @@ import { Play, BarChart3 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { api } from "../api/client";
 import type { EvaluationReport } from "../types/api";
+import { EmptyState, ErrorBanner, PageHeader, Panel, SectionLabel } from "../components/ui";
 
 export function EvaluationPage() {
   const [reports, setReports] = useState<EvaluationReport[]>([]);
@@ -66,61 +67,77 @@ export function EvaluationPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Evaluation Benchmark</h1>
-          <p className="text-sm text-text-secondary">
-            Adaptive TRACEON Agent vs Fixed-Sequence Baseline across all scenarios (3x repeat runs).
-          </p>
-        </div>
-        <button
-          onClick={handleRun}
-          disabled={running}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-accent hover:bg-accent-hover disabled:opacity-50 text-white"
-        >
-          <Play className="w-4 h-4" />
-          {running ? "Running Suite (3x)..." : "Run Evaluation Suite"}
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="BENCHMARK & ABLATION"
+        title="Evaluation"
+        subtitle="Adaptive TRACEON multi-agent workflow vs Fixed-Sequence Baseline across all scenarios."
+        actions={
+          <button
+            onClick={handleRun}
+            disabled={running}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider rounded bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-ink transition-colors"
+          >
+            <Play className="w-3.5 h-3.5" />
+            {running ? "Running Suite (3x)..." : "Run Evaluation Suite"}
+          </button>
+        }
+      />
 
-      {error && <div className="p-3 bg-red-500/10 border border-red-500/30 rounded text-sm text-red-300">{error}</div>}
+      {error && <ErrorBanner message={error} />}
 
       {!latest ? (
-        <div className="p-10 text-center text-sm text-text-muted bg-bg-surface border border-border-subtle rounded-lg">
-          <BarChart3 className="w-8 h-8 mx-auto mb-2 text-text-muted" />
-          No evaluation runs recorded yet. Click "Run Evaluation Suite" to benchmark adaptive agent vs fixed baseline.
-        </div>
+        <EmptyState
+          icon={<BarChart3 className="w-8 h-8" />}
+          title="No evaluation runs recorded yet"
+          description='Click "Run Evaluation Suite" to benchmark the adaptive agent against the fixed baseline.'
+        />
       ) : (
         <>
-          <div className="bg-bg-surface border border-border-subtle rounded-lg p-5">
-            <h2 className="text-sm font-medium text-text-secondary mb-4">Agent vs Baseline (%)</h2>
+          <Panel className="p-5">
+            <div className="flex items-center justify-between mb-4">
+              <SectionLabel>Adaptive Agent vs Fixed Baseline (%)</SectionLabel>
+              <span className="text-[11px] font-mono text-text-muted">Run ID: {latest.id}</span>
+            </div>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <XAxis dataKey="metric" stroke="#94A3B8" fontSize={12} />
-                  <YAxis stroke="#94A3B8" fontSize={12} domain={[0, 100]} />
-                  <Tooltip contentStyle={{ backgroundColor: "#11161F", borderColor: "#2C374B" }} />
-                  <Legend />
-                  <Bar dataKey="agent" name="Adaptive Agent" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="baseline" name="Fixed Baseline" fill="#64748B" radius={[4, 4, 0, 0]} />
+                  <XAxis dataKey="metric" stroke="#929B93" fontSize={11} tickLine={false} axisLine={{ stroke: "#28302A" }} />
+                  <YAxis stroke="#929B93" fontSize={11} domain={[0, 100]} tickLine={false} axisLine={{ stroke: "#28302A" }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#151A17",
+                      borderColor: "#343F37",
+                      color: "#E8EDE8",
+                      fontSize: 12,
+                      fontFamily: "JetBrains Mono, monospace",
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12, fontFamily: "JetBrains Mono, monospace" }} />
+                  <Bar dataKey="agent" name="Adaptive Agent" fill="#B7E36B" radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="baseline" name="Fixed Baseline" fill="#626B64" radius={[2, 2, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          </Panel>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {latest.summaries.map((s) => (
-              <div key={s.runner_type} className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-2 text-xs font-mono">
-                <div className="text-sm font-semibold text-text-primary">{s.runner_type}</div>
-                <div className="grid grid-cols-2 gap-2 text-text-secondary">
-                  <div>Total Runs: {s.total_runs}</div>
+              <Panel key={s.runner_type} className="p-4 space-y-3 text-xs font-mono">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
+                  <span className="text-sm font-semibold text-accent">{s.runner_type}</span>
+                  <span className="text-text-muted">{s.total_runs} runs</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 text-text-secondary tabular-nums">
+                  <div>Root-Cause Acc: {(s.root_cause_accuracy * 100).toFixed(1)}%</div>
+                  <div>Held-Out Acc: {(s.held_out_accuracy * 100).toFixed(1)}%</div>
+                  <div>Evidence Cov: {(s.evidence_coverage_ratio * 100).toFixed(1)}%</div>
                   <div>False Positive Rate: {(s.false_positive_rate * 100).toFixed(1)}%</div>
                   <div>Abstention Acc: {(s.abstention_accuracy * 100).toFixed(1)}%</div>
                   <div>Avg Tool Calls: {s.avg_tool_calls.toFixed(1)}</div>
                   <div>Avg Tokens: {s.avg_tokens.toFixed(0)}</div>
                   <div>Avg Latency: {s.avg_latency_seconds.toFixed(2)}s</div>
                 </div>
-              </div>
+              </Panel>
             ))}
           </div>
         </>

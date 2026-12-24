@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Download, CheckCircle2, XCircle, HelpCircle, ShieldCheck } from "lucide-react";
+import { Download, CheckCircle2, XCircle, HelpCircle, ShieldCheck, AlertTriangle } from "lucide-react";
 import { api } from "../api/client";
 import type { DiagnosticReport, HumanReview, HumanReviewDecision } from "../types/api";
 import { SeverityBadge, SimulatedBadge, VerdictBadge } from "../components/Badges";
+import { ErrorBanner, LoadingSkeleton, PageHeader, Panel, SectionLabel } from "../components/ui";
 
 interface Props {
   investigationId: string;
@@ -68,201 +69,290 @@ export function ReportPage({ investigationId, onJumpEvidence }: Props) {
     }
   };
 
-  if (error) return <div className="p-6 text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg">{error}</div>;
-  if (!report) return <div className="p-6 text-sm text-text-secondary">Loading diagnostic report...</div>;
+  if (error) return <ErrorBanner message={error} />;
+  if (!report) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="ENGINEERING INCIDENT REPORT" title="Diagnostic Report" />
+        <LoadingSkeleton rows={4} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl font-semibold tracking-tight">Diagnostic Report</h1>
-          <VerdictBadge verdict={report.verdict} />
-          <SeverityBadge severity={report.severity} />
-          {report.simulated && <SimulatedBadge />}
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleExportMarkdown}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-bg-surface border border-border-strong hover:bg-bg-hover"
-          >
-            <Download className="w-3.5 h-3.5" /> Export Markdown
-          </button>
-          <button
-            onClick={handleExportJson}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-bg-surface border border-border-strong hover:bg-bg-hover"
-          >
-            <Download className="w-3.5 h-3.5" /> Export JSON
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="LEVEL 01 VERIFIED RCA REPORT"
+        title={`Diagnostic Report · ${investigationId}`}
+        subtitle="Evidence-grounded root-cause analysis. Level 01 ends at human review — no automated remediation is executed."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <VerdictBadge verdict={report.verdict} />
+            <SeverityBadge severity={report.severity} />
+            {report.simulated && <SimulatedBadge />}
+            <button
+              onClick={handleExportMarkdown}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded bg-bg-elevated border border-border-strong hover:bg-bg-hover text-text-primary transition-colors"
+            >
+              <Download className="w-3.5 h-3.5 text-accent" /> Markdown
+            </button>
+            <button
+              onClick={handleExportJson}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded bg-bg-elevated border border-border-strong hover:bg-bg-hover text-text-primary transition-colors"
+            >
+              <Download className="w-3.5 h-3.5 text-accent" /> JSON
+            </button>
+          </div>
+        }
+      />
 
       {/* Summary Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-1">
-          <div className="text-xs text-text-secondary uppercase">Classification & Component</div>
-          <div className="font-mono text-sm font-medium">{report.classification}</div>
-          <div className="text-xs text-text-muted font-mono">First affected: {report.first_affected_component}</div>
-        </div>
-        <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-1">
-          <div className="text-xs text-text-secondary uppercase">Heuristic Confidence</div>
-          <div className="font-mono text-sm font-semibold text-accent">
+        <Panel className="p-4 space-y-1.5">
+          <SectionLabel>Classification & Component</SectionLabel>
+          <div className="font-mono text-sm font-semibold text-text-primary">{report.classification}</div>
+          <div className="text-xs text-text-secondary font-mono">First affected: {report.first_affected_component}</div>
+        </Panel>
+        <Panel className="p-4 space-y-1.5">
+          <SectionLabel>Heuristic Confidence</SectionLabel>
+          <div className="font-mono text-lg font-semibold text-accent tabular-nums">
             {report.confidence.level} ({(report.confidence.score * 100).toFixed(0)}%)
           </div>
           <div className="text-[11px] text-text-muted">{report.confidence.note}</div>
-        </div>
-        <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-1">
-          <div className="text-xs text-text-secondary uppercase">Blast Radius</div>
+        </Panel>
+        <Panel className="p-4 space-y-1.5">
+          <SectionLabel>Blast Radius</SectionLabel>
           <div className="flex flex-wrap gap-1 pt-1">
             {report.blast_radius.length === 0 ? (
-              <span className="text-xs text-text-muted">None</span>
+              <span className="text-xs font-mono text-text-muted">None</span>
             ) : (
               report.blast_radius.map((b) => (
-                <span key={b} className="px-1.5 py-0.5 text-[11px] font-mono rounded bg-bg-elevated border border-border-subtle">
+                <span key={b} className="px-2 py-0.5 text-[11px] font-mono rounded bg-bg-elevated border border-border-subtle text-text-primary">
                   {b}
                 </span>
               ))
             )}
           </div>
-        </div>
+        </Panel>
       </div>
 
-      {/* Root Causes with clickable evidence chips */}
-      <div className="bg-bg-surface border border-border-subtle rounded-lg p-5 space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary">Verified Root-Cause Claims</h2>
+      {/* Prominent Root Cause Section */}
+      <Panel className="p-5 space-y-4 border-l-2 border-l-accent">
+        <SectionLabel>Verified Root-Cause Claims</SectionLabel>
         {report.root_causes.length === 0 ? (
-          <p className="text-sm text-text-muted">No verified root-cause claims produced.</p>
+          <p className="text-sm text-text-muted font-mono">No verified root-cause claims produced.</p>
         ) : (
-          report.root_causes.map((c) => (
-            <div key={c.id} className="p-3 bg-bg-elevated border border-border-subtle rounded-md space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-text-muted">{c.id}</span>
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono rounded ${
-                    c.verified ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"
-                  }`}
-                >
-                  <ShieldCheck className="w-3 h-3" /> {c.verification_status}
-                </span>
-              </div>
-              <p className="text-sm text-text-primary">{c.statement}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {c.evidence_ids.map((eid) => (
-                  <button
-                    key={eid}
-                    onClick={() => onJumpEvidence(eid)}
-                    className="px-2 py-0.5 text-xs font-mono rounded bg-accent/15 text-accent hover:bg-accent/25"
+          <div className="space-y-3">
+            {report.root_causes.map((c) => (
+              <div key={c.id} className="p-4 bg-bg-elevated border border-border-subtle rounded space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs text-text-muted">{c.id}</span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono uppercase rounded border ${
+                      c.verified
+                        ? "bg-emerald-500/12 text-emerald-400 border-emerald-500/35"
+                        : "bg-amber-500/12 text-amber-400 border-amber-500/35"
+                    }`}
                   >
-                    {eid}
-                  </button>
-                ))}
+                    <ShieldCheck className="w-3 h-3" /> {c.verification_status}
+                  </span>
+                </div>
+                <p className="text-sm font-medium text-text-primary leading-relaxed">{c.statement}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {c.evidence_ids.map((eid) => (
+                    <button
+                      key={eid}
+                      onClick={() => onJumpEvidence(eid)}
+                      className="px-2 py-0.5 text-[11px] font-mono rounded bg-accent/12 text-accent border border-accent/25 hover:bg-accent/20"
+                    >
+                      {eid}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
-        <div className="pt-2 border-t border-border-subtle text-sm">
-          <span className="font-medium text-text-secondary">Symptom vs Actual Cause: </span>
+        <div className="pt-3 border-t border-border-subtle text-xs leading-relaxed">
+          <span className="font-mono uppercase text-text-muted mr-2">Symptom vs Actual Cause:</span>
           <span className="text-text-primary">{report.symptom_vs_actual_cause}</span>
         </div>
-      </div>
+      </Panel>
+
+      {/* Causal Chain & Timeline */}
+      {(report.causal_chain.length > 0 || report.timeline.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Panel className="p-4 space-y-3">
+            <SectionLabel>Causal Chain</SectionLabel>
+            {report.causal_chain.length === 0 ? (
+              <p className="text-xs font-mono text-text-muted">No causal chain links recorded.</p>
+            ) : (
+              <div className="space-y-2 text-xs">
+                {report.causal_chain.map((link, i) => (
+                  <div key={i} className="p-2.5 bg-bg-elevated border border-border-subtle rounded space-y-1">
+                    <div className="font-mono text-accent">
+                      {link.source_component} → {link.target_component}
+                    </div>
+                    <div className="text-text-secondary">{link.mechanism}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel className="p-4 space-y-3">
+            <SectionLabel>Incident Timeline</SectionLabel>
+            {report.timeline.length === 0 ? (
+              <p className="text-xs font-mono text-text-muted">No timeline entries recorded.</p>
+            ) : (
+              <div className="space-y-2 text-xs max-h-60 overflow-y-auto pr-1">
+                {report.timeline.map((t, i) => (
+                  <div key={i} className="p-2.5 bg-bg-elevated border border-border-subtle rounded space-y-1">
+                    <div className="font-mono text-[11px] text-text-muted">
+                      {t.timestamp} · {t.component}
+                    </div>
+                    <div className="text-text-primary">{t.event}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+        </div>
+      )}
 
       {/* Confidence Breakdown & Severity Rules */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Confidence Breakdown</h3>
-          <ul className="space-y-1 text-xs font-mono text-text-secondary">
+        <Panel className="p-4 space-y-2.5">
+          <SectionLabel>Confidence Breakdown</SectionLabel>
+          <ul className="space-y-1.5 text-xs font-mono text-text-secondary">
             {report.confidence.factors.map((f, i) => (
-              <li key={i}>• {f}</li>
+              <li key={i}>· {f}</li>
             ))}
           </ul>
-        </div>
-        <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">Severity Rules Fired</h3>
-          <ul className="space-y-1 text-xs">
+        </Panel>
+        <Panel className="p-4 space-y-2.5">
+          <SectionLabel>Severity Rules Fired</SectionLabel>
+          <ul className="space-y-1.5 text-xs">
             {report.severity_rules_fired.map((r) => (
               <li key={r.rule_id} className="flex items-center justify-between gap-2">
                 <span className={r.matched ? "text-text-primary" : "text-text-muted"}>
                   <span className="font-mono">{r.rule_id}</span>: {r.description}
                 </span>
-                <span className={`font-mono ${r.matched ? "text-amber-400" : "text-text-muted"}`}>
+                <span className={`font-mono text-[11px] ${r.matched ? "text-amber-400" : "text-text-muted"}`}>
                   {r.matched ? "MATCHED" : "NO"}
                 </span>
               </li>
             ))}
           </ul>
-        </div>
+        </Panel>
       </div>
 
+      {/* Missing Evidence & Rejected Hypotheses */}
+      {(report.missing_evidence.length > 0 || report.rejected_hypotheses.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Panel className="p-4 space-y-2.5">
+            <SectionLabel className="flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Missing Evidence ({report.missing_evidence.length})
+            </SectionLabel>
+            {report.missing_evidence.length === 0 ? (
+              <p className="text-xs font-mono text-text-muted">None.</p>
+            ) : (
+              <ul className="space-y-1.5 text-xs text-text-secondary">
+                {report.missing_evidence.map((m, i) => (
+                  <li key={i} className="p-2 bg-bg-elevated border border-border-subtle rounded">
+                    <div className="font-mono text-amber-300">{m.description}</div>
+                    <div className="text-text-muted mt-0.5">{m.how_to_obtain}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel className="p-4 space-y-2.5">
+            <SectionLabel>Rejected Hypotheses ({report.rejected_hypotheses.length})</SectionLabel>
+            {report.rejected_hypotheses.length === 0 ? (
+              <p className="text-xs font-mono text-text-muted">None.</p>
+            ) : (
+              <ul className="space-y-1.5 text-xs text-text-secondary">
+                {report.rejected_hypotheses.map((rh) => (
+                  <li key={rh.hypothesis_id} className="p-2 bg-bg-elevated border border-border-subtle rounded">
+                    <span className="font-mono text-red-400">{rh.hypothesis_id}</span>: {rh.statement}{" "}
+                    <span className="text-text-muted">({rh.reason})</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+      )}
+
       {/* Suggested Next Checks (Advice Only) */}
-      <div className="bg-bg-surface border border-border-subtle rounded-lg p-4 space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-          Suggested Next Checks for Human Operator (Advice Only — Level 01 Never Executes)
-        </h3>
-        <ul className="list-disc list-inside text-sm text-text-primary space-y-1">
+      <Panel className="p-4 space-y-2.5">
+        <SectionLabel>Suggested Next Checks for Human Operator (Advice Only — Level 01 Never Executes)</SectionLabel>
+        <ul className="list-disc list-inside text-xs text-text-primary space-y-1.5 leading-relaxed">
           {report.suggested_next_checks.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
         </ul>
-      </div>
+      </Panel>
 
       {/* Human Review Panel */}
-      <div className="bg-bg-surface border border-border-strong rounded-lg p-5 space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary">
-          Human Review & Sign-Off (Records Review Only)
-        </h2>
+      <Panel elevated className="p-5 space-y-4 border-border-strong">
+        <SectionLabel>Human Review & Sign-Off (Records Review Only)</SectionLabel>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="text"
             value={reviewer}
             onChange={(e) => setReviewer(e.target.value)}
             placeholder="Reviewer ID"
-            className="bg-bg-elevated border border-border-strong rounded px-3 py-2 text-sm font-mono"
+            className="bg-bg-canvas border border-border-strong rounded px-3 py-2 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
           />
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Review note (optional)..."
-            className="sm:col-span-2 bg-bg-elevated border border-border-strong rounded px-3 py-2 text-sm"
+            className="sm:col-span-2 bg-bg-canvas border border-border-strong rounded px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-accent"
           />
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             disabled={saving}
             onClick={() => submitDecision("ACCEPT")}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded bg-emerald-600 hover:bg-emerald-500 text-white"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold rounded bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
           >
-            <CheckCircle2 className="w-4 h-4" /> Accept Diagnosis
+            <CheckCircle2 className="w-3.5 h-3.5" /> Accept Diagnosis
           </button>
           <button
             disabled={saving}
             onClick={() => submitDecision("REQUEST_MORE_INVESTIGATION")}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded bg-amber-600 hover:bg-amber-500 text-white"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold rounded bg-amber-600 hover:bg-amber-500 text-white transition-colors"
           >
-            <HelpCircle className="w-4 h-4" /> Request More Investigation
+            <HelpCircle className="w-3.5 h-3.5" /> Request More Investigation
           </button>
           <button
             disabled={saving}
             onClick={() => submitDecision("REJECT")}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded bg-red-600 hover:bg-red-500 text-white"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-semibold rounded bg-red-600 hover:bg-red-500 text-white transition-colors"
           >
-            <XCircle className="w-4 h-4" /> Reject Diagnosis
+            <XCircle className="w-3.5 h-3.5" /> Reject Diagnosis
           </button>
         </div>
 
         {reviews.length > 0 && (
           <div className="pt-3 border-t border-border-subtle space-y-2">
             {reviews.map((rev) => (
-              <div key={rev.id} className="text-xs flex items-center justify-between bg-bg-elevated px-3 py-2 rounded">
+              <div key={rev.id} className="text-xs flex flex-wrap items-center justify-between gap-2 bg-bg-canvas border border-border-subtle px-3 py-2 rounded">
                 <span>
                   <span className="font-mono font-semibold text-accent">{rev.decision}</span> by{" "}
-                  <span className="font-mono">{rev.reviewer}</span> — {rev.note || "No note"}
+                  <span className="font-mono text-text-primary">{rev.reviewer}</span> — {rev.note || "No note"}
                 </span>
-                <span className="font-mono text-text-muted">{new Date(rev.created_at).toLocaleString()}</span>
+                <span className="font-mono text-[11px] text-text-muted">{new Date(rev.created_at).toLocaleString()}</span>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

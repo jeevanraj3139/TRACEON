@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Search, ShieldAlert } from "lucide-react";
+import { Search, ShieldAlert, FileSearch } from "lucide-react";
 import { api } from "../api/client";
 import type { Evidence } from "../types/api";
 import { SimulatedBadge, TrustFlagBadge } from "../components/Badges";
+import { EmptyState, PageHeader, Panel } from "../components/ui";
 
 interface Props {
   investigationId: string;
@@ -35,33 +36,30 @@ export function EvidencePage({ investigationId, highlightedEvidenceId }: Props) 
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Evidence Explorer</h1>
-          <p className="text-sm text-text-secondary">
-            Redacted, hash-verified, read-only evidence records collected during investigation.
-          </p>
-        </div>
-        <SimulatedBadge />
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="FORENSIC EVIDENCE CONSOLE"
+        title="Evidence Explorer"
+        subtitle={`Redacted, SHA-256 hash-verified, read-only evidence records for ${investigationId}.`}
+        actions={<SimulatedBadge />}
+      />
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 bg-bg-surface border border-border-subtle rounded-lg p-3">
+      <Panel className="p-3 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-text-muted absolute left-3 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-text-muted absolute left-3 top-2.5" />
           <input
             type="text"
-            placeholder="Search evidence ID, reference, or content..."
+            placeholder="Search evidence ID, reference, or redacted content..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-bg-elevated border border-border-strong rounded-md pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:border-accent"
+            className="w-full bg-bg-elevated border border-border-strong rounded pl-9 pr-3 py-1.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
           />
         </div>
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
-          className="bg-bg-elevated border border-border-strong rounded-md px-3 py-1.5 text-sm font-mono"
+          className="bg-bg-elevated border border-border-strong rounded px-3 py-1.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
         >
           {sources.map((s) => (
             <option key={s} value={s}>
@@ -69,41 +67,47 @@ export function EvidencePage({ investigationId, highlightedEvidenceId }: Props) 
             </option>
           ))}
         </select>
-        <label className="inline-flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer">
+        <label className="inline-flex items-center gap-1.5 text-xs font-mono text-text-secondary cursor-pointer">
           <input
             type="checkbox"
             checked={flaggedOnly}
             onChange={(e) => setFlaggedOnly(e.target.checked)}
-            className="rounded border-border-strong bg-bg-elevated"
+            className="rounded border-border-strong bg-bg-elevated accent-[#B7E36B]"
           />
           <ShieldAlert className="w-3.5 h-3.5 text-amber-400" /> Trust Flags Only
         </label>
-      </div>
+      </Panel>
 
       {filtered.length === 0 ? (
-        <div className="p-8 text-center text-sm text-text-muted bg-bg-surface border border-border-subtle rounded-lg">
-          No matching evidence records.
-        </div>
+        <EmptyState
+          icon={<FileSearch className="w-7 h-7" />}
+          title="No matching evidence records"
+          description="Adjust your search query or source filter to inspect collected evidence."
+        />
       ) : (
         <div className="space-y-3">
           {filtered.map((ev) => {
             const isHighlighted = highlightedEvidenceId === ev.id;
             return (
-              <div
+              <Panel
                 key={ev.id}
-                className={`bg-bg-surface border rounded-lg p-4 space-y-2 ${
+                className={`p-4 space-y-2.5 ${
                   isHighlighted ? "border-accent ring-1 ring-accent" : "border-border-subtle"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                    <span className="px-2 py-0.5 rounded bg-accent/15 text-accent font-semibold">{ev.id}</span>
-                    <span className="px-2 py-0.5 rounded bg-bg-elevated border border-border-strong">{ev.source_type}</span>
+                    <span className="px-2 py-0.5 rounded bg-accent/12 text-accent border border-accent/30 font-semibold">
+                      {ev.id}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-bg-elevated border border-border-strong text-text-primary">
+                      {ev.source_type}
+                    </span>
                     <span className="text-text-secondary">{ev.source_reference}</span>
                     {ev.simulated && <SimulatedBadge />}
                   </div>
-                  <div className="text-xs font-mono text-text-muted">
-                    {ev.event_timestamp || ev.retrieved_at} • sha256:{ev.content_hash}
+                  <div className="text-[11px] font-mono text-text-muted">
+                    {ev.event_timestamp || ev.retrieved_at} · sha256:{ev.content_hash}
                   </div>
                 </div>
 
@@ -115,10 +119,10 @@ export function EvidencePage({ investigationId, highlightedEvidenceId }: Props) 
                   </div>
                 )}
 
-                <pre className="p-3 bg-bg-canvas border border-border-subtle rounded text-xs font-mono text-text-secondary overflow-x-auto max-h-64 whitespace-pre-wrap">
+                <pre className="p-3 bg-bg-canvas border border-border-subtle rounded text-xs font-mono text-text-secondary overflow-x-auto max-h-64 whitespace-pre-wrap leading-relaxed">
                   {ev.redacted_content}
                 </pre>
-              </div>
+              </Panel>
             );
           })}
         </div>

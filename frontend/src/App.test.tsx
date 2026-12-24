@@ -37,6 +37,6 @@ describe("TRACEON Frontend", () => {
     render(<App />);
     expect(screen.getByText("TRACEON")).toBeInTheDocument();
     expect(screen.getByText("SIMULATED")).toBeInTheDocument();
-    expect(await screen.findByText("Platform Overview")).toBeInTheDocument();
+    expect(await screen.findByText("Incident Command Centre")).toBeInTheDocument();
   });
 });

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Play, PlusCircle, Upload, AlertCircle, Sparkles } from "lucide-react";
+import { Play, PlusCircle, Upload, Sparkles, CheckCircle2 } from "lucide-react";
 import { api } from "../api/client";
 import type { ScenarioInfo } from "../types/api";
 import { SimulatedBadge } from "../components/Badges";
+import { ErrorBanner, PageHeader, Panel, SectionLabel } from "../components/ui";
 
 interface Props {
   onInvestigationStarted: (investigationId: string) => void;
@@ -41,6 +42,8 @@ export function WorkspacePage({ onInvestigationStarted }: Props) {
   useEffect(() => {
     loadData();
   }, []);
+
+  const selectedMeta = scenarios.find((s) => s.bundle_id === selectedBundle);
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,147 +108,158 @@ export function WorkspacePage({ onInvestigationStarted }: Props) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Incident Workspace</h1>
-        <p className="text-sm text-text-secondary">
-          Submit an abnormal signal, generate a seeded logistics fault bundle, or upload a custom bundle.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="SIGNAL INTAKE & SCENARIO LAUNCHER"
+        title="Incident Workspace"
+        subtitle="Select an incident bundle, inspect its metadata, or generate a deterministic logistics fault scenario."
+        actions={<SimulatedBadge />}
+      />
 
-      {error && (
-        <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-md text-sm text-red-300 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <ErrorBanner message={error} />}
       {notice && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-md text-sm text-emerald-300">
-          {notice}
+        <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/35 rounded text-xs font-mono text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{notice}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Submit Signal & Start Investigation */}
-        <form
-          onSubmit={handleStartInvestigation}
-          className="lg:col-span-2 bg-bg-surface border border-border-subtle rounded-lg p-5 space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary">
-              1. Submit Signal & Launch Investigation
-            </h2>
-            <SimulatedBadge />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Target Incident Bundle</label>
-            <select
-              value={selectedBundle}
-              onChange={(e) => setSelectedBundle(e.target.value)}
-              className="w-full bg-bg-elevated border border-border-strong rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:border-accent"
-            >
-              {scenarios.map((s) => (
-                <option key={s.bundle_id} value={s.bundle_id}>
-                  {s.bundle_id} — {s.name} {s.held_out ? "[HELD-OUT]" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Signal Title</label>
-            <input
-              type="text"
-              value={signalTitle}
-              onChange={(e) => setSignalTitle(e.target.value)}
-              required
-              className="w-full bg-bg-elevated border border-border-strong rounded-md px-3 py-2 text-sm focus:outline-none focus:border-accent"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1">Signal Source</label>
-              <input
-                type="text"
-                value={signalSource}
-                onChange={(e) => setSignalSource(e.target.value)}
-                className="w-full bg-bg-elevated border border-border-strong rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:border-accent"
-              />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Left Column: Launch Investigation */}
+        <Panel className="lg:col-span-2 p-5">
+          <form onSubmit={handleStartInvestigation} className="space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+              <SectionLabel>01 · Launch Autonomous Investigation</SectionLabel>
+              <span className="text-[10px] font-mono text-text-muted">READ-ONLY SANDBOX</span>
             </div>
-            <div className="flex items-end pb-2">
-              <label className="inline-flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={replayMode}
-                  onChange={(e) => setReplayMode(e.target.checked)}
-                  className="rounded border-border-strong bg-bg-elevated text-accent focus:ring-accent"
-                />
-                Use Replay Mode (recorded LLM trace)
-              </label>
-            </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={busy || !selectedBundle}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-accent hover:bg-accent-hover disabled:opacity-50 text-white transition-colors"
-          >
-            <Play className="w-4 h-4" />
-            {busy ? "Starting..." : "Start Autonomous Investigation"}
-          </button>
-        </form>
-
-        {/* Generate or Upload */}
-        <div className="space-y-4">
-          <form onSubmit={handleGenerate} className="bg-bg-surface border border-border-subtle rounded-lg p-5 space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-accent" /> 2. Generate Scenario
-            </h2>
             <div>
-              <label className="block text-xs text-text-secondary mb-1">Fault Class</label>
+              <label className="block text-xs font-mono text-text-secondary mb-1.5">Target Incident Bundle</label>
               <select
-                value={genFault}
-                onChange={(e) => setGenFault(e.target.value)}
-                className="w-full bg-bg-elevated border border-border-strong rounded-md px-3 py-2 text-sm font-mono"
+                value={selectedBundle}
+                onChange={(e) => setSelectedBundle(e.target.value)}
+                className="w-full bg-bg-elevated border border-border-strong rounded px-3 py-2 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
               >
-                {faultTypes.map((ft) => (
-                  <option key={ft} value={ft}>
-                    {ft}
+                {scenarios.map((s) => (
+                  <option key={s.bundle_id} value={s.bundle_id}>
+                    {s.bundle_id} — {s.name} {s.held_out ? "[HELD-OUT]" : ""}
                   </option>
                 ))}
               </select>
             </div>
+
+            {selectedMeta && (
+              <div className="p-3 rounded bg-bg-elevated border border-border-subtle text-xs space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
+                  <span className="text-accent">{selectedMeta.bundle_id}</span>
+                  <span className="text-[10px] uppercase text-text-muted">
+                    {selectedMeta.held_out ? "HELD-OUT TEST SCENARIO" : "BENCHMARK SCENARIO"}
+                  </span>
+                </div>
+                <div className="text-text-secondary">{selectedMeta.description || selectedMeta.name}</div>
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs text-text-secondary mb-1">Deterministic Seed</label>
+              <label className="block text-xs font-mono text-text-secondary mb-1.5">Signal Title</label>
               <input
-                type="number"
-                value={genSeed}
-                onChange={(e) => setGenSeed(Number(e.target.value))}
-                className="w-full bg-bg-elevated border border-border-strong rounded-md px-3 py-2 text-sm font-mono"
+                type="text"
+                value={signalTitle}
+                onChange={(e) => setSignalTitle(e.target.value)}
+                required
+                className="w-full bg-bg-elevated border border-border-strong rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
               />
             </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium rounded-md bg-bg-elevated hover:bg-bg-hover border border-border-strong transition-colors"
-            >
-              <PlusCircle className="w-4 h-4" /> Generate Bundle
-            </button>
-          </form>
 
-          <div className="bg-bg-surface border border-border-subtle rounded-lg p-5 space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary flex items-center gap-1.5">
-              <Upload className="w-4 h-4 text-accent" /> 3. Upload Bundle (.zip)
-            </h2>
-            <p className="text-xs text-text-muted">Max 10 MB. Validated for schema & path traversal.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-mono text-text-secondary mb-1.5">Signal Source</label>
+                <input
+                  type="text"
+                  value={signalSource}
+                  onChange={(e) => setSignalSource(e.target.value)}
+                  className="w-full bg-bg-elevated border border-border-strong rounded px-3 py-2 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
+                />
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="inline-flex items-center gap-2 text-xs font-mono text-text-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={replayMode}
+                    onChange={(e) => setReplayMode(e.target.checked)}
+                    className="rounded border-border-strong bg-bg-elevated accent-[#B7E36B]"
+                  />
+                  Use Replay Mode (recorded trace)
+                </label>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={busy || !selectedBundle}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-mono font-semibold uppercase tracking-wider rounded bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-ink transition-colors"
+              >
+                <Play className="w-3.5 h-3.5" />
+                {busy ? "Starting Flow..." : "Start Investigation"}
+              </button>
+            </div>
+          </form>
+        </Panel>
+
+        {/* Right Column: Generate or Upload */}
+        <div className="space-y-4">
+          <Panel className="p-5">
+            <form onSubmit={handleGenerate} className="space-y-3">
+              <div className="flex items-center gap-1.5 pb-2 border-b border-border-subtle">
+                <Sparkles className="w-3.5 h-3.5 text-accent" />
+                <SectionLabel>02 · Generate Scenario</SectionLabel>
+              </div>
+              <div>
+                <label className="block text-[11px] font-mono text-text-secondary mb-1">Failure Domain</label>
+                <select
+                  value={genFault}
+                  onChange={(e) => setGenFault(e.target.value)}
+                  className="w-full bg-bg-elevated border border-border-strong rounded px-3 py-1.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
+                >
+                  {faultTypes.map((ft) => (
+                    <option key={ft} value={ft}>
+                      {ft}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-mono text-text-secondary mb-1">Deterministic Seed</label>
+                <input
+                  type="number"
+                  value={genSeed}
+                  onChange={(e) => setGenSeed(Number(e.target.value))}
+                  className="w-full bg-bg-elevated border border-border-strong rounded px-3 py-1.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-mono font-medium rounded bg-bg-elevated hover:bg-bg-hover border border-border-strong text-text-primary transition-colors"
+              >
+                <PlusCircle className="w-3.5 h-3.5 text-accent" /> Generate Bundle
+              </button>
+            </form>
+          </Panel>
+
+          <Panel className="p-5 space-y-3">
+            <div className="flex items-center gap-1.5 pb-2 border-b border-border-subtle">
+              <Upload className="w-3.5 h-3.5 text-accent" />
+              <SectionLabel>03 · Upload Bundle (.zip)</SectionLabel>
+            </div>
+            <p className="text-[11px] font-mono text-text-muted">Max 10 MB · Schema & path-traversal validated.</p>
             <input
               type="file"
               accept=".zip"
               onChange={handleUpload}
-              className="block w-full text-xs text-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-bg-elevated file:text-text-primary hover:file:bg-bg-hover"
+              className="block w-full text-xs font-mono text-text-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-border-strong file:bg-bg-elevated file:text-text-primary hover:file:bg-bg-hover"
             />
-          </div>
+          </Panel>
         </div>
       </div>
     </div>

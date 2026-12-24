@@ -5,31 +5,32 @@ export default {
     extend: {
       colors: {
         bg: {
-          canvas: "#0A0D12",
-          surface: "#11161F",
-          elevated: "#161C28",
-          hover: "#1C2433",
+          canvas: "#0B0D0C",
+          surface: "#111513",
+          panel: "#151A17",
+          elevated: "#1A201C",
+          hover: "#202722",
         },
         border: {
-          subtle: "#1E2634",
-          strong: "#2C374B",
+          subtle: "#28302A",
+          strong: "#343F37",
         },
         text: {
-          primary: "#E6EDF6",
-          secondary: "#94A3B8",
-          muted: "#64748B",
+          primary: "#E8EDE8",
+          secondary: "#929B93",
+          muted: "#626B64",
         },
         accent: {
-          DEFAULT: "#3B82F6",
-          hover: "#2563EB",
-          soft: "rgba(59, 130, 246, 0.14)",
+          DEFAULT: "#B7E36B",
+          hover: "#C9F18A",
+          soft: "rgba(183, 227, 107, 0.12)",
+          ink: "#0B0D0C",
         },
         status: {
-          confirmed: "#10B981",
+          confirmed: "#4ADE80",
           warning: "#F59E0B",
-          critical: "#EF4444",
-          info: "#3B82F6",
-          neutral: "#64748B",
+          critical: "#E05A5A",
+          neutral: "#626B64",
         },
       },
       fontFamily: {

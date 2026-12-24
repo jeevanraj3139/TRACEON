@@ -10,7 +10,6 @@ import {
   Radio,
   Search,
   Terminal,
-  Shield,
 } from "lucide-react";
 import { api } from "./api/client";
 import type { Investigation } from "./types/api";
@@ -38,11 +37,58 @@ type Screen =
   | "trace"
   | "evaluation";
 
+interface NavItem {
+  id: Screen;
+  label: string;
+  icon: React.ReactNode;
+  needsInv?: boolean;
+}
+
+const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
+  {
+    title: "COMMAND",
+    items: [
+      { id: "overview", label: "Overview", icon: <Activity className="w-3.5 h-3.5" /> },
+      { id: "workspace", label: "Incident Workspace", icon: <PlusSquare className="w-3.5 h-3.5" /> },
+      { id: "live", label: "Live Investigation", icon: <Radio className="w-3.5 h-3.5" />, needsInv: true },
+    ],
+  },
+  {
+    title: "INTELLIGENCE",
+    items: [
+      { id: "agents", label: "Agent Workflow", icon: <Bot className="w-3.5 h-3.5" />, needsInv: true },
+      { id: "hypotheses", label: "Hypothesis Board", icon: <Layers className="w-3.5 h-3.5" />, needsInv: true },
+      { id: "evidence", label: "Evidence Explorer", icon: <Search className="w-3.5 h-3.5" />, needsInv: true },
+      { id: "graph", label: "Causal Graph", icon: <GitBranch className="w-3.5 h-3.5" />, needsInv: true },
+    ],
+  },
+  {
+    title: "REPORTING",
+    items: [
+      { id: "report", label: "RCA Report", icon: <FileText className="w-3.5 h-3.5" />, needsInv: true },
+      { id: "trace", label: "Reasoning Trace", icon: <Terminal className="w-3.5 h-3.5" />, needsInv: true },
+      { id: "evaluation", label: "Evaluation", icon: <BarChart3 className="w-3.5 h-3.5" /> },
+    ],
+  },
+];
+
+function TraceonMark() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true" className="shrink-0">
+      <rect x="1.5" y="1.5" width="25" height="25" rx="3" stroke="#28302A" fill="#151A17" />
+      <circle cx="14" cy="14" r="7" stroke="#B7E36B" strokeWidth="1.4" strokeOpacity="0.85" />
+      <circle cx="14" cy="14" r="2.2" fill="#B7E36B" />
+      <path d="M14 4V8M14 20V24M4 14H8M20 14H24" stroke="#929B93" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
 export function App() {
   const [screen, setScreen] = useState<Screen>("overview");
   const [investigations, setInvestigations] = useState<Investigation[]>([]);
   const [activeInvId, setActiveInvId] = useState<string>("");
   const [highlightedEvidenceId, setHighlightedEvidenceId] = useState<string | null>(null);
+  const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
   const [health, setHealth] = useState<{ model: string; llm_configured: boolean; replay_mode_default: boolean } | null>(
     null
   );
@@ -52,11 +98,12 @@ export function App() {
       const [invs, h] = await Promise.all([api.listInvestigations(), api.health()]);
       setInvestigations(invs);
       setHealth(h);
+      setBackendConnected(true);
       if (invs.length > 0 && !activeInvId) {
         setActiveInvId(invs[0].id);
       }
     } catch {
-      // backend may be starting
+      setBackendConnected(false);
     }
   };
 
@@ -69,94 +116,113 @@ export function App() {
     setScreen("evidence");
   };
 
-  const navItems: Array<{ id: Screen; label: string; icon: React.ReactNode; needsInv?: boolean }> = [
-    { id: "overview", label: "Overview", icon: <Activity className="w-4 h-4" /> },
-    { id: "workspace", label: "Incident Workspace", icon: <PlusSquare className="w-4 h-4" /> },
-    { id: "agents", label: "Agent Workflow", icon: <Bot className="w-4 h-4" />, needsInv: true },
-    { id: "live", label: "Live Investigation", icon: <Radio className="w-4 h-4" />, needsInv: true },
-    { id: "hypotheses", label: "Hypothesis Board", icon: <Layers className="w-4 h-4" />, needsInv: true },
-    { id: "evidence", label: "Evidence Explorer", icon: <Search className="w-4 h-4" />, needsInv: true },
-    { id: "graph", label: "Causal Graph", icon: <GitBranch className="w-4 h-4" />, needsInv: true },
-    { id: "report", label: "RCA Report", icon: <FileText className="w-4 h-4" />, needsInv: true },
-    { id: "trace", label: "Reasoning Trace", icon: <Terminal className="w-4 h-4" />, needsInv: true },
-    { id: "evaluation", label: "Evaluation", icon: <BarChart3 className="w-4 h-4" /> },
-  ];
-
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-bg-canvas text-text-primary">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-bg-surface border-b md:border-b-0 md:border-r border-border-subtle flex flex-col shrink-0">
-        <div className="p-4 border-b border-border-subtle flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-accent/20 border border-accent/40 flex items-center justify-center text-accent">
-              <Shield className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="text-sm font-semibold tracking-tight">TRACEON</div>
-              <div className="text-[10px] font-mono text-text-muted uppercase">Level 01 Intelligence</div>
+      {/* Fixed Left Sidebar */}
+      <aside className="w-full md:w-64 bg-bg-surface border-b md:border-b-0 md:border-r border-border-subtle flex flex-col shrink-0 md:sticky md:top-0 md:h-screen">
+        {/* Brand Header */}
+        <div className="px-4 py-3.5 border-b border-border-subtle flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <TraceonMark />
+            <div className="min-w-0">
+              <div className="text-sm font-semibold tracking-wider text-text-primary">TRACEON</div>
+              <div className="text-[10px] font-mono text-text-muted truncate">Autonomous Incident Intelligence</div>
             </div>
           </div>
           <SimulatedBadge />
         </div>
 
         {/* Active Investigation Selector */}
-        <div className="p-3 border-b border-border-subtle">
-          <label className="block text-[10px] font-mono uppercase text-text-muted mb-1">Active Investigation</label>
+        <div className="px-3 py-3 border-b border-border-subtle bg-bg-canvas/40">
+          <label className="block text-[10px] font-mono uppercase tracking-[0.14em] text-text-muted mb-1.5">
+            Active Investigation
+          </label>
           <select
             aria-label="Active Investigation"
             value={activeInvId}
             onChange={(e) => setActiveInvId(e.target.value)}
-            className="w-full bg-bg-elevated border border-border-strong rounded px-2.5 py-1.5 text-xs font-mono"
+            className="w-full bg-bg-elevated border border-border-strong rounded px-2.5 py-1.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
           >
-            {investigations.length === 0 && <option value="">None yet</option>}
+            {investigations.length === 0 && <option value="">No investigations yet</option>}
             {investigations.map((inv) => (
               <option key={inv.id} value={inv.id}>
-                {inv.id} ({inv.verdict || inv.state})
+                {inv.id} · {inv.verdict || inv.state}
               </option>
             ))}
           </select>
         </div>
 
-        <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto" aria-label="Primary Navigation">
-          {navItems.map((item) => {
-            const disabled = Boolean(item.needsInv && !activeInvId);
-            const active = screen === item.id;
-            return (
-              <button
-                key={item.id}
-                disabled={disabled}
-                onClick={() => setScreen(item.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors text-left ${
-                  active
-                    ? "bg-accent/15 text-accent border border-accent/30"
-                    : disabled
-                      ? "text-text-muted opacity-40 cursor-not-allowed"
-                      : "text-text-secondary hover:bg-bg-hover hover:text-text-primary"
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+        {/* Grouped Navigation */}
+        <nav className="flex-1 px-2.5 py-3 space-y-4 overflow-y-auto" aria-label="Primary Navigation">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.title} className="space-y-1">
+              <div className="px-2.5 text-[10px] font-mono uppercase tracking-[0.16em] text-text-muted">
+                {section.title}
+              </div>
+              <div className="space-y-0.5">
+                {section.items.map((item) => {
+                  const disabled = Boolean(item.needsInv && !activeInvId);
+                  const active = screen === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      disabled={disabled}
+                      onClick={() => setScreen(item.id)}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded text-xs font-medium transition-all duration-150 text-left border-l-2 ${
+                        active
+                          ? "bg-accent/10 text-accent border-accent"
+                          : disabled
+                            ? "text-text-muted opacity-35 cursor-not-allowed border-transparent"
+                            : "text-text-secondary border-transparent hover:bg-bg-hover hover:text-text-primary"
+                      }`}
+                    >
+                      <span className={active ? "text-accent" : "text-text-muted"}>{item.icon}</span>
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        <div className="p-3 border-t border-border-subtle text-[11px] font-mono text-text-muted space-y-1">
-          <div>Model: {health?.model || "connecting..."}</div>
-          <div>
-            LLM:{" "}
-            {health?.llm_configured ? (
-              <span className="text-emerald-400">API KEY SET</span>
-            ) : (
-              <span className="text-amber-400">NO KEY (REPLAY ONLY)</span>
-            )}
+        {/* System Status Footer */}
+        <div className="px-3.5 py-3 border-t border-border-subtle bg-bg-canvas/50 text-[11px] font-mono space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-text-muted">Backend</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  backendConnected === true
+                    ? "bg-emerald-400"
+                    : backendConnected === false
+                      ? "bg-red-400"
+                      : "bg-text-muted"
+                }`}
+              />
+              <span className={backendConnected ? "text-emerald-400" : "text-text-secondary"}>
+                {backendConnected === true ? "Connected" : backendConnected === false ? "Offline" : "Checking"}
+              </span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-text-muted">NVIDIA NIM</span>
+            <span className={health?.llm_configured ? "text-accent" : "text-amber-400"}>
+              {health?.llm_configured ? "Online" : "Replay Only"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[10px] text-text-muted pt-1 border-t border-border-subtle/60">
+            <span className="truncate max-w-[140px]" title={health?.model || ""}>
+              {health?.model ? health.model.split("/").pop() : "—"}
+            </span>
+            <span>v0.1.0</span>
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 md:p-7 overflow-y-auto">
-        <div className="max-w-7xl mx-auto">
+      <main className="flex-1 bg-bg-canvas bg-tech-grid p-5 md:p-8 overflow-y-auto">
+        <div key={screen} className="max-w-7xl mx-auto animate-page-enter">
           {screen === "overview" && (
             <OverviewPage
               onSelectInvestigation={(id) => {

@@ -16,14 +16,63 @@
 
 body {
   font-family: "Inter", system-ui, sans-serif;
-  background-color: #0a0d12;
-  color: #e6edf6;
+  background-color: #0b0d0c;
+  color: #e8ede8;
+  -webkit-font-smoothing: antialiased;
 }
 
 code,
 pre,
 .font-mono {
   font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Subtle industrial technical grid */
+.bg-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(40, 48, 42, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(40, 48, 42, 0.24) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 0.2s ease-out both;
+}
+
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+.animate-flow-dash {
+  stroke-dasharray: 4 4;
+  animation: flowDash 0.9s linear infinite;
+}
+
+@keyframes limePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(183, 227, 107, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(183, 227, 107, 0);
+  }
+}
+
+.animate-lime-pulse {
+  animation: limePulse 2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -37,18 +86,18 @@ pre,
   }
 }
 
-/* Custom scrollbar for dark enterprise UI */
+/* Custom scrollbar for dark industrial UI */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0d12;
+  background: #0b0d0c;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2c374b;
-  border-radius: 3px;
+  background: #28302a;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4b66;
+  background: #343f37;
 }
