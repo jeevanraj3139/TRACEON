@@ -1,0 +1,16 @@
+[
+  {
+    "incident_id": "INC-HIST-014",
+    "date": "2026-10-12",
+    "component": "carrier_webhook_api",
+    "summary": "Transient 429 rate limits from Carrier Webhook API during morning dispatch peak.",
+    "resolution_note": "Backoff tuning resolved transient spikes."
+  },
+  {
+    "incident_id": "INC-HIST-029",
+    "date": "2026-11-03",
+    "component": "sql_transforms",
+    "summary": "Warehouse freshness alert caused by BigQuery slot contention during backfill.",
+    "resolution_note": "Backfill paused."
+  }
+]

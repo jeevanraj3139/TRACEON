@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-schema-contract-102",
+  "name": "Column Resolution Failure (Schema Contract)",
+  "description": "Upstream raw table schema v13 renames hub_id to facility_code.",
+  "fault_type": "schema_contract",
+  "seed": 102,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "cff3b4ffd76c4b3c"
+}

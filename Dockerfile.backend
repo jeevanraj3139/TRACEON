@@ -1,0 +1,19 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY backend/requirements.txt /app/backend/requirements.txt
+RUN pip install --no-cache-dir -r /app/backend/requirements.txt
+
+COPY backend /app/backend
+COPY simulator /app/simulator
+COPY evaluation /app/evaluation
+
+ENV PYTHONPATH=/app/backend:/app
+ENV TRACEON_BUNDLES_DIR=/app/data/bundles
+ENV TRACEON_DB_PATH=/app/data/db/traceon.db
+ENV TRACEON_RECORDINGS_DIR=/app/data/recordings
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

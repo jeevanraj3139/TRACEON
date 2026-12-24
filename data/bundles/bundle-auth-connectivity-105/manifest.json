@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-auth-connectivity-105",
+  "name": "IAM Permission Revoked (Auth/Connectivity)",
+  "description": "Service account sa-dbt-runner denied bigquery.jobs.create.",
+  "fault_type": "auth_connectivity",
+  "seed": 105,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "05384703c9df227b"
+}

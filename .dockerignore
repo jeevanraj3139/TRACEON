@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+data/*.db*
+data/eval_scratch.db*
+frontend/dist

@@ -1,0 +1,14 @@
+failure_class: app_code
+description: Application or service-level software defects in ingestion or serving APIs.
+signals_to_look_for:
+  - Unhandled exceptions or stack traces in application logs
+  - Recent commit touching service application code
+candidate_tools:
+  - search_application_logs
+  - get_git_history
+  - get_git_diff
+  - get_api_dependency_stats
+confirming_checks:
+  - Match stack trace or error message to a recent application code diff
+refuting_checks:
+  - Rule out downstream data staleness or external API outages

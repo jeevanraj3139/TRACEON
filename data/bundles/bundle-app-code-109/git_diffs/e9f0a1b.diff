@@ -1,0 +1,5 @@
+--- a/services/tracking_api/serializer.py
++++ b/services/tracking_api/serializer.py
+@@ -12,1 +12,1 @@
+-    return float(row['cost_per_kg'] or 0.0)
++    return Decimal(row['cost_per_kg'])  # raises TypeError on None

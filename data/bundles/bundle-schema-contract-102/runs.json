@@ -1,0 +1,47 @@
+[
+  {
+    "run_id": "run-102-101",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T07:00:00+00:00",
+    "ended_at": "2026-12-20T07:08:00+00:00",
+    "rows_processed": 147851,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-102-102",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T08:00:00+00:00",
+    "ended_at": "2026-12-20T08:08:00+00:00",
+    "rows_processed": 149292,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-102-103",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T09:00:00+00:00",
+    "ended_at": "2026-12-20T09:09:00+00:00",
+    "rows_processed": 150530,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-102-104",
+    "pipeline": "logistics_daily_mart",
+    "status": "FAILED",
+    "started_at": "2026-12-20T09:48:00+00:00",
+    "ended_at": "2026-12-20T09:49:00+00:00",
+    "rows_processed": 0,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v13",
+    "error": "Name hub_id not found inside s at [4:32]"
+  }
+]

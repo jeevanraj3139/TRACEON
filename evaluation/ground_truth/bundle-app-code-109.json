@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "app_code",
+  "expected_root_cause_component": "tracking_api",
+  "expected_root_cause_keywords": [
+    "TypeError",
+    "Decimal",
+    "e9f0a1b",
+    "serializer.py"
+  ],
+  "required_evidence_sources": [
+    "application_log",
+    "git_diff",
+    "metrics"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-app-code-109",
+  "fault_type": "app_code",
+  "held_out": false
+}

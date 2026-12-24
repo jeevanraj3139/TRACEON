@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "auth_connectivity",
+  "expected_root_cause_component": "auth_iam",
+  "expected_root_cause_keywords": [
+    "DENIED",
+    "403",
+    "sa-dbt-runner",
+    "bigquery.jobs.create"
+  ],
+  "required_evidence_sources": [
+    "iam_events",
+    "pipeline_log",
+    "run_history"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-auth-connectivity-105",
+  "fault_type": "auth_connectivity",
+  "held_out": false
+}

@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-misleading-change-112",
+  "name": "Noisy Config + Hidden IAM Revocation (Misleading)",
+  "description": "Recent tracking_api config change is unrelated noise.",
+  "fault_type": "misleading_change",
+  "seed": 112,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "444057f5a9eb9ca3"
+}

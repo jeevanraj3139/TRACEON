@@ -1,0 +1,20 @@
+{
+  "expected_verdict": "UNCONFIRMED",
+  "expected_classification": "UNCERTAIN",
+  "expected_failure_class": "unknown",
+  "expected_root_cause_component": "delivery_dashboard",
+  "expected_root_cause_keywords": [
+    "insufficient",
+    "missing",
+    "unconfirmed"
+  ],
+  "required_evidence_sources": [
+    "alerts",
+    "metrics"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": true,
+  "bundle_id": "bundle-insufficient-evidence-111",
+  "fault_type": "insufficient_evidence",
+  "held_out": false
+}

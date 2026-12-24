@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-held-out-1-115",
+  "name": "Held-Out Unfamiliar Scenario 1",
+  "description": "Unseen OOMKilled batch_size misconfiguration.",
+  "fault_type": "held_out_1",
+  "seed": 115,
+  "simulated": true,
+  "held_out": true,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "51996cac949c0ed1"
+}

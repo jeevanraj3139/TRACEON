@@ -1,0 +1,22 @@
+{
+  "provider": "GCP (Simulated)",
+  "region": "asia-south1",
+  "services": {
+    "BigQuery": {
+      "status": "OPERATIONAL",
+      "incidents": []
+    },
+    "PubSub": {
+      "status": "OPERATIONAL",
+      "incidents": []
+    },
+    "CloudIAM": {
+      "status": "OPERATIONAL",
+      "incidents": []
+    },
+    "CloudRun": {
+      "status": "OPERATIONAL",
+      "incidents": []
+    }
+  }
+}

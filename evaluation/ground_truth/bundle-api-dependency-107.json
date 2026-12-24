@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "api_dependency",
+  "expected_root_cause_component": "carrier_webhook_api",
+  "expected_root_cause_keywords": [
+    "carrier_webhook_api",
+    "429",
+    "5xx",
+    "DEGRADED"
+  ],
+  "required_evidence_sources": [
+    "api_stats",
+    "application_log",
+    "metrics"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-api-dependency-107",
+  "fault_type": "api_dependency",
+  "held_out": false
+}

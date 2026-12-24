@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-false-alarm-110",
+  "name": "Holiday Volume Spike (False Alarm)",
+  "description": "Planned holiday throughput 2.4x baseline with zero errors.",
+  "fault_type": "false_alarm",
+  "seed": 110,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "0076634b29b166b5"
+}

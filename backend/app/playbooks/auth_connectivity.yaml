@@ -1,0 +1,14 @@
+failure_class: auth_connectivity
+description: Expired credentials, IAM permission revocations, or network connectivity failures.
+signals_to_look_for:
+  - Permission denied, 401/403, or connection timeout events
+  - Recent IAM policy or service account changes
+candidate_tools:
+  - get_iam_and_connectivity_events
+  - search_pipeline_logs
+  - search_application_logs
+  - diff_config
+confirming_checks:
+  - Confirm DENIED or auth failure events for the affected service principal
+refuting_checks:
+  - Verify whether other services using the same IAM principal still succeed

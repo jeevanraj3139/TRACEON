@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "schema_contract",
+  "expected_root_cause_component": "raw_shipments",
+  "expected_root_cause_keywords": [
+    "hub_id",
+    "facility_code",
+    "v13",
+    "schema"
+  ],
+  "required_evidence_sources": [
+    "schema_versions",
+    "pipeline_log",
+    "sql_transform"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-schema-contract-102",
+  "fault_type": "schema_contract",
+  "held_out": false
+}

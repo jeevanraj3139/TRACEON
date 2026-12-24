@@ -1,0 +1,14 @@
+failure_class: data_quality
+description: Unexpected null rates, corrupt payloads, out-of-range values, or duplicate source records.
+signals_to_look_for:
+  - Anomalous nulls, zeros, or malformed values in source data samples
+  - Row-level rejection or constraint errors without code changes
+candidate_tools:
+  - profile_source_data
+  - search_pipeline_logs
+  - read_sql_transform
+  - compare_runs
+confirming_checks:
+  - Profile source rows to quantify anomalous values and timestamps
+refuting_checks:
+  - Verify code and config remained unchanged since the last successful run

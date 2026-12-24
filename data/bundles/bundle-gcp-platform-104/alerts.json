@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-104-01",
+    "timestamp": "2026-12-20T09:55:00+00:00",
+    "component": "gcp_bigquery",
+    "severity_hint": "HIGH",
+    "title": "BigQuery jobs failing with 503",
+    "detail": "Multiple BigQuery jobs failed with 503 in asia-south1."
+  }
+]

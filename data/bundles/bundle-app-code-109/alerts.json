@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-109-01",
+    "timestamp": "2026-12-20T09:57:00+00:00",
+    "component": "tracking_api",
+    "severity_hint": "HIGH",
+    "title": "Tracking API 500 error spike (28%)",
+    "detail": "Customer Tracking API returning HTTP 500 on /v1/track requests."
+  }
+]

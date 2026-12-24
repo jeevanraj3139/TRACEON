@@ -1,0 +1,29 @@
+[
+  {
+    "commit_hash": "a1b2c3d",
+    "author": "alex.chen@logistics-sim.local",
+    "timestamp": "2026-12-20T06:00:00+00:00",
+    "message": "chore(docs): update runbook links for warehouse dashboards",
+    "files_changed": [
+      "docs/runbook.md"
+    ]
+  },
+  {
+    "commit_hash": "b4e5f6a",
+    "author": "priya.nair@logistics-sim.local",
+    "timestamp": "2026-12-20T08:25:00+00:00",
+    "message": "style(ingestion): format retry backoff constants",
+    "files_changed": [
+      "services/ingestion/constants.py"
+    ]
+  },
+  {
+    "commit_hash": "f112233",
+    "author": "ops@logistics-sim.local",
+    "timestamp": "2026-12-20T09:42:00+00:00",
+    "message": "chore(config): tune tracking_api cache TTL and rate limit",
+    "files_changed": [
+      "configs/current.yaml"
+    ]
+  }
+]

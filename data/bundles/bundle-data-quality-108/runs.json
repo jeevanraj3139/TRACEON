@@ -1,0 +1,47 @@
+[
+  {
+    "run_id": "run-108-101",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T07:00:00+00:00",
+    "ended_at": "2026-12-20T07:08:00+00:00",
+    "rows_processed": 147833,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-108-102",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T08:00:00+00:00",
+    "ended_at": "2026-12-20T08:08:00+00:00",
+    "rows_processed": 149332,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-108-103",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T09:00:00+00:00",
+    "ended_at": "2026-12-20T09:09:00+00:00",
+    "rows_processed": 150735,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-108-104",
+    "pipeline": "logistics_daily_mart",
+    "status": "FAILED",
+    "started_at": "2026-12-20T09:49:00+00:00",
+    "ended_at": "2026-12-20T09:50:00+00:00",
+    "rows_processed": 0,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12",
+    "error": "NOT NULL constraint violated on shipment_id / hub_id in raw.shipments_events"
+  }
+]

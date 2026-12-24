@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-115-01",
+    "timestamp": "2026-12-20T09:56:00+00:00",
+    "component": "ingestion_service",
+    "severity_hint": "HIGH",
+    "title": "Ingestion worker OOMKilled",
+    "detail": "Ingestion pods restarting with OOMKilled."
+  }
+]

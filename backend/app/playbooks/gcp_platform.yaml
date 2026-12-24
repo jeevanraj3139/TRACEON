@@ -1,0 +1,14 @@
+failure_class: gcp_platform
+description: Cloud platform degradation, regional outage, quota exhaustion, or managed service errors.
+signals_to_look_for:
+  - Service degradation or incident notices in platform status
+  - Multiple independent components failing simultaneously
+candidate_tools:
+  - get_platform_status
+  - search_pipeline_logs
+  - search_application_logs
+  - query_metrics
+confirming_checks:
+  - Correlate GCP service incident window with pipeline and API error timestamps
+refuting_checks:
+  - Check if errors are isolated to a single commit or config change while GCP is operational

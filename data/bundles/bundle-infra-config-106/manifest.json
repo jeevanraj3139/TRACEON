@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-infra-config-106",
+  "name": "Query Timeout Misconfiguration (Infra/Config)",
+  "description": "query_timeout_seconds lowered to 5s in config v43.",
+  "fault_type": "infra_config",
+  "seed": 106,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "13bb897f205d6180"
+}

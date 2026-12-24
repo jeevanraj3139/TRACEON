@@ -1,0 +1,13 @@
+version: v42
+ingestion:
+  batch_size: 5000
+  timeout_seconds: 30
+  max_retries: 3
+  pubsub_subscription: projects/sim-logistics/subscriptions/shipments-sub
+sql_transforms:
+  query_timeout_seconds: 300
+  slot_reservation: logistics-prod-slots
+  partition_filter_required: true
+tracking_api:
+  rate_limit_rpm: 12000
+  cache_ttl_seconds: 60

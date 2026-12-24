@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "data_quality",
+  "expected_root_cause_component": "shipment_events",
+  "expected_root_cause_keywords": [
+    "null",
+    "shipment_id",
+    "weight_kg",
+    "source"
+  ],
+  "required_evidence_sources": [
+    "source_data",
+    "pipeline_log",
+    "run_history"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-data-quality-108",
+  "fault_type": "data_quality",
+  "held_out": false
+}

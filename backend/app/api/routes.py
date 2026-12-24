@@ -1,0 +1,433 @@
+from __future__ import annotations
+
+import asyncio
+import io
+import json
+import threading
+import uuid
+import zipfile
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, HTTPException, Query, UploadFile
+from fastapi.responses import PlainTextResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from app.agent.orchestrator import InvestigationOrchestrator
+from app.agent.report import build_investigation_graph, render_report_markdown
+from app.api.deps import AppContainer, get_container
+from app.llm import LLMConfigurationError
+from app.models import (
+    AgentExecution,
+    BudgetConfig,
+    DiagnosticReport,
+    EvaluationReport,
+    Evidence,
+    HumanReview,
+    HumanReviewCreate,
+    Hypothesis,
+    Incident,
+    IncidentCreate,
+    Investigation,
+    InvestigationGraph,
+    InvestigationState,
+    ScenarioGenerateRequest,
+    ScenarioInfo,
+    ToolCall,
+    TraceEvent,
+)
+from simulator.fault_injectors import FAULT_INJECTORS
+from simulator.generator import generate_scenario
+from simulator.platform import compute_bundle_hash
+
+router = APIRouter(prefix="/api")
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+class InvestigationStartRequest(BaseModel):
+    incident_id: str
+    budget_config: BudgetConfig | None = None
+    replay_mode: bool | None = None
+
+
+class EvaluationRunRequest(BaseModel):
+    repeats: int = Field(default=3, ge=1, le=5)
+    replay_mode: bool = True
+
+
+@router.get("/health")
+def health(c: AppContainer = Depends(get_container)) -> dict[str, Any]:
+    has_key = bool(c.settings.llm_api_key and c.settings.llm_api_key != "your_nvidia_nim_api_key_here")
+    return {
+        "status": "ok",
+        "model": c.settings.llm_model,
+        "llm_configured": has_key,
+        "replay_mode_default": c.settings.traceon_replay_mode,
+        "bundles_dir": str(c.settings.bundles_root),
+    }
+
+
+@router.get("/overview")
+def get_overview(c: AppContainer = Depends(get_container)) -> dict[str, Any]:
+    incidents = c.repo.list_incidents(limit=200)
+    investigations = c.repo.list_investigations(limit=200)
+    by_severity: dict[str, int] = {}
+    by_verdict: dict[str, int] = {}
+    total_tokens = 0
+    durations: list[float] = []
+
+    for inv in investigations:
+        if inv.severity:
+            by_severity[inv.severity.value] = by_severity.get(inv.severity.value, 0) + 1
+        if inv.verdict:
+            by_verdict[inv.verdict.value] = by_verdict.get(inv.verdict.value, 0) + 1
+        total_tokens += inv.budget_usage.tokens
+        if inv.budget_usage.elapsed_seconds > 0:
+            durations.append(inv.budget_usage.elapsed_seconds)
+
+    return {
+        "incident_count": len(incidents),
+        "investigation_count": len(investigations),
+        "by_severity": by_severity,
+        "by_verdict": by_verdict,
+        "total_tokens": total_tokens,
+        "avg_duration_seconds": round(sum(durations) / len(durations), 2) if durations else 0.0,
+        "recent_investigations": [inv.model_dump(mode="json") for inv in investigations[:10]],
+    }
+
+
+# ---- Scenarios ----
+@router.get("/scenarios", response_model=list[ScenarioInfo])
+def list_scenarios(c: AppContainer = Depends(get_container)) -> list[ScenarioInfo]:
+    root = c.settings.bundles_root
+    if not root.exists():
+        return []
+    out: list[ScenarioInfo] = []
+    for p in sorted(root.iterdir()):
+        manifest_file = p / "manifest.json"
+        if p.is_dir() and manifest_file.exists():
+            m = json.loads(manifest_file.read_text(encoding="utf-8"))
+            out.append(ScenarioInfo(**m))
+    return out
+
+
+@router.get("/scenarios/fault-types")
+def list_fault_types() -> list[str]:
+    return sorted(FAULT_INJECTORS.keys())
+
+
+@router.post("/scenarios/generate")
+def generate_new_scenario(req: ScenarioGenerateRequest, c: AppContainer = Depends(get_container)) -> dict[str, Any]:
+    if req.fault_type not in FAULT_INJECTORS:
+        raise HTTPException(status_code=400, detail=f"Unknown fault_type '{req.fault_type}'")
+    gt_dir = Path("evaluation/ground_truth")
+    return generate_scenario(
+        fault_type=req.fault_type,
+        seed=req.seed,
+        bundles_dir=c.settings.bundles_root,
+        ground_truth_dir=gt_dir,
+        bundle_id=req.bundle_id,
+    )
+
+
+@router.post("/scenarios/upload")
+async def upload_bundle(file: UploadFile = File(...), c: AppContainer = Depends(get_container)) -> dict[str, Any]:
+    raw = await file.read()
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded bundle exceeds 10 MB limit.")
+
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(raw))
+    except zipfile.BadZipFile as exc:
+        raise HTTPException(status_code=400, detail="Uploaded file must be a valid .zip archive.") from exc
+
+    # Reject path traversal in zip members
+    for name in zf.namelist():
+        if name.startswith("/") or name.startswith("\\") or ".." in Path(name).parts or ":" in name:
+            raise HTTPException(status_code=400, detail=f"Path traversal detected in archive member: {name}")
+
+    if "manifest.json" not in zf.namelist():
+        raise HTTPException(status_code=400, detail="Bundle archive must contain manifest.json at root.")
+
+    try:
+        manifest_data = json.loads(zf.read("manifest.json").decode("utf-8"))
+        info = ScenarioInfo(**manifest_data)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid manifest.json: {exc}") from exc
+
+    safe_bid = Path(info.bundle_id).name
+    if safe_bid != info.bundle_id or ".." in safe_bid:
+        raise HTTPException(status_code=400, detail="Invalid bundle_id in manifest.json")
+
+    target_dir = (c.settings.bundles_root / safe_bid).resolve()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    for member in zf.infolist():
+        if member.is_dir():
+            continue
+        dest = (target_dir / member.filename).resolve()
+        dest.relative_to(target_dir)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(zf.read(member.filename))
+
+    bundle_hash = compute_bundle_hash(target_dir)
+    return {"bundle_id": safe_bid, "bundle_hash": bundle_hash, "simulated": info.simulated}
+
+
+# ---- Incidents ----
+@router.get("/incidents", response_model=list[Incident])
+def list_incidents(c: AppContainer = Depends(get_container)) -> list[Incident]:
+    return c.repo.list_incidents()
+
+
+@router.post("/incidents", response_model=Incident)
+def create_incident(req: IncidentCreate, c: AppContainer = Depends(get_container)) -> Incident:
+    bundle_dir = (c.settings.bundles_root / req.bundle_id).resolve()
+    if not bundle_dir.exists() or not (bundle_dir / "manifest.json").exists():
+        raise HTTPException(status_code=404, detail=f"Bundle '{req.bundle_id}' not found.")
+    inc = Incident(
+        id=f"INC-{uuid.uuid4().hex[:8].upper()}",
+        signal_title=req.signal_title,
+        signal_source=req.signal_source,
+        signal_payload=req.signal_payload,
+        bundle_id=req.bundle_id,
+        bundle_hash=compute_bundle_hash(bundle_dir),
+    )
+    return c.repo.create_incident(inc)
+
+
+# ---- Investigations ----
+@router.get("/investigations", response_model=list[Investigation])
+def list_investigations(c: AppContainer = Depends(get_container)) -> list[Investigation]:
+    return c.repo.list_investigations()
+
+
+@router.post("/investigations", response_model=dict[str, str])
+def start_investigation(req: InvestigationStartRequest, c: AppContainer = Depends(get_container)) -> dict[str, str]:
+    inc = c.repo.get_incident(req.incident_id)
+    if not inc:
+        raise HTTPException(status_code=404, detail=f"Incident '{req.incident_id}' not found.")
+
+    use_replay = c.settings.traceon_replay_mode if req.replay_mode is None else req.replay_mode
+    inv_id = f"INV-{uuid.uuid4().hex[:8].upper()}"
+
+    if use_replay:
+        try:
+            llm, is_replay = c.build_llm(inc.bundle_id, True)
+        except LLMConfigurationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        def _run_replay() -> None:
+            def _on_event(ev: TraceEvent) -> None:
+                c.event_bus.publish(inv_id, ev)
+
+            orch = InvestigationOrchestrator(
+                repo=c.repo,
+                llm=llm,
+                bundles_root=c.settings.bundles_root,
+                event_callback=_on_event,
+            )
+            try:
+                orch.run_investigation(
+                    incident=inc,
+                    budget_config=req.budget_config,
+                    replay_mode=is_replay,
+                    recording_id=inc.bundle_id,
+                    investigation_id=inv_id,
+                )
+            except Exception as exc:
+                inv = c.repo.get_investigation(inv_id)
+                if inv:
+                    inv.state = InvestigationState.FAILED
+                    inv.error_message = str(exc)
+                    c.repo.update_investigation(inv)
+            finally:
+                c.event_bus.publish(inv_id, None)
+
+        threading.Thread(target=_run_replay, daemon=True).start()
+        return {"investigation_id": inv_id, "status": "STARTED"}
+
+    # Live CrewAI Flow execution (no silent ReplayLLM fallback)
+    key = (c.settings.llm_api_key or "").strip()
+    if not key or key == "your_nvidia_nim_api_key_here":
+        raise HTTPException(
+            status_code=400,
+            detail="LLM_API_KEY is not configured. Set LLM_API_KEY in .env or explicitly request replay_mode=true.",
+        )
+
+    def _on_event(ev: TraceEvent) -> None:
+        c.event_bus.publish(inv_id, ev)
+
+    from app.services import AgentExecutionService
+
+    svc = AgentExecutionService(repo=c.repo, settings=c.settings, event_callback=_on_event)
+    inv_record = svc.create_investigation_record(incident=inc, budget_config=req.budget_config, investigation_id=inv_id)
+
+    def _run_crewai() -> None:
+        try:
+            svc.run_flow(incident=inc, existing_investigation=inv_record)
+        except Exception as exc:
+            inv = c.repo.get_investigation(inv_id)
+            if inv:
+                inv.state = InvestigationState.FAILED
+                inv.error_message = str(exc)
+                c.repo.update_investigation(inv)
+        finally:
+            c.event_bus.publish(inv_id, None)
+
+    threading.Thread(target=_run_crewai, daemon=True).start()
+    return {"investigation_id": inv_id, "status": "STARTED"}
+
+
+@router.get("/investigations/{investigation_id}", response_model=Investigation)
+def get_investigation(investigation_id: str, c: AppContainer = Depends(get_container)) -> Investigation:
+    inv = c.repo.get_investigation(investigation_id)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Investigation not found.")
+    return inv
+
+
+@router.get("/investigations/{investigation_id}/evidence", response_model=list[Evidence])
+def get_investigation_evidence(investigation_id: str, c: AppContainer = Depends(get_container)) -> list[Evidence]:
+    return c.repo.list_evidence(investigation_id)
+
+
+@router.get("/investigations/{investigation_id}/hypotheses", response_model=list[Hypothesis])
+def get_investigation_hypotheses(investigation_id: str, c: AppContainer = Depends(get_container)) -> list[Hypothesis]:
+    return c.repo.list_hypotheses(investigation_id)
+
+
+@router.get("/investigations/{investigation_id}/trace", response_model=dict[str, Any])
+def get_investigation_trace(investigation_id: str, c: AppContainer = Depends(get_container)) -> dict[str, Any]:
+    return {
+        "tool_calls": [tc.model_dump(mode="json") for tc in c.repo.list_tool_calls(investigation_id)],
+        "events": [ev.model_dump(mode="json") for ev in c.repo.list_trace_events(investigation_id)],
+    }
+
+
+@router.get("/investigations/{investigation_id}/agents", response_model=list[AgentExecution])
+def get_investigation_agents(investigation_id: str, c: AppContainer = Depends(get_container)) -> list[AgentExecution]:
+    return c.repo.list_agent_executions(investigation_id)
+
+
+@router.get("/investigations/{investigation_id}/graph", response_model=InvestigationGraph)
+def get_investigation_graph(investigation_id: str, c: AppContainer = Depends(get_container)) -> InvestigationGraph:
+    inv = c.repo.get_investigation(investigation_id)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Investigation not found.")
+    report = c.repo.get_report(investigation_id)
+    bundle_dir = (c.settings.bundles_root / inv.bundle_id).resolve()
+    return build_investigation_graph(investigation_id, bundle_dir, report, inv.first_affected_component)
+
+
+@router.get("/investigations/{investigation_id}/report", response_model=DiagnosticReport)
+def get_investigation_report(investigation_id: str, c: AppContainer = Depends(get_container)) -> DiagnosticReport:
+    rep = c.repo.get_report(investigation_id)
+    if not rep:
+        raise HTTPException(status_code=404, detail="Report not yet generated.")
+    return rep
+
+
+@router.get("/investigations/{investigation_id}/report/markdown")
+def get_investigation_report_markdown(investigation_id: str, c: AppContainer = Depends(get_container)) -> PlainTextResponse:
+    rep = c.repo.get_report(investigation_id)
+    if not rep:
+        raise HTTPException(status_code=404, detail="Report not yet generated.")
+    return PlainTextResponse(render_report_markdown(rep), media_type="text/markdown")
+
+
+@router.post("/investigations/{investigation_id}/review", response_model=HumanReview)
+def submit_human_review(
+    investigation_id: str,
+    req: HumanReviewCreate,
+    c: AppContainer = Depends(get_container),
+) -> HumanReview:
+    inv = c.repo.get_investigation(investigation_id)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Investigation not found.")
+    review = HumanReview(
+        id=f"REV-{uuid.uuid4().hex[:8].upper()}",
+        investigation_id=investigation_id,
+        decision=req.decision,
+        reviewer=req.reviewer,
+        note=req.note,
+    )
+    c.repo.add_human_review(review)
+    # Level 01: recording a human review changes NOTHING in the simulated platform.
+    return review
+
+
+@router.get("/investigations/{investigation_id}/reviews", response_model=list[HumanReview])
+def list_human_reviews(investigation_id: str, c: AppContainer = Depends(get_container)) -> list[HumanReview]:
+    return c.repo.list_human_reviews(investigation_id)
+
+
+@router.get("/investigations/{investigation_id}/events")
+async def stream_investigation_events(
+    investigation_id: str,
+    after_sequence: int = Query(default=0, ge=0),
+    last_event_id: str | None = Header(default=None, alias="Last-Event-ID"),
+    c: AppContainer = Depends(get_container),
+) -> StreamingResponse:
+    resume_seq = after_sequence
+    if last_event_id and last_event_id.isdigit():
+        resume_seq = max(resume_seq, int(last_event_id))
+
+    async def event_generator():
+        loop = asyncio.get_running_loop()
+        q = c.event_bus.subscribe(investigation_id, loop)
+        try:
+            # 1. Replay any missed events from SQLite
+            missed = c.repo.list_trace_events(investigation_id, after_sequence=resume_seq)
+            last_sent = resume_seq
+            for ev in missed:
+                last_sent = max(last_sent, ev.sequence)
+                yield f"id: {ev.sequence}\nevent: {ev.event_type}\ndata: {ev.model_dump_json()}\n\n"
+
+            inv = c.repo.get_investigation(investigation_id)
+            if inv and inv.state in (InvestigationState.AWAITING_HUMAN_REVIEW, InvestigationState.FAILED):
+                return
+
+            # 2. Stream live events
+            while True:
+                try:
+                    ev = await asyncio.wait_for(q.get(), timeout=15.0)
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n"
+                    inv = c.repo.get_investigation(investigation_id)
+                    if inv and inv.state in (InvestigationState.AWAITING_HUMAN_REVIEW, InvestigationState.FAILED):
+                        break
+                    continue
+
+                if ev is None:
+                    break
+                if ev.sequence <= last_sent:
+                    continue
+                last_sent = ev.sequence
+                yield f"id: {ev.sequence}\nevent: {ev.event_type}\ndata: {ev.model_dump_json()}\n\n"
+        finally:
+            c.event_bus.unsubscribe(investigation_id, q)
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+# ---- Evaluation ----
+@router.get("/evaluation/results", response_model=list[EvaluationReport])
+def get_evaluation_results(c: AppContainer = Depends(get_container)) -> list[EvaluationReport]:
+    return c.repo.list_evaluation_reports()
+
+
+@router.post("/evaluation/run", response_model=EvaluationReport)
+def run_evaluation_endpoint(req: EvaluationRunRequest, c: AppContainer = Depends(get_container)) -> EvaluationReport:
+    from evaluation.runner import run_evaluation_suite
+
+    report = run_evaluation_suite(
+        bundles_dir=c.settings.bundles_root,
+        ground_truth_dir=Path("evaluation/ground_truth"),
+        recordings_dir=c.settings.recordings_root,
+        repeats=req.repeats,
+        replay_mode=req.replay_mode,
+        settings=c.settings,
+    )
+    c.repo.save_evaluation_report(report)
+    return report

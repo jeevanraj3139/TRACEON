@@ -1,0 +1,20 @@
+failure_class: generic
+description: Fallback playbook for unfamiliar or multi-factor failures.
+signals_to_look_for:
+  - Any anomaly in metrics, logs, or run history
+candidate_tools:
+  - compare_runs
+  - get_dependencies
+  - query_metrics
+  - search_pipeline_logs
+  - search_application_logs
+  - get_git_history
+  - diff_config
+  - diff_schema
+confirming_checks:
+  - Find what changed between last success and first failure
+  - Locate the earliest anomaly in time and walk the dependency graph
+  - Test each change against the observed symptom
+refuting_checks:
+  - Check whether metrics are within normal baseline (possible false alarm)
+  - Verify whether an obvious recent change is unrelated noise

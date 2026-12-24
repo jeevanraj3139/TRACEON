@@ -1,0 +1,42 @@
+[
+  {
+    "shipment_id": "SHP-108-0001",
+    "carrier_code": "FDX-EXP",
+    "weight_kg": 12.4,
+    "declared_value_usd": 420.0,
+    "event_ts": "2026-12-20T09:40:00+00:00",
+    "hub_id": "MAA-01"
+  },
+  {
+    "shipment_id": "SHP-108-0002",
+    "carrier_code": "FDX-GND",
+    "weight_kg": 4.2,
+    "declared_value_usd": 115.5,
+    "event_ts": "2026-12-20T09:42:00+00:00",
+    "hub_id": "BLR-02"
+  },
+  {
+    "shipment_id": "SHP-108-0003",
+    "carrier_code": "FDX-INT",
+    "weight_kg": 28.0,
+    "declared_value_usd": 1890.0,
+    "event_ts": "2026-12-20T09:45:00+00:00",
+    "hub_id": "BOM-01"
+  },
+  {
+    "shipment_id": null,
+    "carrier_code": "FDX-EXP",
+    "weight_kg": -5.0,
+    "declared_value_usd": "INVALID",
+    "event_ts": "2026-12-20T09:46:00+00:00",
+    "hub_id": null
+  },
+  {
+    "shipment_id": null,
+    "carrier_code": "FDX-EXP",
+    "weight_kg": null,
+    "declared_value_usd": null,
+    "event_ts": "2026-12-20T09:47:00+00:00",
+    "hub_id": null
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-api-dependency-107",
+  "name": "Carrier Webhook 429/5xx Spike (API Dependency)",
+  "description": "External carrier webhook API rate-limiting and failing.",
+  "fault_type": "api_dependency",
+  "seed": 107,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "1591a9f5319c57fa"
+}

@@ -1,0 +1,17 @@
+failure_class: sql_transform
+description: Logic errors, unsafe casts, division by zero, or join bugs in SQL transformations.
+signals_to_look_for:
+  - SQL runtime exceptions (division by zero, cast failure, syntax error)
+  - Recent commit modifying SQL transform files
+candidate_tools:
+  - read_sql_transform
+  - get_git_history
+  - get_git_diff
+  - profile_source_data
+  - compare_runs
+confirming_checks:
+  - Inspect git diff for SQL changes between last success and first failure
+  - Profile source rows to confirm edge-case values trigger the SQL defect
+refuting_checks:
+  - Check if the same SQL ran cleanly on prior runs with similar source data
+  - Rule out upstream schema or GCP BigQuery platform degradation

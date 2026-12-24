@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-110-01",
+    "timestamp": "2026-12-20T09:52:00+00:00",
+    "component": "ingestion_service",
+    "severity_hint": "LOW",
+    "title": "Ingestion throughput > 2x baseline (1040 rps)",
+    "detail": "Throughput exceeded static threshold 800 rps. No error rate or SLA breach observed."
+  }
+]

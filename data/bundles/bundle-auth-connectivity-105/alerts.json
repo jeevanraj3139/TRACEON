@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-105-01",
+    "timestamp": "2026-12-20T09:55:00+00:00",
+    "component": "auth_iam",
+    "severity_hint": "HIGH",
+    "title": "SQL transform job failed with 403 Access Denied",
+    "detail": "Service account sa-dbt-runner denied bigquery.jobs.create."
+  }
+]

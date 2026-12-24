@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-101-01",
+    "timestamp": "2026-12-20T09:55:00+00:00",
+    "component": "ingestion_service",
+    "severity_hint": "HIGH",
+    "title": "Ingestion throughput collapsed to 12 rps",
+    "detail": "Ingestion service throughput dropped >95% below baseline."
+  }
+]

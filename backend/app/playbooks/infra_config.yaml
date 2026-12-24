@@ -1,0 +1,15 @@
+failure_class: infra_config
+description: Misconfigured YAML/env settings, timeouts, batch sizes, or resource limits.
+signals_to_look_for:
+  - Config version change between last success and first failure
+  - Timeout, OOM, or resource limit errors
+candidate_tools:
+  - diff_config
+  - get_config_snapshot
+  - compare_runs
+  - get_git_history
+  - search_pipeline_logs
+confirming_checks:
+  - Diff previous vs current config and verify the changed key affects the failing component
+refuting_checks:
+  - Check if unrelated config keys changed while the actual failure stems from code or data

@@ -1,0 +1,5 @@
+--- a/sql/transforms.sql
++++ b/sql/transforms.sql
+@@ -5,1 +5,1 @@
+-    SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg,
++    (CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) AS cost_per_kg,

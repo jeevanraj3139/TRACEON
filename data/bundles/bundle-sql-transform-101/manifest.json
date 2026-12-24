@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-sql-transform-101",
+  "name": "Warehouse Freshness Breach (SQL Transform)",
+  "description": "Scheduled mart_deliveries transform fails after a code change removes safe division.",
+  "fault_type": "sql_transform",
+  "seed": 101,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-23T12:34:41.477568+00:00",
+  "bundle_hash": "b1c509096fcd5a71"
+}

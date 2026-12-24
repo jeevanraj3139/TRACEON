@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "gcp_platform",
+  "expected_root_cause_component": "gcp_bigquery",
+  "expected_root_cause_keywords": [
+    "BigQuery",
+    "DEGRADED",
+    "503",
+    "asia-south1"
+  ],
+  "required_evidence_sources": [
+    "platform_status",
+    "pipeline_log",
+    "run_history"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-gcp-platform-104",
+  "fault_type": "gcp_platform",
+  "held_out": false
+}

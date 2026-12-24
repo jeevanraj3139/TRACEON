@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-101-01",
+    "timestamp": "2026-12-20T09:55:00+00:00",
+    "component": "warehouse_deliveries",
+    "severity_hint": "HIGH",
+    "title": "Warehouse freshness SLA breach on dw.fact_deliveries",
+    "detail": "dw.fact_deliveries has not updated in 34 minutes; downstream dashboards serving stale data."
+  }
+]

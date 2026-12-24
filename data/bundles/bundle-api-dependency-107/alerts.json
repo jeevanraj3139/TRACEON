@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-107-01",
+    "timestamp": "2026-12-20T09:56:00+00:00",
+    "component": "carrier_webhook_api",
+    "severity_hint": "HIGH",
+    "title": "Carrier Webhook API 429 & 5xx spike",
+    "detail": "External carrier webhook API error rate at 42%, p95=4800ms."
+  }
+]

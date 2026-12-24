@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-113-99",
+    "timestamp": "2026-12-20T09:58:00+00:00",
+    "component": "delivery_dashboard",
+    "severity_hint": "CRITICAL",
+    "title": "Delivery Dashboard SLA breach: data stale > 40m",
+    "detail": "Downstream delivery_dashboard showing stale metrics."
+  }
+]

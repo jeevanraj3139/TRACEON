@@ -1,0 +1,29 @@
+{
+  "provider": "GCP (Simulated)",
+  "region": "asia-south1",
+  "services": {
+    "BigQuery": {
+      "status": "DEGRADED",
+      "incidents": [
+        {
+          "id": "GCP-BQ-991",
+          "title": "Elevated job creation failures in asia-south1",
+          "started_at": "2026-12-20T09:42:00+00:00",
+          "summary": "BigQuery experiencing regional control-plane 503 errors in asia-south1."
+        }
+      ]
+    },
+    "PubSub": {
+      "status": "OPERATIONAL",
+      "incidents": []
+    },
+    "CloudIAM": {
+      "status": "OPERATIONAL",
+      "incidents": []
+    },
+    "CloudRun": {
+      "status": "OPERATIONAL",
+      "incidents": []
+    }
+  }
+}

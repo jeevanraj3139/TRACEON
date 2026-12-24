@@ -1,0 +1,21 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "infra_config",
+  "expected_root_cause_component": "ingestion_service",
+  "expected_root_cause_keywords": [
+    "batch_size",
+    "500000",
+    "OOMKilled"
+  ],
+  "required_evidence_sources": [
+    "config_diff",
+    "pipeline_log",
+    "run_compare"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-held-out-1-115",
+  "fault_type": "held_out_1",
+  "held_out": true
+}

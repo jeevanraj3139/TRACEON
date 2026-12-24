@@ -1,0 +1,5 @@
+--- a/services/ingestion/constants.py
++++ b/services/ingestion/constants.py
+@@ -1,2 +1,2 @@
+-DEFAULT_JITTER=0.2
++DEFAULT_JITTER = 0.2

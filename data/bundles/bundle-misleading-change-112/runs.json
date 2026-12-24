@@ -1,0 +1,47 @@
+[
+  {
+    "run_id": "run-112-101",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T07:00:00+00:00",
+    "ended_at": "2026-12-20T07:08:00+00:00",
+    "rows_processed": 148192,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-112-102",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T08:00:00+00:00",
+    "ended_at": "2026-12-20T08:08:00+00:00",
+    "rows_processed": 149452,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-112-103",
+    "pipeline": "logistics_daily_mart",
+    "status": "SUCCESS",
+    "started_at": "2026-12-20T09:00:00+00:00",
+    "ended_at": "2026-12-20T09:09:00+00:00",
+    "rows_processed": 150582,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12"
+  },
+  {
+    "run_id": "run-112-104",
+    "pipeline": "logistics_daily_mart",
+    "status": "FAILED",
+    "started_at": "2026-12-20T09:44:00+00:00",
+    "ended_at": "2026-12-20T09:45:00+00:00",
+    "rows_processed": 0,
+    "commit_sha": "a1b2c3d",
+    "config_version": "v42",
+    "schema_version": "v12",
+    "error": "403 Access Denied: User does not have bigquery.jobs.create permission"
+  }
+]

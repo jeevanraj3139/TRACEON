@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "data_pipeline",
+  "expected_root_cause_component": "ingestion_service",
+  "expected_root_cause_keywords": [
+    "dead-letter",
+    "PubSub",
+    "ingestion_service",
+    "throughput"
+  ],
+  "required_evidence_sources": [
+    "pipeline_log",
+    "metrics",
+    "run_history"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-data-pipeline-101",
+  "fault_type": "data_pipeline",
+  "held_out": false
+}

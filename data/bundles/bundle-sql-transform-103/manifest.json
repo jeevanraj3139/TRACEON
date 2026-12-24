@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-sql-transform-103",
+  "name": "Warehouse Freshness Breach (SQL Transform)",
+  "description": "mart_deliveries transform fails after removing SAFE_DIVIDE.",
+  "fault_type": "sql_transform",
+  "seed": 103,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "0213f9b0c9563e11"
+}

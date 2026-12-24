@@ -1,0 +1,17 @@
+failure_class: schema_contract
+description: Breaking column renames, type changes, or missing fields across table contracts.
+signals_to_look_for:
+  - Column not found or type mismatch in transform logs
+  - Recent schema version bump between last success and first failure
+candidate_tools:
+  - get_schema_versions
+  - diff_schema
+  - read_sql_transform
+  - compare_runs
+  - search_pipeline_logs
+confirming_checks:
+  - Compare schema version of last successful run vs first failed run
+  - Cross-reference removed or altered columns against SQL transform references
+refuting_checks:
+  - Check if source data rows actually contain the expected fields
+  - Verify whether a recent SQL edit rather than schema change caused the mismatch

@@ -1,0 +1,114 @@
+{
+  "raw.shipments_events": [
+    {
+      "version": "v12",
+      "effective_at": "2026-12-20T05:00:00+00:00",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "STRING",
+          "nullable": false
+        },
+        {
+          "name": "carrier_code",
+          "type": "STRING",
+          "nullable": false
+        },
+        {
+          "name": "weight_kg",
+          "type": "FLOAT64",
+          "nullable": false
+        },
+        {
+          "name": "declared_value_usd",
+          "type": "NUMERIC",
+          "nullable": true
+        },
+        {
+          "name": "event_ts",
+          "type": "TIMESTAMP",
+          "nullable": false
+        },
+        {
+          "name": "hub_id",
+          "type": "STRING",
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "version": "v13",
+      "effective_at": "2026-12-20T09:35:00+00:00",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "STRING",
+          "nullable": false
+        },
+        {
+          "name": "carrier_code",
+          "type": "STRING",
+          "nullable": false
+        },
+        {
+          "name": "weight_kg",
+          "type": "FLOAT64",
+          "nullable": false
+        },
+        {
+          "name": "declared_value_usd",
+          "type": "NUMERIC",
+          "nullable": true
+        },
+        {
+          "name": "event_ts",
+          "type": "TIMESTAMP",
+          "nullable": false
+        },
+        {
+          "name": "facility_code",
+          "type": "STRING",
+          "nullable": false
+        }
+      ]
+    }
+  ],
+  "dw.fact_deliveries": [
+    {
+      "version": "v12",
+      "effective_at": "2026-12-20T05:00:00+00:00",
+      "columns": [
+        {
+          "name": "delivery_id",
+          "type": "STRING",
+          "nullable": false
+        },
+        {
+          "name": "shipment_id",
+          "type": "STRING",
+          "nullable": false
+        },
+        {
+          "name": "carrier_code",
+          "type": "STRING",
+          "nullable": false
+        },
+        {
+          "name": "cost_per_kg",
+          "type": "FLOAT64",
+          "nullable": true
+        },
+        {
+          "name": "sla_met",
+          "type": "BOOL",
+          "nullable": false
+        },
+        {
+          "name": "delivered_at",
+          "type": "TIMESTAMP",
+          "nullable": false
+        }
+      ]
+    }
+  ]
+}

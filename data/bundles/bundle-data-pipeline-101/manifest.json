@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-data-pipeline-101",
+  "name": "Ingestion Dead-Letter Overflow (Data Pipeline)",
+  "description": "PubSub consumer ack deadline exceeded and DLQ filled.",
+  "fault_type": "data_pipeline",
+  "seed": 101,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "3147c85ada4c5d79"
+}

@@ -1,0 +1,10 @@
+[project]
+name = "traceon-backend"
+version = "0.1.0"
+description = "TRACEON Autonomous Incident Intelligence (Level 01)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"

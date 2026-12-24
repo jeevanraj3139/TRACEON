@@ -1,0 +1,4 @@
+--- a/configs/current.yaml
++++ b/configs/current.yaml
+-  cache_ttl_seconds: 60
++  cache_ttl_seconds: 30

@@ -1,0 +1,5 @@
+--- a/schemas/raw_shipments.json
++++ b/schemas/raw_shipments.json
+@@ -6,1 +6,1 @@
+-  {"name": "hub_id", "type": "STRING"}
++  {"name": "facility_code", "type": "STRING"}

@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-106-01",
+    "timestamp": "2026-12-20T09:56:00+00:00",
+    "component": "sql_transforms",
+    "severity_hint": "HIGH",
+    "title": "SQL transform timing out after 5s",
+    "detail": "mart_deliveries aborted at 5s timeout."
+  }
+]

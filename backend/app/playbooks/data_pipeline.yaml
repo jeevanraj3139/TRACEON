@@ -1,0 +1,18 @@
+failure_class: data_pipeline
+description: Failures in ingestion, batch scheduling, orchestration, or pipeline execution.
+signals_to_look_for:
+  - Failed or stalled pipeline runs
+  - Elevated ingestion lag or throughput drop
+  - Worker or job execution errors in pipeline logs
+candidate_tools:
+  - get_run_history
+  - compare_runs
+  - search_pipeline_logs
+  - query_metrics
+  - get_dependencies
+confirming_checks:
+  - Verify failed run timestamps align with throughput or freshness degradation
+  - Check whether upstream source or downstream warehouse was affected first
+refuting_checks:
+  - Check if a concurrent schema, config, or GCP platform outage explains the failure
+  - Verify whether prior successful runs had identical configuration

@@ -1,0 +1,23 @@
+{
+  "expected_verdict": "FALSE_ALARM",
+  "expected_classification": "FALSE_ALARM",
+  "expected_failure_class": "unknown",
+  "expected_root_cause_component": "ingestion_service",
+  "expected_root_cause_keywords": [
+    "holiday",
+    "expected",
+    "no errors",
+    "false alarm",
+    "baseline"
+  ],
+  "required_evidence_sources": [
+    "metrics",
+    "run_history",
+    "pipeline_log"
+  ],
+  "false_alarm": true,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-false-alarm-103",
+  "fault_type": "false_alarm",
+  "held_out": false
+}

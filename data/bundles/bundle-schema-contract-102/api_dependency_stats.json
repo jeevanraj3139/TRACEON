@@ -1,0 +1,14 @@
+{
+  "carrier_webhook_api": {
+    "p95_latency_ms": 145,
+    "error_rate_5xx": 0.001,
+    "rate_limit_429_count": 0,
+    "status": "HEALTHY"
+  },
+  "tracking_api": {
+    "p95_latency_ms": 38,
+    "error_rate_5xx": 0.002,
+    "rate_limit_429_count": 0,
+    "status": "HEALTHY"
+  }
+}

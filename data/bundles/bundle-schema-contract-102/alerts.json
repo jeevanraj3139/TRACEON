@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-102-01",
+    "timestamp": "2026-12-20T09:56:00+00:00",
+    "component": "sql_transforms",
+    "severity_hint": "HIGH",
+    "title": "mart_deliveries transform failing on column resolution",
+    "detail": "Scheduled run failed: Name hub_id not found inside raw.shipments_events."
+  }
+]

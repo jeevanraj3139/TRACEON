@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "CONFIRMED",
+  "expected_classification": "REAL_INCIDENT",
+  "expected_failure_class": "infra_config",
+  "expected_root_cause_component": "sql_transforms",
+  "expected_root_cause_keywords": [
+    "query_timeout_seconds",
+    "5",
+    "timeout",
+    "v43"
+  ],
+  "required_evidence_sources": [
+    "config_diff",
+    "pipeline_log",
+    "run_compare"
+  ],
+  "false_alarm": false,
+  "insufficient_evidence": false,
+  "bundle_id": "bundle-infra-config-106",
+  "fault_type": "infra_config",
+  "held_out": false
+}

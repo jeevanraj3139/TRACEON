@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-data-quality-108",
+  "name": "Malformed Source Batch (Data Quality)",
+  "description": "Null shipment_id and negative weight_kg in source rows.",
+  "fault_type": "data_quality",
+  "seed": 108,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "e3eb65f8817d2dae"
+}

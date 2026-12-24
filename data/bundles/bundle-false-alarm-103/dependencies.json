@@ -1,0 +1,131 @@
+{
+  "nodes": [
+    {
+      "id": "shipment_events",
+      "label": "Shipment Events Stream",
+      "layer": 0,
+      "type": "source",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "carrier_webhook_api",
+      "label": "Carrier Webhook API",
+      "layer": 0,
+      "type": "external_api",
+      "sla_tier": "tier2"
+    },
+    {
+      "id": "auth_iam",
+      "label": "GCP IAM & Service Auth",
+      "layer": 0,
+      "type": "security",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "gcp_bigquery",
+      "label": "GCP BigQuery Platform",
+      "layer": 0,
+      "type": "cloud_infra",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "ingestion_service",
+      "label": "Shipment Ingestion Service",
+      "layer": 1,
+      "type": "service",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "raw_shipments",
+      "label": "raw.shipments_events",
+      "layer": 2,
+      "type": "table",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "sql_transforms",
+      "label": "SQL Transform (mart_deliveries)",
+      "layer": 3,
+      "type": "transform",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "warehouse_deliveries",
+      "label": "dw.fact_deliveries",
+      "layer": 4,
+      "type": "table",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "delivery_dashboard",
+      "label": "Ops Delivery Dashboard",
+      "layer": 5,
+      "type": "dashboard",
+      "sla_tier": "tier1"
+    },
+    {
+      "id": "tracking_api",
+      "label": "Customer Tracking API",
+      "layer": 5,
+      "type": "api",
+      "sla_tier": "tier1"
+    }
+  ],
+  "edges": [
+    {
+      "source": "shipment_events",
+      "target": "ingestion_service",
+      "relationship": "streams_to"
+    },
+    {
+      "source": "carrier_webhook_api",
+      "target": "ingestion_service",
+      "relationship": "enriches"
+    },
+    {
+      "source": "auth_iam",
+      "target": "ingestion_service",
+      "relationship": "authenticates"
+    },
+    {
+      "source": "auth_iam",
+      "target": "sql_transforms",
+      "relationship": "authenticates"
+    },
+    {
+      "source": "gcp_bigquery",
+      "target": "raw_shipments",
+      "relationship": "hosts"
+    },
+    {
+      "source": "gcp_bigquery",
+      "target": "warehouse_deliveries",
+      "relationship": "hosts"
+    },
+    {
+      "source": "ingestion_service",
+      "target": "raw_shipments",
+      "relationship": "writes"
+    },
+    {
+      "source": "raw_shipments",
+      "target": "sql_transforms",
+      "relationship": "feeds"
+    },
+    {
+      "source": "sql_transforms",
+      "target": "warehouse_deliveries",
+      "relationship": "materializes"
+    },
+    {
+      "source": "warehouse_deliveries",
+      "target": "delivery_dashboard",
+      "relationship": "serves"
+    },
+    {
+      "source": "warehouse_deliveries",
+      "target": "tracking_api",
+      "relationship": "serves"
+    }
+  ]
+}

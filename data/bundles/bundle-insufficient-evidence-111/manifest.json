@@ -1,0 +1,11 @@
+{
+  "bundle_id": "bundle-insufficient-evidence-111",
+  "name": "Rotated Logs & Incomplete Telemetry (Insufficient)",
+  "description": "Minimal telemetry where agent must abstain (UNCONFIRMED).",
+  "fault_type": "insufficient_evidence",
+  "seed": 111,
+  "simulated": true,
+  "held_out": false,
+  "created_at": "2026-12-20T10:00:00+00:00",
+  "bundle_hash": "5222eb96d5774ada"
+}

@@ -1,0 +1,14 @@
+failure_class: api_dependency
+description: Upstream or downstream HTTP API failures, 5xx spikes, latency, or 429 rate limiting.
+signals_to_look_for:
+  - Elevated 5xx, 429, or p95 latency in API dependency stats
+  - HTTP client errors in application or ingestion logs
+candidate_tools:
+  - get_api_dependency_stats
+  - search_application_logs
+  - search_pipeline_logs
+  - get_dependencies
+confirming_checks:
+  - Correlate API dependency degradation with downstream service errors
+refuting_checks:
+  - Check if internal warehouse staleness rather than external API caused downstream 5xx

@@ -1,0 +1,16 @@
+[
+  {
+    "timestamp": "2026-12-20T08:30:00+00:00",
+    "principal": "sa-ingestion@sim-logistics.iam.gserviceaccount.com",
+    "action": "bigquery.tables.insertRows",
+    "resource": "raw.shipments_events",
+    "status": "ALLOWED"
+  },
+  {
+    "timestamp": "2026-12-20T09:08:00+00:00",
+    "principal": "sa-dbt-runner@sim-logistics.iam.gserviceaccount.com",
+    "action": "bigquery.jobs.create",
+    "resource": "dw.fact_deliveries",
+    "status": "ALLOWED"
+  }
+]

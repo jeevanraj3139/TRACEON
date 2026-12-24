@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-111-01",
+    "timestamp": "2026-12-20T09:55:00+00:00",
+    "component": "delivery_dashboard",
+    "severity_hint": "MEDIUM",
+    "title": "Intermittent dashboard timeout reported by user",
+    "detail": "Single user reported slow dashboard load; telemetry incomplete."
+  }
+]

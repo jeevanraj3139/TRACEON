@@ -1,0 +1,10 @@
+[
+  {
+    "alert_id": "ALT-116-01",
+    "timestamp": "2026-12-20T09:56:00+00:00",
+    "component": "raw_shipments",
+    "severity_hint": "HIGH",
+    "title": "SQL transform type mismatch on weight_kg",
+    "detail": "Transform failing with FLOAT64 / STRING signature error."
+  }
+]

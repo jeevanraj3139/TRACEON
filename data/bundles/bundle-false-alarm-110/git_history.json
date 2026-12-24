@@ -1,0 +1,20 @@
+[
+  {
+    "commit_hash": "a1b2c3d",
+    "author": "alex.chen@logistics-sim.local",
+    "timestamp": "2026-12-20T06:00:00+00:00",
+    "message": "chore(docs): update runbook links for warehouse dashboards",
+    "files_changed": [
+      "docs/runbook.md"
+    ]
+  },
+  {
+    "commit_hash": "b4e5f6a",
+    "author": "priya.nair@logistics-sim.local",
+    "timestamp": "2026-12-20T08:25:00+00:00",
+    "message": "style(ingestion): format retry backoff constants",
+    "files_changed": [
+      "services/ingestion/constants.py"
+    ]
+  }
+]
