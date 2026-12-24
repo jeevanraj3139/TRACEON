@@ -6,10 +6,11 @@ import { SimulatedBadge } from "../components/Badges";
 import { ErrorBanner, PageHeader, Panel, SectionLabel } from "../components/ui";
 
 interface Props {
+  llmConfigured?: boolean | null;
   onInvestigationStarted: (investigationId: string) => void;
 }
 
-export function WorkspacePage({ onInvestigationStarted }: Props) {
+export function WorkspacePage({ llmConfigured = null, onInvestigationStarted }: Props) {
   const [scenarios, setScenarios] = useState<ScenarioInfo[]>([]);
   const [faultTypes, setFaultTypes] = useState<string[]>([]);
   const [selectedBundle, setSelectedBundle] = useState<string>("");
@@ -116,6 +117,9 @@ export function WorkspacePage({ onInvestigationStarted }: Props) {
       />
 
       {error && <ErrorBanner message={error} />}
+      {!replayMode && llmConfigured === false && (
+        <ErrorBanner message="LLM_API_KEY is not configured in .env. Add your NVIDIA NIM key and restart the backend to run live investigations, or check Replay Mode if a recording exists." />
+      )}
       {notice && (
         <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/35 rounded text-xs font-mono text-emerald-300 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -136,7 +140,10 @@ export function WorkspacePage({ onInvestigationStarted }: Props) {
               <label className="block text-xs font-mono text-text-secondary mb-1.5">Target Incident Bundle</label>
               <select
                 value={selectedBundle}
-                onChange={(e) => setSelectedBundle(e.target.value)}
+                onChange={(e) => {
+                  setSelectedBundle(e.target.value);
+                  setError(null);
+                }}
                 className="w-full bg-bg-elevated border border-border-strong rounded px-3 py-2 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
               >
                 {scenarios.map((s) => (

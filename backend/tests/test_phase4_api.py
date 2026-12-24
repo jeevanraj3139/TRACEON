@@ -141,6 +141,17 @@ def test_api_health_scenarios_and_upload_security(tmp_path: Path) -> None:
     )
     assert r_inc.status_code == 200
 
+    # Evaluation results endpoint returns list without 500
+    r_eval_list = client.get("/api/evaluation/results")
+    assert r_eval_list.status_code == 200
+    assert isinstance(r_eval_list.json(), list)
+
+    # Evaluation run with missing key (live mode) or missing recordings (replay) returns 400, never 500
+    r_eval_live = client.post("/api/evaluation/run", json={"repeats": 1, "replay_mode": False})
+    assert r_eval_live.status_code == 400
+    r_eval_rep = client.post("/api/evaluation/run", json={"repeats": 1, "replay_mode": True})
+    assert r_eval_rep.status_code == 400
+
 
 def test_api_full_investigation_lifecycle_sse_and_review(tmp_path: Path) -> None:
     _make_test_container(tmp_path)

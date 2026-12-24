@@ -109,7 +109,7 @@ export function App() {
 
   useEffect(() => {
     refreshList();
-  }, []);
+  }, [screen]);
 
   const jumpToEvidence = (evidenceId: string) => {
     setHighlightedEvidenceId(evidenceId);
@@ -207,8 +207,16 @@ export function App() {
           </div>
           <div className="flex items-center justify-between">
             <span className="text-text-muted">NVIDIA NIM</span>
-            <span className={health?.llm_configured ? "text-accent" : "text-amber-400"}>
-              {health?.llm_configured ? "Online" : "Replay Only"}
+            <span
+              className={
+                health?.llm_configured
+                  ? "text-accent"
+                  : health?.replay_mode_default
+                    ? "text-amber-400"
+                    : "text-red-400"
+              }
+            >
+              {health?.llm_configured ? "Online" : health?.replay_mode_default ? "Replay Only" : "Key Missing"}
             </span>
           </div>
           <div className="flex items-center justify-between text-[10px] text-text-muted pt-1 border-t border-border-subtle/60">
@@ -234,6 +242,7 @@ export function App() {
           )}
           {screen === "workspace" && (
             <WorkspacePage
+              llmConfigured={health?.llm_configured ?? null}
               onInvestigationStarted={(id) => {
                 setActiveInvId(id);
                 refreshList();

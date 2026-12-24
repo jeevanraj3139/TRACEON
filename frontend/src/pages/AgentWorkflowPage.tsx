@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Bot, CheckCircle2, Clock, RefreshCw, AlertTriangle, Wrench } from "lucide-react";
 import { api } from "../api/client";
 import type { AgentExecution, Investigation } from "../types/api";
-import { PageHeader, Panel, SectionLabel } from "../components/ui";
-import { VerdictBadge } from "../components/Badges";
+import { ErrorBanner, PageHeader, Panel, SectionLabel } from "../components/ui";
+import { ReplayBadge, VerdictBadge } from "../components/Badges";
 
 const AGENT_ORDER: Array<"OBSERVE & DETECT" | "INVESTIGATE" | "DIAGNOSE"> = [
   "OBSERVE & DETECT",
@@ -19,14 +19,20 @@ interface Props {
 export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
   const [inv, setInv] = useState<Investigation | null>(null);
   const [agents, setAgents] = useState<AgentExecution[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
-    const [invData, agData] = await Promise.all([
-      api.getInvestigation(investigationId),
-      api.getAgents(investigationId),
-    ]);
-    setInv(invData);
-    setAgents(agData);
+    try {
+      const [invData, agData] = await Promise.all([
+        api.getInvestigation(investigationId),
+        api.getAgents(investigationId),
+      ]);
+      setInv(invData);
+      setAgents(agData);
+      setError(null);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to load agent workflow");
+    }
   };
 
   useEffect(() => {
@@ -69,8 +75,21 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
         eyebrow="CREWAI MULTI-AGENT ORCHESTRATION"
         title="Agent Workflow"
         subtitle={`Live CrewAI Flow execution for ${investigationId} across OBSERVE & DETECT, INVESTIGATE, and DIAGNOSE.`}
-        actions={inv && <VerdictBadge verdict={inv.verdict} />}
+        actions={
+          <div className="flex items-center gap-2">
+            {inv?.replay_mode ? (
+              <ReplayBadge />
+            ) : (
+              <span className="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded bg-accent/12 text-accent border border-accent/35">
+                LIVE NVIDIA NIM
+              </span>
+            )}
+            {inv && <VerdictBadge verdict={inv.verdict} />}
+          </div>
+        }
       />
+
+      {error && <ErrorBanner message={error} />}
 
       {/* Pipeline Visualization */}
       <Panel className="p-5 overflow-x-auto">

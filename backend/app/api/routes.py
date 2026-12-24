@@ -46,6 +46,7 @@ from simulator.platform import compute_bundle_hash
 router = APIRouter(prefix="/api")
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+_eval_lock = threading.Lock()
 
 
 class InvestigationStartRequest(BaseModel):
@@ -458,20 +459,49 @@ async def stream_investigation_events(
 # ---- Evaluation ----
 @router.get("/evaluation/results", response_model=list[EvaluationReport])
 def get_evaluation_results(c: AppContainer = Depends(get_container)) -> list[EvaluationReport]:
-    return c.repo.list_evaluation_reports()
+    by_id: dict[str, EvaluationReport] = {}
+    for rep in c.repo.list_evaluation_reports():
+        by_id[rep.id] = rep
+
+    results_dir = Path("evaluation/results")
+    if results_dir.exists():
+        for p in sorted(results_dir.glob("EVAL-*.json")):
+            try:
+                rep = EvaluationReport.model_validate_json(p.read_text(encoding="utf-8"))
+                by_id.setdefault(rep.id, rep)
+            except Exception:
+                continue
+
+    return sorted(by_id.values(), key=lambda r: r.created_at, reverse=True)
 
 
 @router.post("/evaluation/run", response_model=EvaluationReport)
 def run_evaluation_endpoint(req: EvaluationRunRequest, c: AppContainer = Depends(get_container)) -> EvaluationReport:
-    from evaluation.runner import run_evaluation_suite
+    if not req.replay_mode:
+        key = (c.settings.llm_api_key or "").strip()
+        if not key or key == "your_nvidia_nim_api_key_here":
+            raise HTTPException(
+                status_code=400,
+                detail="LLM_API_KEY is not configured in .env. Set a valid NVIDIA NIM API key or use Replay Mode.",
+            )
 
-    report = run_evaluation_suite(
-        bundles_dir=c.settings.bundles_root,
-        ground_truth_dir=Path("evaluation/ground_truth"),
-        recordings_dir=c.settings.recordings_root,
-        repeats=req.repeats,
-        replay_mode=req.replay_mode,
-        settings=c.settings,
-    )
-    c.repo.save_evaluation_report(report)
-    return report
+    if not _eval_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="An evaluation run is already in progress.")
+
+    try:
+        from evaluation.runner import run_evaluation_suite
+
+        report = run_evaluation_suite(
+            bundles_dir=c.settings.bundles_root,
+            ground_truth_dir=Path("evaluation/ground_truth"),
+            recordings_dir=c.settings.recordings_root,
+            repeats=req.repeats,
+            replay_mode=req.replay_mode,
+            settings=c.settings,
+        )
+        c.repo.save_evaluation_report(report)
+        return report
+    except (LLMConfigurationError, FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        _eval_lock.release()

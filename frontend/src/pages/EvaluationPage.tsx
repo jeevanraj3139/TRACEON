@@ -3,18 +3,30 @@ import { Play, BarChart3 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { api } from "../api/client";
 import type { EvaluationReport } from "../types/api";
-import { EmptyState, ErrorBanner, PageHeader, Panel, SectionLabel } from "../components/ui";
+import { EmptyState, ErrorBanner, LoadingSkeleton, PageHeader, Panel, SectionLabel } from "../components/ui";
 
 export function EvaluationPage() {
   const [reports, setReports] = useState<EvaluationReport[]>([]);
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
+  const [replayMode, setReplayMode] = useState(false);
+  const [repeats, setRepeats] = useState(1);
   const [error, setError] = useState<string | null>(null);
 
   const load = () => {
+    setLoading(true);
     api
       .listEvaluationResults()
-      .then(setReports)
-      .catch((e) => setError(e.message));
+      .then((res) => {
+        setReports(res);
+        if (res.length > 0 && !selectedId) {
+          setSelectedId(res[0].id);
+        }
+        setError(null);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load evaluation results"))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -25,8 +37,9 @@ export function EvaluationPage() {
     setRunning(true);
     setError(null);
     try {
-      const rep = await api.runEvaluation(3, true);
-      setReports((prev) => [rep, ...prev]);
+      const rep = await api.runEvaluation(repeats, replayMode);
+      setReports((prev) => [rep, ...prev.filter((x) => x.id !== rep.id)]);
+      setSelectedId(rep.id);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Evaluation failed");
     } finally {
@@ -34,7 +47,7 @@ export function EvaluationPage() {
     }
   };
 
-  const latest = reports[0];
+  const latest = reports.find((r) => r.id === selectedId) || reports[0];
   const chartData = latest
     ? [
         {
@@ -72,20 +85,56 @@ export function EvaluationPage() {
         title="Evaluation"
         subtitle="Adaptive TRACEON multi-agent workflow vs Fixed-Sequence Baseline across all scenarios."
         actions={
-          <button
-            onClick={handleRun}
-            disabled={running}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider rounded bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-ink transition-colors"
-          >
-            <Play className="w-3.5 h-3.5" />
-            {running ? "Running Suite (3x)..." : "Run Evaluation Suite"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {reports.length > 0 && (
+              <select
+                aria-label="Evaluation Run"
+                value={latest?.id || ""}
+                onChange={(e) => setSelectedId(e.target.value)}
+                className="bg-bg-elevated border border-border-strong rounded px-2.5 py-1.5 text-xs font-mono text-text-primary"
+              >
+                {reports.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.id} ({r.repeats}x · {new Date(r.created_at).toLocaleDateString()})
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              aria-label="Repeats"
+              value={repeats}
+              onChange={(e) => setRepeats(Number(e.target.value))}
+              className="bg-bg-elevated border border-border-strong rounded px-2 py-1.5 text-xs font-mono text-text-primary"
+            >
+              <option value={1}>1x</option>
+              <option value={3}>3x</option>
+            </select>
+            <label className="inline-flex items-center gap-1.5 text-xs font-mono text-text-secondary px-2">
+              <input
+                type="checkbox"
+                checked={replayMode}
+                onChange={(e) => setReplayMode(e.target.checked)}
+                className="rounded border-border-strong bg-bg-elevated accent-[#B7E36B]"
+              />
+              Replay
+            </label>
+            <button
+              onClick={handleRun}
+              disabled={running}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider rounded bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-ink transition-colors"
+            >
+              <Play className="w-3.5 h-3.5" />
+              {running ? `Running (${repeats}x)...` : "Run Evaluation Suite"}
+            </button>
+          </div>
         }
       />
 
       {error && <ErrorBanner message={error} />}
 
-      {!latest ? (
+      {loading ? (
+        <LoadingSkeleton rows={3} />
+      ) : !latest ? (
         <EmptyState
           icon={<BarChart3 className="w-8 h-8" />}
           title="No evaluation runs recorded yet"
