@@ -36,7 +36,7 @@ describe("TRACEON Frontend", () => {
   it("renders navigation and overview backed by API", async () => {
     render(<App />);
     expect(screen.getByText("TRACEON")).toBeInTheDocument();
-    expect(screen.getByText("SIMULATED")).toBeInTheDocument();
-    expect(await screen.findByText("Incident Command Centre")).toBeInTheDocument();
+    expect(await screen.findByText("Simulated data")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
   });
 });

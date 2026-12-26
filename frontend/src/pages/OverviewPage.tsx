@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Activity, Clock, Cpu, ArrowRight, CheckCircle2, ShieldCheck, Bot } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid } from "recharts";
 import { api } from "../api/client";
 import type { OverviewData } from "../types/api";
-import { ReplayBadge, SeverityBadge, VerdictBadge } from "../components/Badges";
-import { EmptyState, ErrorBanner, LoadingSkeleton, MetricCard, PageHeader, Panel, SectionLabel } from "../components/ui";
+import { ReplayBadge, SeverityBadge, SimulatedBadge, VerdictBadge } from "../components/Badges";
+import { EmptyState, ErrorBanner, LoadingSkeleton, MetricCard, PageHeader, Panel, PrimaryButton, SectionLabel } from "../components/ui";
 
 interface Props {
   onSelectInvestigation: (id: string) => void;
@@ -31,7 +31,7 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
   if (loading) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="AUTONOMOUS INCIDENT INTELLIGENCE" title="Incident Command Centre" />
+        <PageHeader title="Overview" subtitle="Loading investigation telemetry" />
         <LoadingSkeleton rows={4} />
       </div>
     );
@@ -40,8 +40,10 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
   if (!data) return null;
 
   const verdictData = Object.entries(data.by_verdict).map(([name, value]) => ({ name, value }));
-  const severityData = Object.entries(data.by_severity).map(([name, value]) => ({ name, value }));
+  const severityEntries = Object.entries(data.by_severity).sort((a, b) => a[0].localeCompare(b[0]));
+  const totalSeverity = severityEntries.reduce((acc, [, v]) => acc + v, 0);
   const verifiedCount = data.by_verdict["CONFIRMED"] || 0;
+  const pendingReviewCount = data.recent_investigations.filter((i) => i.state === "AWAITING_HUMAN_REVIEW").length;
   const activeCount = data.recent_investigations.filter(
     (i) => i.state !== "AWAITING_HUMAN_REVIEW" && i.state !== "FAILED"
   ).length;
@@ -50,104 +52,137 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
   const pipelineStages = [
     {
       name: "OBSERVE & DETECT",
-      role: "Signal triage, false-alarm filtering, domain & SEV classification",
-      active: latest ? ["INTAKE", "TRIAGE"].includes(latest.state) : false,
-      done: latest ? !["INTAKE", "TRIAGE", "FAILED"].includes(latest.state) : false,
+      role: "Validate alert signal, filter false alarms, classify domain and severity",
+      state: latest
+        ? ["INTAKE", "TRIAGE"].includes(latest.state)
+          ? "active"
+          : latest.state === "FAILED"
+            ? "unknown"
+            : "done"
+        : "idle",
     },
     {
       name: "INVESTIGATE",
-      role: "Adaptive read-only tool dispatch, competing hypotheses & timeline",
-      active: latest ? ["HYPOTHESIZE", "PLAN", "ACT", "EVALUATE"].includes(latest.state) : false,
-      done: latest ? ["CHALLENGE", "VERIFY", "REPORT", "AWAITING_HUMAN_REVIEW"].includes(latest.state) : false,
+      role: "Form competing hypotheses and run read-only diagnostic tools",
+      state: latest
+        ? ["HYPOTHESIZE", "PLAN", "ACT", "EVALUATE"].includes(latest.state)
+          ? "active"
+          : ["CHALLENGE", "VERIFY", "REPORT", "AWAITING_HUMAN_REVIEW"].includes(latest.state)
+            ? "done"
+            : "idle"
+        : "idle",
     },
     {
       name: "DIAGNOSE",
-      role: "Deterministic evidence verification, causal chain & confidence",
-      active: latest ? ["CHALLENGE", "VERIFY", "REPORT"].includes(latest.state) : false,
-      done: latest ? latest.state === "AWAITING_HUMAN_REVIEW" : false,
+      role: "Challenge findings, verify evidence citations, and assemble RCA report",
+      state: latest
+        ? ["CHALLENGE", "VERIFY", "REPORT"].includes(latest.state)
+          ? "active"
+          : latest.state === "AWAITING_HUMAN_REVIEW"
+            ? "done"
+            : latest.state === "FAILED"
+              ? "failed"
+              : "idle"
+        : "idle",
     },
   ];
+
+  const sevBarColor: Record<string, string> = {
+    SEV1: "bg-status-critical",
+    SEV2: "bg-status-warning",
+    SEV3: "bg-accent",
+    SEV4: "bg-text-secondary",
+    NONE: "bg-text-muted",
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="AUTONOMOUS INCIDENT INTELLIGENCE"
-        title="Incident Command Centre"
-        subtitle="Level 01 read-only multi-agent reliability console — Observe, Detect, Investigate, and Diagnose with mandatory human review."
+        title="Overview"
+        subtitle="Level 01 read-only incident investigation workspace. Evidence-grounded root-cause analysis ending in human review."
         actions={
-          <button
-            onClick={onNavigateWorkspace}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider rounded bg-accent hover:bg-accent-hover text-accent-ink transition-colors"
-          >
-            Launch Investigation <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <>
+            <SimulatedBadge />
+            <PrimaryButton onClick={onNavigateWorkspace}>
+              New investigation
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+            </PrimaryButton>
+          </>
         }
       />
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <MetricCard label="Active Incidents" value={data.incident_count} hint={`${activeCount} running now`} icon={<Activity className="w-4 h-4" />} accent />
-        <MetricCard label="Investigations" value={data.investigation_count} hint="SQLite persisted" icon={<Bot className="w-4 h-4" />} />
-        <MetricCard label="Verified Diagnoses" value={verifiedCount} hint="CONFIRMED verdict" icon={<ShieldCheck className="w-4 h-4" />} />
-        <MetricCard label="Avg Latency" value={`${data.avg_duration_seconds}s`} hint="End-to-end flow" icon={<Clock className="w-4 h-4" />} />
-        <MetricCard label="Total Tokens" value={data.total_tokens.toLocaleString()} hint="Tracked usage" icon={<Cpu className="w-4 h-4" />} />
+      {/* KPI Row — numbers only, uniform height */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricCard
+          label="Active incidents"
+          value={data.incident_count}
+          hint={`${activeCount} currently running`}
+        />
+        <MetricCard
+          label="Total investigations"
+          value={data.investigation_count}
+          hint={`Avg duration ${data.avg_duration_seconds}s`}
+        />
+        <MetricCard
+          label="Verified diagnoses"
+          value={verifiedCount}
+          hint="Confirmed with verified citations"
+          accent
+        />
+        <MetricCard
+          label="Pending human reviews"
+          value={pendingReviewCount}
+          hint={`${data.total_tokens.toLocaleString()} total tokens tracked`}
+        />
       </div>
 
-      {/* Central Three-Agent Pipeline */}
+      {/* Three-Agent Pipeline Strip */}
       <Panel className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-            <SectionLabel>Three-Agent Investigation Pipeline</SectionLabel>
-          </div>
+          <SectionLabel>Latest three-agent workflow</SectionLabel>
           {latest ? (
             <button
               onClick={() => onSelectInvestigation(latest.id)}
-              className="text-[11px] font-mono text-accent hover:underline"
+              className="text-xs font-mono text-text-secondary hover:text-text-primary transition-colors"
             >
-              Latest: {latest.id} ({latest.state})
+              {latest.id} · {latest.state}
             </button>
           ) : (
-            <span className="text-[11px] font-mono text-text-muted">Awaiting first investigation</span>
+            <span className="text-xs text-text-muted">No runs recorded yet</span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-3">
           {pipelineStages.map((stage, idx) => (
             <React.Fragment key={stage.name}>
               <div
-                className={`p-3.5 rounded border transition-colors ${
-                  stage.active
-                    ? "bg-bg-elevated border-accent animate-lime-pulse"
-                    : stage.done
-                      ? "bg-bg-elevated border-emerald-500/35"
+                className={`p-4 rounded-lg border ${
+                  stage.state === "active"
+                    ? "bg-bg-elevated border-accent/40"
+                    : stage.state === "failed"
+                      ? "bg-bg-elevated border-status-critical/35"
                       : "bg-bg-surface border-border-subtle"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-xs font-mono font-semibold text-text-primary">{stage.name}</span>
+                  <span className="text-xs font-mono font-medium text-text-primary">{stage.name}</span>
                   <span
-                    className={`w-2 h-2 rounded-full ${
-                      stage.active ? "bg-accent" : stage.done ? "bg-emerald-400" : "bg-text-muted/40"
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      stage.state === "active"
+                        ? "bg-accent"
+                        : stage.state === "done"
+                          ? "bg-status-confirmed"
+                          : stage.state === "failed"
+                            ? "bg-status-critical"
+                            : "bg-text-muted/40"
                     }`}
                   />
                 </div>
-                <p className="text-[11px] text-text-secondary leading-relaxed">{stage.role}</p>
+                <p className="text-xs text-text-secondary leading-relaxed">{stage.role}</p>
               </div>
               {idx < 2 && (
-                <div className="hidden md:flex items-center justify-center px-1">
-                  <svg width="36" height="12" viewBox="0 0 36 12" fill="none" aria-hidden="true">
-                    <line
-                      x1="0"
-                      y1="6"
-                      x2="30"
-                      y2="6"
-                      stroke={stage.done || stage.active ? "#B7E36B" : "#343F37"}
-                      strokeWidth="1.5"
-                      className={stage.active || stage.done ? "animate-flow-dash" : ""}
-                    />
-                    <path d="M27 2L33 6L27 10" stroke={stage.done || stage.active ? "#B7E36B" : "#343F37"} strokeWidth="1.5" fill="none" />
-                  </svg>
+                <div className="hidden md:flex items-center justify-center text-text-muted">
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </div>
               )}
             </React.Fragment>
@@ -155,40 +190,52 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
         </div>
       </Panel>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Panel className="p-4">
-          <SectionLabel className="mb-3">Verdict Distribution</SectionLabel>
+      {/* Asymmetric Data Row: One Main Chart + Ranked Severity List */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Panel className="lg:col-span-2 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <SectionLabel>Investigation outcomes</SectionLabel>
+            <span className="text-xs font-mono text-text-muted">{data.investigation_count} total</span>
+          </div>
           {verdictData.length === 0 ? (
-            <div className="h-44 flex items-center justify-center text-xs font-mono text-text-muted">
+            <div className="h-56 flex items-center justify-center text-xs text-text-muted">
               No completed investigations yet.
             </div>
           ) : (
-            <div className="h-44">
+            <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={verdictData}>
-                  <XAxis dataKey="name" stroke="#929B93" fontSize={11} tickLine={false} axisLine={{ stroke: "#28302A" }} />
-                  <YAxis stroke="#929B93" fontSize={11} allowDecimals={false} tickLine={false} axisLine={{ stroke: "#28302A" }} />
+                <BarChart data={verdictData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid stroke="rgba(237,237,237,0.06)" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    stroke="#85858b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: "rgba(237,237,237,0.08)" }}
+                  />
+                  <YAxis
+                    stroke="#85858b"
+                    fontSize={11}
+                    allowDecimals={false}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <Tooltip
+                    cursor={{ fill: "rgba(237,237,237,0.04)" }}
                     contentStyle={{
-                      backgroundColor: "#151A17",
-                      borderColor: "#343F37",
-                      color: "#E8EDE8",
+                      backgroundColor: "#232325",
+                      borderColor: "rgba(237,237,237,0.14)",
+                      borderRadius: 8,
+                      color: "#ededed",
                       fontSize: 12,
                       fontFamily: "JetBrains Mono, monospace",
                     }}
                   />
-                  <Bar dataKey="value" radius={[2, 2, 0, 0]}>
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56}>
                     {verdictData.map((entry, idx) => (
                       <Cell
                         key={idx}
-                        fill={
-                          entry.name === "CONFIRMED"
-                            ? "#4ADE80"
-                            : entry.name === "UNCONFIRMED" || entry.name === "INCONCLUSIVE"
-                              ? "#F59E0B"
-                              : "#B7E36B"
-                        }
+                        fill={entry.name === "CONFIRMED" ? "#2dd4bf" : "#3a3a3f"}
                       />
                     ))}
                   </Bar>
@@ -198,30 +245,36 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
           )}
         </Panel>
 
-        <Panel className="p-4">
-          <SectionLabel className="mb-3">Severity Breakdown</SectionLabel>
-          {severityData.length === 0 ? (
-            <div className="h-44 flex items-center justify-center text-xs font-mono text-text-muted">
+        <Panel className="p-5 flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <SectionLabel>Severity distribution</SectionLabel>
+            <span className="text-xs font-mono text-text-muted">{totalSeverity} classified</span>
+          </div>
+          {severityEntries.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center text-xs text-text-muted">
               No severity data yet.
             </div>
           ) : (
-            <div className="h-44">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={severityData}>
-                  <XAxis dataKey="name" stroke="#929B93" fontSize={11} tickLine={false} axisLine={{ stroke: "#28302A" }} />
-                  <YAxis stroke="#929B93" fontSize={11} allowDecimals={false} tickLine={false} axisLine={{ stroke: "#28302A" }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#151A17",
-                      borderColor: "#343F37",
-                      color: "#E8EDE8",
-                      fontSize: 12,
-                      fontFamily: "JetBrains Mono, monospace",
-                    }}
-                  />
-                  <Bar dataKey="value" fill="#B7E36B" radius={[2, 2, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="space-y-4">
+              {severityEntries.map(([sev, count]) => {
+                const pct = totalSeverity > 0 ? Math.round((count / totalSeverity) * 100) : 0;
+                return (
+                  <div key={sev} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <SeverityBadge severity={sev} />
+                      <span className="font-mono text-text-secondary tabular-nums">
+                        {count} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-bg-elevated rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${sevBarColor[sev] || "bg-text-muted"}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </Panel>
@@ -229,37 +282,32 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
 
       {/* Recent Investigations Table */}
       <Panel className="overflow-hidden">
-        <div className="px-4 py-3 border-b border-border-subtle flex items-center justify-between bg-bg-surface">
-          <SectionLabel>Recent Investigations</SectionLabel>
-          <span className="text-[11px] text-text-muted font-mono">{data.recent_investigations.length} shown</span>
+        <div className="px-5 py-3.5 border-b border-border-subtle flex items-center justify-between">
+          <SectionLabel>Recent investigations</SectionLabel>
+          <span className="text-xs font-mono text-text-muted">{data.recent_investigations.length} shown</span>
         </div>
         {data.recent_investigations.length === 0 ? (
-          <div className="p-8">
+          <div className="p-6">
             <EmptyState
-              icon={<CheckCircle2 className="w-7 h-7" />}
+              icon={<CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />}
               title="No investigations executed yet"
-              description="Open the Incident Workspace to submit an alert or generate a simulated logistics fault bundle."
+              description="Open the Incident Workspace to launch an alert investigation or generate a simulated logistics fault bundle."
               action={
-                <button
-                  onClick={onNavigateWorkspace}
-                  className="px-3 py-1.5 text-xs font-mono rounded bg-accent text-accent-ink hover:bg-accent-hover"
-                >
-                  Open Incident Workspace
-                </button>
+                <PrimaryButton onClick={onNavigateWorkspace}>Open Incident Workspace</PrimaryButton>
               }
             />
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-bg-elevated text-[10px] font-mono text-text-muted uppercase tracking-wider">
+              <thead className="border-b border-border-subtle text-text-muted">
                 <tr>
-                  <th className="px-4 py-2.5">Investigation</th>
-                  <th className="px-4 py-2.5">Bundle / Domain</th>
-                  <th className="px-4 py-2.5">Severity</th>
-                  <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5">Verdict</th>
-                  <th className="px-4 py-2.5">Tokens · Elapsed</th>
+                  <th className="px-5 py-3 font-medium">Investigation</th>
+                  <th className="px-5 py-3 font-medium">Bundle</th>
+                  <th className="px-5 py-3 font-medium">Severity</th>
+                  <th className="px-5 py-3 font-medium">State</th>
+                  <th className="px-5 py-3 font-medium">Verdict</th>
+                  <th className="px-5 py-3 font-medium text-right">Usage</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
@@ -267,24 +315,28 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
                   <tr
                     key={inv.id}
                     onClick={() => onSelectInvestigation(inv.id)}
-                    className="hover:bg-bg-hover cursor-pointer transition-colors"
+                    className="hover:bg-bg-elevated/60 cursor-pointer transition-colors duration-150"
                   >
-                    <td className="px-4 py-3 font-mono text-accent flex items-center gap-2">
-                      {inv.id}
-                      {inv.replay_mode && <ReplayBadge />}
+                    <td className="px-5 py-3.5 font-mono text-text-primary">
+                      <div className="flex items-center gap-2">
+                        <span>{inv.id}</span>
+                        {inv.replay_mode && <ReplayBadge />}
+                      </div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-text-secondary">
+                    <td className="px-5 py-3.5 font-mono text-text-secondary">
                       <div>{inv.bundle_id}</div>
-                      {inv.failure_domain && <div className="text-[10px] text-text-muted">{inv.failure_domain}</div>}
+                      {inv.failure_domain && (
+                        <div className="text-[11px] text-text-muted mt-0.5">{inv.failure_domain}</div>
+                      )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-3.5">
                       <SeverityBadge severity={inv.severity} />
                     </td>
-                    <td className="px-4 py-3 font-mono text-text-primary">{inv.state}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-3.5 font-mono text-text-secondary">{inv.state}</td>
+                    <td className="px-5 py-3.5">
                       <VerdictBadge verdict={inv.verdict} />
                     </td>
-                    <td className="px-4 py-3 font-mono text-text-secondary tabular-nums">
+                    <td className="px-5 py-3.5 font-mono text-text-secondary text-right tabular-nums">
                       {inv.budget_usage.tokens.toLocaleString()} tok · {inv.budget_usage.elapsed_seconds}s
                     </td>
                   </tr>

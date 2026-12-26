@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -46,7 +47,15 @@ from app.models import (
     TriageClassification,
     Verdict,
 )
-from app.safety import BudgetExhaustedError, BudgetTracker, isolate_untrusted_data
+from app.safety import (
+    BudgetExhaustedError,
+    BudgetTracker,
+    LLMErrorKind,
+    build_diagnose_packet,
+    classify_llm_error,
+    compact_evidence_packet,
+    isolate_untrusted_data,
+)
 from app.storage import Repository
 from app.tasks import create_diagnose_task, create_investigate_task, create_observe_detect_task
 from app.tools.crewai_tools import (
@@ -113,7 +122,7 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
         # Optional injectable executor for deterministic unit tests without external LLM
         self._crew_executor = crew_executor
 
-    def _run_crew(self, agent: Any, task: Any, response_model: Any = None) -> Any:
+    def _run_crew(self, agent: Any, task: Any, response_model: Any = None, stage: str | None = None) -> Any:
         if self._crew_executor is not None:
             return self._crew_executor(agent, task)
         crew = Crew(agents=[agent], tasks=[task], process=Process.sequential, verbose=False)
@@ -123,7 +132,7 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
         if getattr(result, "token_usage", None):
             tu = result.token_usage
             tokens = int(getattr(tu, "total_tokens", 0) or (tu.get("total_tokens", 0) if isinstance(tu, dict) else 0))
-        self.tracker.record_llm_call(tokens)
+        self.tracker.record_llm_call(tokens, stage=stage)
         self.investigation.budget_usage = self.tracker.usage.model_copy()
         self.repo.update_investigation(self.investigation)
         if getattr(result, "pydantic", None) is not None:
@@ -132,6 +141,64 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
             raw_json = _extract_json_block(str(result.raw))
             return response_model.model_validate_json(raw_json)
         return result.raw
+
+    def _run_diagnose_with_recovery(self, agent: Any) -> tuple[DiagnoseOutput, int, int]:
+        """Run DIAGNOSE with bounded progressive compaction retry on context-overflow or rate-limit errors.
+
+        Returns (DiagnoseOutput, retry_count, dropped_duplicates).
+        """
+        assert self.state.detection is not None and self.state.investigation is not None
+        max_retries = 2
+        retry_count = 0
+        last_exc: Exception | None = None
+
+        for attempt in range(max_retries + 1):
+            compaction_level = min(2, attempt)
+            packet = build_diagnose_packet(
+                detection=self.state.detection,
+                investigation=self.state.investigation,
+                evidence_map=self.runtime.all_evidence,
+                max_total_chars=12000 if compaction_level == 0 else (7500 if compaction_level == 1 else 4500),
+                compaction_level=compaction_level,
+            )
+            task = create_diagnose_task(
+                agent=agent,
+                detection=self.state.detection,
+                investigation=self.state.investigation,
+                all_evidence_summary="",
+                cycle=self.state.cycle,
+                max_retry_cycles=self.state.max_retry_cycles,
+                compact_packet=packet.text,
+                compaction_level=compaction_level,
+            )
+            try:
+                diag: DiagnoseOutput = self._run_crew(agent, task, DiagnoseOutput, stage=DIAGNOSE_AGENT_NAME)
+                return diag, retry_count, packet.dropped_duplicate_count
+            except Exception as exc:
+                last_exc = exc
+                info = classify_llm_error(exc)
+                if not info.retryable or attempt >= max_retries:
+                    raise
+                retry_count += 1
+                self.runtime.emit(
+                    "LLM_RETRY",
+                    f"[DIAGNOSE] Retry {retry_count}/{max_retries} ({info.kind.value}): compacting diagnostic packet to level {min(2, attempt + 1)}",
+                    {
+                        "agent_name": DIAGNOSE_AGENT_NAME,
+                        "retry": retry_count,
+                        "max_retries": max_retries,
+                        "error_kind": info.kind.value,
+                        "compaction_level": min(2, attempt + 1),
+                    },
+                )
+                if info.kind == LLMErrorKind.RATE_LIMIT:
+                    wait_s = info.retry_after_seconds if info.retry_after_seconds is not None else min(4.0, 1.0 * (2 ** attempt))
+                    time.sleep(wait_s)
+                elif info.kind == LLMErrorKind.TRANSIENT:
+                    time.sleep(min(2.0, 0.5 * (2 ** attempt)))
+
+        assert last_exc is not None
+        raise last_exc
 
     def _record_agent_start(self, agent_name: str, cycle: int, current_task: str) -> AgentExecution:
         rec = AgentExecution(
@@ -184,15 +251,13 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
             {"agent_name": rec.agent_name, "status": "FAILED", "error": err},
         )
 
-    def _evidence_summary_blocks(self) -> str:
-        return "\n".join(
-            isolate_untrusted_data(
-                ev.source_type,
-                f"[{ev.source_reference}] (ts={ev.event_timestamp}) {ev.redacted_content[:800]}",
-                ev.id,
-            )
-            for ev in self.runtime.all_evidence.values()
+    def _evidence_summary_blocks(self, max_chars: int = 6000, per_item_chars: int = 380) -> str:
+        text, _, _ = compact_evidence_packet(
+            evidence_map=self.runtime.all_evidence,
+            max_chars=max_chars,
+            per_item_chars=per_item_chars,
         )
+        return text
 
     @start()
     def run_observe_and_detect(self) -> IncidentFlowState:
@@ -209,11 +274,11 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
             OBSERVE_DETECT_AGENT_NAME, 1, "Validate signal, inspect alerts/metrics/runs, classify incident & severity."
         )
         try:
-            self.tracker.check_or_raise()
+            self.tracker.check_or_raise(stage=OBSERVE_DETECT_AGENT_NAME)
             tools = build_crewai_tools(OBSERVE_DETECT_TOOL_NAMES, self.runtime, OBSERVE_DETECT_AGENT_NAME)
             agent = create_observe_detect_agent(self.llm, tools)
             task = create_observe_detect_task(agent, self.incident)
-            detection: ObserveDetectOutput = self._run_crew(agent, task, ObserveDetectOutput)
+            detection: ObserveDetectOutput = self._run_crew(agent, task, ObserveDetectOutput, stage=OBSERVE_DETECT_AGENT_NAME)
 
             # Filter cited evidence IDs to those actually recorded
             detection.evidence_ids = [eid for eid in detection.evidence_ids if eid in self.runtime.all_evidence]
@@ -307,17 +372,17 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
         )
         rec = self._record_agent_start(INVESTIGATE_AGENT_NAME, self.state.cycle, task_desc)
         try:
-            self.tracker.check_or_raise()
+            self.tracker.check_or_raise(stage=INVESTIGATE_AGENT_NAME)
             tools = build_crewai_tools(INVESTIGATE_TOOL_NAMES, self.runtime, INVESTIGATE_AGENT_NAME)
             agent = create_investigate_agent(self.llm, tools)
             task = create_investigate_task(
                 agent=agent,
                 investigation_id=self.investigation.id,
                 detection=self.state.detection,
-                prior_evidence_summary=self._evidence_summary_blocks(),
+                prior_evidence_summary=self._evidence_summary_blocks(max_chars=5500, per_item_chars=360),
                 investigation_request=self.state.investigation_request,
             )
-            inv_out: InvestigateOutput = self._run_crew(agent, task, InvestigateOutput)
+            inv_out: InvestigateOutput = self._run_crew(agent, task, InvestigateOutput, stage=INVESTIGATE_AGENT_NAME)
             self.state.investigation = inv_out
 
             # Persist hypotheses cleanly without overwriting previous evidence
@@ -400,18 +465,10 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
                 self._record_agent_done(rec, "Budget exhausted -> INCONCLUSIVE", self.state.diagnosis.model_dump(mode="json"))
                 return self.state
 
-            self.tracker.check_or_raise()
+            self.tracker.check_or_raise(stage=DIAGNOSE_AGENT_NAME)
             tools = build_crewai_tools(DIAGNOSE_CHALLENGE_TOOL_NAMES, self.runtime, DIAGNOSE_AGENT_NAME)
             agent = create_diagnose_agent(self.llm, tools)
-            task = create_diagnose_task(
-                agent=agent,
-                detection=self.state.detection,
-                investigation=self.state.investigation,
-                all_evidence_summary=self._evidence_summary_blocks(),
-                cycle=self.state.cycle,
-                max_retry_cycles=self.state.max_retry_cycles,
-            )
-            diag: DiagnoseOutput = self._run_crew(agent, task, DiagnoseOutput)
+            diag, retry_count, dropped_dups = self._run_diagnose_with_recovery(agent)
 
             # Deterministic Python verification overrides any LLM self-assessment
             dep_graph, _ = load_dependency_graph(self.bundle_dir)
@@ -456,9 +513,10 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
                 self.state.investigation_request = None
 
             self.state.diagnosis = diag
+            diag_tokens = self.tracker.usage.stage_tokens.get(DIAGNOSE_AGENT_NAME, 0)
             self._record_agent_done(
                 rec,
-                f"Status={diag.diagnostic_status.value} | conf={conf.score:.2f} | needs_more={diag.needs_more_investigation}",
+                f"Status={diag.diagnostic_status.value} | conf={conf.score:.2f} | needs_more={diag.needs_more_investigation} | retries={retry_count} | dedup={dropped_dups} | diag_tokens={diag_tokens}",
                 diag.model_dump(mode="json"),
             )
         except BudgetExhaustedError as exc:

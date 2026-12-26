@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Bot, CheckCircle2, Clock, RefreshCw, AlertTriangle, Wrench } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, RefreshCw, AlertTriangle, Wrench } from "lucide-react";
 import { api } from "../api/client";
 import type { AgentExecution, Investigation } from "../types/api";
 import { ErrorBanner, PageHeader, Panel, SectionLabel } from "../components/ui";
@@ -14,6 +14,14 @@ const AGENT_ORDER: Array<"OBSERVE & DETECT" | "INVESTIGATE" | "DIAGNOSE"> = [
 interface Props {
   investigationId: string;
   onJumpEvidence: (evidenceId: string) => void;
+}
+
+function formatDuration(start?: string | null, end?: string | null): string {
+  if (!start || !end) return "—";
+  const ms = new Date(end).getTime() - new Date(start).getTime();
+  if (Number.isNaN(ms) || ms < 0) return "—";
+  if (ms < 1000) return `${ms}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
 }
 
 export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
@@ -39,7 +47,7 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
     load().catch(() => {});
     const es = new EventSource(`/api/investigations/${investigationId}/events`);
     const refresh = () => load().catch(() => {});
-    ["AGENT_STATUS", "AGENT_HANDOFF", "STATE_CHANGE", "TOOL_CALL", "COMPLETED"].forEach((t) =>
+    ["AGENT_STATUS", "AGENT_HANDOFF", "STATE_CHANGE", "TOOL_CALL", "LLM_RETRY", "COMPLETED"].forEach((t) =>
       es.addEventListener(t, refresh)
     );
     return () => es.close();
@@ -52,19 +60,19 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
 
   const maxCycle = agents.reduce((acc, a) => Math.max(acc, a.cycle), 1);
 
-  const statusPill = (status: string) => {
-    const cfg: Record<string, string> = {
-      RUNNING: "bg-accent/12 text-accent border-accent/40",
-      COMPLETED: "bg-emerald-500/12 text-emerald-400 border-emerald-500/35",
-      FAILED: "bg-red-500/12 text-red-400 border-red-500/35",
-      WAITING_FOR_INPUT: "bg-amber-500/12 text-amber-400 border-amber-500/35",
-      IDLE: "bg-bg-elevated text-text-muted border-border-subtle",
+  const statusIndicator = (status: string) => {
+    const cfg: Record<string, { dot: string; text: string; label: string }> = {
+      RUNNING: { dot: "bg-accent", text: "text-accent", label: "Running" },
+      COMPLETED: { dot: "bg-status-confirmed", text: "text-status-confirmed", label: "Completed" },
+      FAILED: { dot: "bg-status-critical", text: "text-[#f29b9e]", label: "Failed" },
+      WAITING_FOR_INPUT: { dot: "bg-status-warning", text: "text-[#ecc573]", label: "Waiting" },
+      IDLE: { dot: "bg-text-muted/50", text: "text-text-muted", label: "Idle" },
     };
+    const item = cfg[status] || cfg.IDLE;
     return (
-      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded border ${cfg[status] || cfg.IDLE}`}>
-        {status === "RUNNING" && <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />}
-        {status === "COMPLETED" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
-        {status}
+      <span className={`inline-flex items-center gap-1.5 text-xs font-mono ${item.text}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${item.dot}`} />
+        {item.label}
       </span>
     );
   };
@@ -72,16 +80,17 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="CREWAI MULTI-AGENT ORCHESTRATION"
+        eyebrow="CrewAI flow orchestration"
         title="Agent Workflow"
-        subtitle={`Live CrewAI Flow execution for ${investigationId} across OBSERVE & DETECT, INVESTIGATE, and DIAGNOSE.`}
+        subtitle={`Execution state across OBSERVE & DETECT, INVESTIGATE, and DIAGNOSE for ${investigationId}.`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {inv?.replay_mode ? (
               <ReplayBadge />
             ) : (
-              <span className="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded bg-accent/12 text-accent border border-accent/35">
-                LIVE NVIDIA NIM
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono rounded-md bg-accent/10 text-accent border border-accent/25">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                Live NVIDIA NIM
               </span>
             )}
             {inv && <VerdictBadge verdict={inv.verdict} />}
@@ -91,43 +100,32 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
 
       {error && <ErrorBanner message={error} />}
 
-      {/* Pipeline Visualization */}
+      {/* Flow Topology */}
       <Panel className="p-5 overflow-x-auto">
-        <div className="flex items-center justify-between mb-3">
-          <SectionLabel>Execution Topology</SectionLabel>
-          <span className="text-[11px] font-mono text-text-muted">Cycle {maxCycle}</span>
+        <div className="flex items-center justify-between mb-4">
+          <SectionLabel>Execution topology</SectionLabel>
+          <span className="text-xs font-mono text-text-muted">Cycle {maxCycle}</span>
         </div>
 
-        <div className="flex items-center gap-2 min-w-max text-xs font-mono">
-          <span className="px-3 py-1.5 rounded bg-bg-elevated border border-border-strong text-text-secondary">
-            Signal Intake
+        <div className="flex items-center gap-2.5 min-w-max text-xs font-mono">
+          <span className="px-3 py-2 rounded-lg bg-bg-surface border border-border-subtle text-text-secondary">
+            Signal intake
           </span>
           {AGENT_ORDER.map((name) => {
             const rec = latestByAgent(name);
             const st = rec?.status || "IDLE";
-            const active = st === "RUNNING";
-            const done = st === "COMPLETED";
             return (
               <React.Fragment key={name}>
-                <svg width="28" height="12" viewBox="0 0 28 12" fill="none" aria-hidden="true">
-                  <line
-                    x1="0"
-                    y1="6"
-                    x2="23"
-                    y2="6"
-                    stroke={active || done ? "#B7E36B" : "#343F37"}
-                    strokeWidth="1.5"
-                    className={active || done ? "animate-flow-dash" : ""}
-                  />
-                  <path d="M20 2.5L25 6L20 9.5" stroke={active || done ? "#B7E36B" : "#343F37"} strokeWidth="1.4" fill="none" />
-                </svg>
+                <ArrowRight className="w-4 h-4 text-text-muted shrink-0" strokeWidth={1.5} />
                 <span
-                  className={`px-3 py-1.5 rounded border transition-colors ${
-                    active
-                      ? "bg-accent/12 border-accent text-accent animate-lime-pulse"
-                      : done
-                        ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
-                        : "bg-bg-elevated border-border-subtle text-text-muted"
+                  className={`px-3 py-2 rounded-lg border ${
+                    st === "RUNNING"
+                      ? "bg-bg-elevated border-accent/50 text-accent"
+                      : st === "COMPLETED"
+                        ? "bg-bg-elevated border-status-confirmed/30 text-text-primary"
+                        : st === "FAILED"
+                          ? "bg-bg-elevated border-status-critical/40 text-[#f29b9e]"
+                          : "bg-bg-surface border-border-subtle text-text-muted"
                   }`}
                 >
                   {name}
@@ -135,86 +133,84 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
               </React.Fragment>
             );
           })}
-          <svg width="28" height="12" viewBox="0 0 28 12" fill="none" aria-hidden="true">
-            <line
-              x1="0"
-              y1="6"
-              x2="23"
-              y2="6"
-              stroke={inv?.verdict ? "#4ADE80" : "#343F37"}
-              strokeWidth="1.5"
-              className={inv?.verdict ? "animate-flow-dash" : ""}
-            />
-            <path d="M20 2.5L25 6L20 9.5" stroke={inv?.verdict ? "#4ADE80" : "#343F37"} strokeWidth="1.4" fill="none" />
-          </svg>
-          <span className="px-3 py-1.5 rounded bg-bg-elevated border border-emerald-500/35 text-emerald-400">
-            REPORT ({inv?.verdict || inv?.state || "PENDING"})
+          <ArrowRight className="w-4 h-4 text-text-muted shrink-0" strokeWidth={1.5} />
+          <span className="px-3 py-2 rounded-lg bg-bg-surface border border-border-subtle text-text-secondary">
+            Report · {inv?.verdict || inv?.state || "Pending"}
           </span>
         </div>
 
         {maxCycle > 1 && (
-          <div className="mt-3 inline-flex items-center gap-2 text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/35 px-3 py-1.5 rounded">
-            <RefreshCw className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: "4s" }} />
-            <span>Conditional Return Path Triggered: DIAGNOSE → INVESTIGATE (Cycle {maxCycle})</span>
+          <div className="mt-4 inline-flex items-center gap-2 text-xs font-mono text-[#ecc573] bg-status-warning/10 border border-status-warning/25 px-3 py-1.5 rounded-lg">
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Conditional loop triggered: DIAGNOSE → INVESTIGATE (cycle {maxCycle})</span>
           </div>
         )}
       </Panel>
 
-      {/* Three Agent Panels */}
+      {/* Three Agent Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {AGENT_ORDER.map((name, idx) => {
           const rec = latestByAgent(name);
           const status = rec?.status || "IDLE";
-          const isRunning = status === "RUNNING";
-          const isDone = status === "COMPLETED";
           return (
             <Panel
               key={name}
-              className={`p-4 space-y-3.5 flex flex-col relative overflow-hidden ${
-                isRunning
-                  ? "border-accent animate-lime-pulse"
-                  : isDone
-                    ? "border-emerald-500/30"
+              className={`p-5 space-y-4 flex flex-col ${
+                status === "RUNNING"
+                  ? "border-accent/45"
+                  : status === "FAILED"
+                    ? "border-status-critical/35"
                     : "border-border-subtle"
               }`}
             >
-              {isRunning && <div className="absolute top-0 inset-x-0 h-0.5 bg-accent animate-pulse" />}
-              {isDone && <div className="absolute top-0 inset-x-0 h-0.5 bg-emerald-500/70" />}
-
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-mono text-xs font-semibold text-text-primary">
-                  <span className="text-[10px] text-text-muted">0{idx + 1}</span>
-                  <Bot className={`w-4 h-4 ${isRunning ? "text-accent" : isDone ? "text-emerald-400" : "text-text-muted"}`} />
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border-subtle">
+                <div className="flex items-center gap-2 font-mono text-xs font-medium text-text-primary">
+                  <span className="text-text-muted">0{idx + 1}</span>
                   <span>{name}</span>
                 </div>
-                {statusPill(status)}
+                {statusIndicator(status)}
               </div>
 
-              <div className="text-xs text-text-secondary leading-relaxed min-h-[2.25rem]">
+              <div className="text-xs text-text-secondary leading-relaxed min-h-[36px]">
                 {rec?.current_task || "Waiting for upstream handoff."}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-text-muted bg-bg-elevated border border-border-subtle p-2.5 rounded">
-                <div className="flex items-center gap-1.5">
-                  <Clock className="w-3 h-3 text-text-muted" />
-                  <span>Start: {rec?.started_at ? new Date(rec.started_at).toLocaleTimeString() : "—"}</span>
+              <div className="grid grid-cols-3 gap-2 text-[11px] font-mono text-text-muted bg-bg-surface border border-border-subtle p-3 rounded-lg">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1 text-text-muted">
+                    <Clock className="w-3 h-3" strokeWidth={1.5} /> Start
+                  </div>
+                  <div className="text-text-secondary tabular-nums">
+                    {rec?.started_at ? new Date(rec.started_at).toLocaleTimeString() : "—"}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3 h-3 text-text-muted" />
-                  <span>Done: {rec?.completed_at ? new Date(rec.completed_at).toLocaleTimeString() : "—"}</span>
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1 text-text-muted">
+                    <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} /> Done
+                  </div>
+                  <div className="text-text-secondary tabular-nums">
+                    {rec?.completed_at ? new Date(rec.completed_at).toLocaleTimeString() : "—"}
+                  </div>
+                </div>
+                <div className="space-y-0.5">
+                  <div className="text-text-muted">Duration</div>
+                  <div className="text-text-primary tabular-nums">
+                    {formatDuration(rec?.started_at, rec?.completed_at)}
+                  </div>
                 </div>
               </div>
 
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-text-muted mb-1.5 flex items-center gap-1">
-                  <Wrench className="w-3 h-3" /> Tools Called ({rec?.tools_called.length || 0})
+                <div className="text-xs text-text-muted mb-2 flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Tools called ({rec?.tools_called.length || 0})</span>
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {rec?.tools_called.length ? (
                     rec.tools_called.map((t, tIdx) => (
                       <span
                         key={tIdx}
-                        className="px-1.5 py-0.5 text-[11px] font-mono rounded bg-bg-elevated border border-border-subtle text-text-primary"
+                        className="px-2 py-0.5 text-[11px] font-mono rounded-md bg-bg-elevated border border-border-subtle text-text-primary"
                       >
                         {t}
                       </span>
@@ -226,16 +222,16 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
               </div>
 
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-text-muted mb-1.5">
-                  Evidence Collected ({rec?.evidence_discovered.length || 0})
+                <div className="text-xs text-text-muted mb-2">
+                  Evidence collected ({rec?.evidence_discovered.length || 0})
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {rec?.evidence_discovered.length ? (
                     rec.evidence_discovered.map((eid) => (
                       <button
                         key={eid}
                         onClick={() => onJumpEvidence(eid)}
-                        className="px-1.5 py-0.5 text-[11px] font-mono rounded bg-accent/12 text-accent border border-accent/25 hover:bg-accent/20 transition-colors"
+                        className="px-2 py-0.5 text-[11px] font-mono rounded-md bg-accent/10 text-accent border border-accent/25 hover:bg-accent/20 transition-colors"
                       >
                         {eid}
                       </button>
@@ -247,18 +243,16 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
               </div>
 
               {rec?.output_summary && (
-                <div className="pt-3 border-t border-border-subtle text-xs mt-auto">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-text-muted mb-1">
-                    Output Summary · Cycle {rec.cycle}
-                  </div>
+                <div className="pt-3 border-t border-border-subtle text-xs mt-auto space-y-1">
+                  <div className="font-mono text-[11px] text-text-muted">Output · cycle {rec.cycle}</div>
                   <div className="text-text-primary leading-relaxed">{rec.output_summary}</div>
                 </div>
               )}
 
               {rec?.error_message && (
-                <div className="p-2.5 bg-red-500/10 border border-red-500/35 rounded text-xs font-mono text-red-300 flex items-start gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                  <span>{rec.error_message}</span>
+                <div className="p-3 bg-status-critical/10 border border-status-critical/25 rounded-lg text-xs font-mono text-[#f29b9e] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-status-critical" strokeWidth={1.5} />
+                  <span className="break-words">{rec.error_message}</span>
                 </div>
               )}
             </Panel>

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from pydantic import BaseModel, Field
+from typing import Any
+from pydantic import BaseModel, Field, field_validator
 
 from app.models.common import (
     ConfidenceLevel,
@@ -62,6 +63,31 @@ class ConfidenceBreakdown(BaseModel):
     refutation_checks_survived: int = 0
     missing_data_penalties: int = 0
     factors: list[str] = Field(default_factory=list)
+
+    @field_validator("score", mode="before")
+    @classmethod
+    def _normalize_score(cls, v: Any) -> float:
+        if v is None:
+            return 0.0
+        try:
+            val = float(v)
+        except (TypeError, ValueError):
+            return 0.0
+        if val > 1.0:
+            val = val / 100.0
+        return max(0.0, min(1.0, val))
+
+    @field_validator("level", mode="before")
+    @classmethod
+    def _normalize_level(cls, v: Any) -> ConfidenceLevel:
+        if isinstance(v, ConfidenceLevel):
+            return v
+        if isinstance(v, str):
+            low = v.strip().lower()
+            for member in ConfidenceLevel:
+                if member.value.lower() == low:
+                    return member
+        return ConfidenceLevel.INSUFFICIENT
 
 
 class RejectedHypothesisSummary(BaseModel):

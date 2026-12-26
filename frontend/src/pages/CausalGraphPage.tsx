@@ -27,10 +27,10 @@ export function CausalGraphPage({ investigationId, onJumpEvidence }: Props) {
     }
 
     const statusStyle: Record<string, { border: string; bg: string }> = {
-      ROOT_CAUSE: { border: "#E05A5A", bg: "#1E1314" },
-      FIRST_AFFECTED: { border: "#F59E0B", bg: "#1D1911" },
-      AFFECTED: { border: "#B7E36B", bg: "#171D14" },
-      HEALTHY: { border: "#28302A", bg: "#151A17" },
+      ROOT_CAUSE: { border: "#e5484d", bg: "#221819" },
+      FIRST_AFFECTED: { border: "#e5a93c", bg: "#221d15" },
+      AFFECTED: { border: "#2dd4bf", bg: "#16201f" },
+      HEALTHY: { border: "rgba(237,237,237,0.14)", bg: "#19191b" },
     };
 
     const rfNodes: Node[] = graph.nodes.map((n) => {
@@ -39,20 +39,20 @@ export function CausalGraphPage({ investigationId, onJumpEvidence }: Props) {
       const st = statusStyle[n.status] || statusStyle.HEALTHY;
       return {
         id: n.id,
-        position: { x: n.layer * 250, y: idx * 115 + 40 },
+        position: { x: n.layer * 256, y: idx * 116 + 40 },
         data: {
-          label: `${n.label}\n[${n.status}]`,
+          label: `${n.label}\n${n.status}`,
           raw: n,
         },
         style: {
           background: st.bg,
-          color: "#E8EDE8",
+          color: "#ededed",
           border: `1.5px solid ${st.border}`,
-          borderRadius: 4,
-          padding: 10,
-          fontSize: 11,
+          borderRadius: 10,
+          padding: 12,
+          fontSize: 12,
           fontFamily: "JetBrains Mono, monospace",
-          width: 196,
+          width: 204,
           whiteSpace: "pre-line" as const,
         },
       };
@@ -65,13 +65,16 @@ export function CausalGraphPage({ investigationId, onJumpEvidence }: Props) {
       label: e.relationship,
       animated: e.is_causal_path,
       style: {
-        stroke: e.is_causal_path ? "#B7E36B" : "#343F37",
-        strokeWidth: e.is_causal_path ? 2 : 1.2,
+        stroke: e.is_causal_path ? "#2dd4bf" : "rgba(237,237,237,0.2)",
+        strokeWidth: e.is_causal_path ? 2 : 1.25,
       },
-      labelStyle: { fill: "#929B93", fontSize: 10, fontFamily: "JetBrains Mono, monospace" },
+      labelStyle: { fill: "#a1a1a6", fontSize: 10, fontFamily: "JetBrains Mono, monospace" },
+      labelBgStyle: { fill: "#19191b", fillOpacity: 0.92 },
+      labelBgPadding: [4, 2] as [number, number],
+      labelBgBorderRadius: 4,
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: e.is_causal_path ? "#B7E36B" : "#343F37",
+        color: e.is_causal_path ? "#2dd4bf" : "rgba(237,237,237,0.25)",
       },
       data: e as unknown as Record<string, unknown>,
     }));
@@ -82,7 +85,7 @@ export function CausalGraphPage({ investigationId, onJumpEvidence }: Props) {
   if (!graph) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="DEPENDENCY & BLAST RADIUS" title="Causal Graph" />
+        <PageHeader title="Causal Graph" subtitle="Loading dependency topology" />
         <LoadingSkeleton rows={3} />
       </div>
     );
@@ -91,21 +94,29 @@ export function CausalGraphPage({ investigationId, onJumpEvidence }: Props) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="DEPENDENCY & BLAST RADIUS"
+        eyebrow="Dependency & blast radius"
         title="Causal Graph"
-        subtitle="NetworkX-derived dependency topology and verified causal propagation path. Click any node or edge to inspect cited evidence."
+        subtitle="NetworkX-derived topology and verified causal propagation path. Select a node or edge to inspect cited evidence."
         actions={
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono">
-            <span className="text-red-400">■ ROOT_CAUSE</span>
-            <span className="text-amber-400">■ FIRST_AFFECTED</span>
-            <span className="text-accent">■ AFFECTED</span>
-            <span className="text-text-muted">■ HEALTHY</span>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-text-secondary">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-status-critical" /> Root cause
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-status-warning" /> First affected
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-accent" /> Affected
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-text-muted" /> Healthy
+            </span>
           </div>
         }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        <Panel className="lg:col-span-3 h-[520px] overflow-hidden">
+        <Panel className="lg:col-span-3 h-[540px] overflow-hidden bg-bg-surface">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -113,7 +124,7 @@ export function CausalGraphPage({ investigationId, onJumpEvidence }: Props) {
             onNodeClick={(_, node) => {
               const raw = node.data.raw as InvestigationGraph["nodes"][0];
               setSelectedInfo({
-                title: `Node: ${raw.label} (${raw.status})`,
+                title: `${raw.label} · ${raw.status}`,
                 detail: `Component ID: ${raw.id} · Type: ${raw.component_type} · Layer: ${raw.layer}`,
                 evidenceIds: raw.evidence_ids,
               });
@@ -121,40 +132,42 @@ export function CausalGraphPage({ investigationId, onJumpEvidence }: Props) {
             onEdgeClick={(_, edge) => {
               const raw = edge.data as unknown as InvestigationGraph["edges"][0];
               setSelectedInfo({
-                title: `Edge: ${raw.source} → ${raw.target}`,
+                title: `${raw.source} → ${raw.target}`,
                 detail: raw.mechanism || `Relationship: ${raw.relationship}`,
                 evidenceIds: raw.evidence_ids || [],
               });
             }}
           >
-            <Background color="#28302A" gap={24} />
+            <Background color="rgba(237,237,237,0.06)" gap={24} />
             <Controls />
           </ReactFlow>
         </Panel>
 
-        <Panel className="p-4 space-y-3">
-          <SectionLabel>Selection Details</SectionLabel>
+        <Panel className="p-5 space-y-4">
+          <SectionLabel>Selection details</SectionLabel>
           {!selectedInfo ? (
             <p className="text-xs text-text-muted leading-relaxed">
-              Select a component node or causal edge on the canvas to inspect its mechanism and cited evidence.
+              Click any component node or causal edge on the graph to inspect its mechanism and cited evidence.
             </p>
           ) : (
-            <div className="space-y-3 text-xs">
-              <div className="font-mono font-semibold text-accent">{selectedInfo.title}</div>
+            <div className="space-y-4 text-xs">
+              <div className="font-mono font-medium text-text-primary leading-relaxed">{selectedInfo.title}</div>
               <div className="text-text-secondary leading-relaxed">{selectedInfo.detail}</div>
-              <div className="pt-2 border-t border-border-subtle">
-                <SectionLabel className="mb-1.5">Cited Evidence</SectionLabel>
-                <div className="flex flex-wrap gap-1">
+              <div className="pt-3 border-t border-border-subtle">
+                <SectionLabel className="mb-2">Cited evidence</SectionLabel>
+                <div className="flex flex-wrap gap-1.5">
                   {selectedInfo.evidenceIds.map((eid) => (
                     <button
                       key={eid}
                       onClick={() => onJumpEvidence(eid)}
-                      className="px-2 py-0.5 font-mono text-[11px] rounded bg-accent/12 text-accent border border-accent/25 hover:bg-accent/20"
+                      className="px-2 py-0.5 font-mono text-[11px] rounded-md bg-accent/10 text-accent border border-accent/25 hover:bg-accent/20 transition-colors"
                     >
                       {eid}
                     </button>
                   ))}
-                  {selectedInfo.evidenceIds.length === 0 && <span className="text-text-muted font-mono">None</span>}
+                  {selectedInfo.evidenceIds.length === 0 && (
+                    <span className="text-text-muted font-mono">None</span>
+                  )}
                 </div>
               </div>
             </div>

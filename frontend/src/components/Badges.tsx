@@ -1,18 +1,24 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, HelpCircle, ShieldAlert, XCircle, Radio } from "lucide-react";
 
 export function SeverityBadge({ severity }: { severity?: string | null }) {
   const s = severity || "NONE";
-  const styles: Record<string, string> = {
-    SEV1: "bg-red-500/12 text-red-400 border-red-500/35",
-    SEV2: "bg-amber-500/12 text-amber-400 border-amber-500/35",
-    SEV3: "bg-accent/10 text-accent border-accent/35",
-    SEV4: "bg-bg-elevated text-text-secondary border-border-strong",
-    NONE: "bg-bg-elevated text-text-muted border-border-subtle",
+  const dotColor: Record<string, string> = {
+    SEV1: "bg-status-critical",
+    SEV2: "bg-status-warning",
+    SEV3: "bg-accent",
+    SEV4: "bg-text-secondary",
+    NONE: "bg-text-muted",
+  };
+  const textColor: Record<string, string> = {
+    SEV1: "text-[#f29b9e]",
+    SEV2: "text-[#ecc573]",
+    SEV3: "text-text-primary",
+    SEV4: "text-text-secondary",
+    NONE: "text-text-muted",
   };
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono font-medium rounded border ${styles[s] || styles.NONE}`}>
-      <AlertTriangle className="w-3 h-3" />
+    <span className={`inline-flex items-center gap-1.5 text-xs font-mono ${textColor[s] || textColor.NONE}`}>
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor[s] || dotColor.NONE}`} />
       {s}
     </span>
   );
@@ -20,35 +26,36 @@ export function SeverityBadge({ severity }: { severity?: string | null }) {
 
 export function VerdictBadge({ verdict }: { verdict?: string | null }) {
   const v = verdict || "PENDING";
-  const cfg: Record<string, { cls: string; icon: React.ReactNode }> = {
-    CONFIRMED: { cls: "bg-emerald-500/12 text-emerald-400 border-emerald-500/35", icon: <CheckCircle2 className="w-3 h-3" /> },
-    PROBABLE: { cls: "bg-accent/12 text-accent border-accent/35", icon: <CheckCircle2 className="w-3 h-3" /> },
-    UNCONFIRMED: { cls: "bg-amber-500/12 text-amber-400 border-amber-500/35", icon: <HelpCircle className="w-3 h-3" /> },
-    INCONCLUSIVE: { cls: "bg-amber-500/12 text-amber-400 border-amber-500/35", icon: <HelpCircle className="w-3 h-3" /> },
-    FALSE_ALARM: { cls: "bg-bg-elevated text-text-secondary border-border-strong", icon: <XCircle className="w-3 h-3" /> },
-    PENDING: { cls: "bg-bg-elevated text-text-muted border-border-subtle", icon: <Radio className="w-3 h-3" /> },
+  const cfg: Record<string, { dot: string; cls: string }> = {
+    CONFIRMED: { dot: "bg-status-confirmed", cls: "text-status-confirmed border-status-confirmed/25 bg-status-confirmed/10" },
+    PROBABLE: { dot: "bg-accent", cls: "text-accent border-accent/25 bg-accent/10" },
+    UNCONFIRMED: { dot: "bg-status-warning", cls: "text-[#ecc573] border-status-warning/25 bg-status-warning/10" },
+    INCONCLUSIVE: { dot: "bg-status-warning", cls: "text-[#ecc573] border-status-warning/25 bg-status-warning/10" },
+    FALSE_ALARM: { dot: "bg-text-secondary", cls: "text-text-secondary border-border-strong bg-bg-elevated" },
+    PENDING: { dot: "bg-text-muted", cls: "text-text-muted border-border-subtle bg-bg-elevated" },
   };
   const item = cfg[v] || cfg.PENDING;
+  const label = v === "PENDING" ? "Pending" : v.charAt(0) + v.slice(1).toLowerCase().replace("_", " ");
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono font-medium rounded border ${item.cls}`}>
-      {item.icon}
-      {v}
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md border ${item.cls}`}>
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dot}`} />
+      {label}
     </span>
   );
 }
 
 export function SimulatedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] rounded bg-bg-elevated text-text-secondary border border-border-strong">
-      SIMULATED
+    <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-mono rounded-md bg-bg-elevated text-text-secondary border border-border-subtle">
+      Simulated data
     </span>
   );
 }
 
 export function ReplayBadge() {
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] rounded bg-amber-500/12 text-amber-300 border border-amber-500/35">
-      REPLAY
+    <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-mono rounded-md bg-status-warning/10 text-[#ecc573] border border-status-warning/25">
+      Replay mode
     </span>
   );
 }
@@ -57,13 +64,13 @@ export function TrustFlagBadge({ flagType }: { flagType: string }) {
   const isInj = flagType === "PROMPT_INJECTION_DETECTED";
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono rounded border ${
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono rounded-md border ${
         isInj
-          ? "bg-red-500/12 text-red-400 border-red-500/35"
-          : "bg-amber-500/12 text-amber-300 border-amber-500/35"
+          ? "bg-status-critical/10 text-[#f29b9e] border-status-critical/25"
+          : "bg-status-warning/10 text-[#ecc573] border-status-warning/25"
       }`}
     >
-      <ShieldAlert className="w-3 h-3" />
+      <span className={`w-1.5 h-1.5 rounded-full ${isInj ? "bg-status-critical" : "bg-status-warning"}`} />
       {flagType}
     </span>
   );

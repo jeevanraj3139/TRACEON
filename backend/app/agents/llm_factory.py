@@ -18,12 +18,13 @@ def build_crewai_nim_llm(settings: Settings) -> LLM:
     # CrewAI / LiteLLM uses openai/<model> for OpenAI-compatible endpoints
     prefixed_model = model_id if model_id.startswith("openai/") else f"openai/{model_id}"
 
+    max_out = max(512, min(8192, int(getattr(settings, "llm_max_output_tokens", 4096))))
     kwargs: dict = {
         "model": prefixed_model,
         "base_url": settings.llm_base_url.rstrip("/"),
         "api_key": key,
         "temperature": settings.llm_temperature,
-        "max_tokens": 4096,
+        "max_tokens": max_out,
         "timeout": 150,
     }
     if "nemotron" in model_id.lower() or "qwen" in model_id.lower():

@@ -194,27 +194,32 @@ class InvestigationOrchestrator:
         replay_mode: bool = False,
         recording_id: str | None = None,
         investigation_id: str | None = None,
+        existing_investigation: Investigation | None = None,
     ) -> DiagnosticReport:
-        bcfg = budget_config or BudgetConfig()
+        bcfg = existing_investigation.budget_config if existing_investigation else (budget_config or BudgetConfig())
         cfg_hash = hashlib.sha256(
             json.dumps({"model": self.llm.model_name, "prompt": PROMPT_VERSION, "budget": bcfg.model_dump()}, sort_keys=True).encode("utf-8")
         ).hexdigest()[:12]
 
-        inv_id = investigation_id or f"INV-{uuid.uuid4().hex[:8].upper()}"
-        inv = Investigation(
-            id=inv_id,
-            incident_id=incident.id,
-            bundle_id=incident.bundle_id,
-            bundle_hash=incident.bundle_hash,
-            state=InvestigationState.INTAKE,
-            budget_config=bcfg,
-            model_name=self.llm.model_name,
-            prompt_version=PROMPT_VERSION,
-            config_hash=cfg_hash,
-            replay_mode=replay_mode,
-            recording_id=recording_id,
-        )
-        self.repo.create_investigation(inv)
+        if existing_investigation is not None:
+            inv = existing_investigation
+            inv_id = inv.id
+        else:
+            inv_id = investigation_id or f"INV-{uuid.uuid4().hex[:8].upper()}"
+            inv = Investigation(
+                id=inv_id,
+                incident_id=incident.id,
+                bundle_id=incident.bundle_id,
+                bundle_hash=incident.bundle_hash,
+                state=InvestigationState.INTAKE,
+                budget_config=bcfg,
+                model_name=self.llm.model_name,
+                prompt_version=PROMPT_VERSION,
+                config_hash=cfg_hash,
+                replay_mode=replay_mode,
+                recording_id=recording_id,
+            )
+            self.repo.create_investigation(inv)
 
         bundle_dir = (self.bundles_root / incident.bundle_id).resolve()
         if not (bundle_dir / "manifest.json").exists():

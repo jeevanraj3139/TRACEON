@@ -38,28 +38,28 @@ export function EvidencePage({ investigationId, highlightedEvidenceId }: Props) 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="FORENSIC EVIDENCE CONSOLE"
+        eyebrow="Forensic evidence"
         title="Evidence Explorer"
-        subtitle={`Redacted, SHA-256 hash-verified, read-only evidence records for ${investigationId}.`}
+        subtitle={`Full redacted, SHA-256 verified evidence records persisted for ${investigationId}.`}
         actions={<SimulatedBadge />}
       />
 
-      {/* Filters */}
-      <Panel className="p-3 flex flex-wrap items-center gap-3">
+      {/* Filter Toolbar */}
+      <Panel className="p-3.5 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-3.5 h-3.5 text-text-muted absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-text-muted absolute left-3 top-2.5" strokeWidth={1.5} />
           <input
             type="text"
-            placeholder="Search evidence ID, reference, or redacted content..."
+            placeholder="Search evidence"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-bg-elevated border border-border-strong rounded pl-9 pr-3 py-1.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
+            className="w-full h-9 bg-bg-elevated border border-border-subtle rounded-lg pl-9 pr-3 text-xs font-mono text-text-primary focus:outline-none focus:border-accent transition-colors"
           />
         </div>
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
-          className="bg-bg-elevated border border-border-strong rounded px-3 py-1.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
+          className="h-9 bg-bg-elevated border border-border-subtle rounded-lg px-3 text-xs font-mono text-text-primary focus:outline-none focus:border-accent transition-colors"
         >
           {sources.map((s) => (
             <option key={s} value={s}>
@@ -67,20 +67,24 @@ export function EvidencePage({ investigationId, highlightedEvidenceId }: Props) 
             </option>
           ))}
         </select>
-        <label className="inline-flex items-center gap-1.5 text-xs font-mono text-text-secondary cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs text-text-secondary cursor-pointer px-1">
           <input
             type="checkbox"
             checked={flaggedOnly}
             onChange={(e) => setFlaggedOnly(e.target.checked)}
-            className="rounded border-border-strong bg-bg-elevated accent-[#B7E36B]"
+            className="rounded border-border-strong bg-bg-elevated accent-[#2dd4bf]"
           />
-          <ShieldAlert className="w-3.5 h-3.5 text-amber-400" /> Trust Flags Only
+          <ShieldAlert className="w-4 h-4 text-status-warning" strokeWidth={1.5} />
+          Trust flags only
         </label>
+        <span className="text-xs font-mono text-text-muted ml-auto">
+          {filtered.length} of {items.length}
+        </span>
       </Panel>
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<FileSearch className="w-7 h-7" />}
+          icon={<FileSearch className="w-6 h-6" strokeWidth={1.5} />}
           title="No matching evidence records"
           description="Adjust your search query or source filter to inspect collected evidence."
         />
@@ -91,23 +95,22 @@ export function EvidencePage({ investigationId, highlightedEvidenceId }: Props) 
             return (
               <Panel
                 key={ev.id}
-                className={`p-4 space-y-2.5 ${
-                  isHighlighted ? "border-accent ring-1 ring-accent" : "border-border-subtle"
+                className={`p-5 space-y-3 ${
+                  isHighlighted ? "border-accent/60 bg-bg-elevated" : "border-border-subtle"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                    <span className="px-2 py-0.5 rounded bg-accent/12 text-accent border border-accent/30 font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-accent/10 text-accent border border-accent/25 font-medium">
                       {ev.id}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-bg-elevated border border-border-strong text-text-primary">
+                    <span className="px-2 py-0.5 rounded-md bg-bg-elevated border border-border-subtle text-text-primary">
                       {ev.source_type}
                     </span>
                     <span className="text-text-secondary">{ev.source_reference}</span>
-                    {ev.simulated && <SimulatedBadge />}
                   </div>
-                  <div className="text-[11px] font-mono text-text-muted">
-                    {ev.event_timestamp || ev.retrieved_at} · sha256:{ev.content_hash}
+                  <div className="text-[11px] font-mono text-text-muted tabular-nums">
+                    {ev.event_timestamp || ev.retrieved_at} · sha256:{ev.content_hash.slice(0, 12)}
                   </div>
                 </div>
 
@@ -119,7 +122,7 @@ export function EvidencePage({ investigationId, highlightedEvidenceId }: Props) 
                   </div>
                 )}
 
-                <pre className="p-3 bg-bg-canvas border border-border-subtle rounded text-xs font-mono text-text-secondary overflow-x-auto max-h-64 whitespace-pre-wrap leading-relaxed">
+                <pre className="p-3.5 bg-bg-surface border border-border-subtle rounded-lg text-xs font-mono text-text-secondary overflow-x-auto max-h-64 whitespace-pre-wrap leading-relaxed">
                   {ev.redacted_content}
                 </pre>
               </Panel>

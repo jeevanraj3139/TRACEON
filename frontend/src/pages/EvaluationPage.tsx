@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Play, BarChart3 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from "recharts";
 import { api } from "../api/client";
 import type { EvaluationReport } from "../types/api";
-import { EmptyState, ErrorBanner, LoadingSkeleton, PageHeader, Panel, SectionLabel } from "../components/ui";
+import { EmptyState, ErrorBanner, LoadingSkeleton, PageHeader, Panel, PrimaryButton, SectionLabel } from "../components/ui";
 
 export function EvaluationPage() {
   const [reports, setReports] = useState<EvaluationReport[]>([]);
@@ -51,22 +51,22 @@ export function EvaluationPage() {
   const chartData = latest
     ? [
         {
-          metric: "Root-Cause Acc",
+          metric: "Root-cause acc",
           agent: Math.round((latest.summaries.find((s) => s.runner_type === "adaptive_agent")?.root_cause_accuracy || 0) * 100),
           baseline: Math.round((latest.summaries.find((s) => s.runner_type === "fixed_baseline")?.root_cause_accuracy || 0) * 100),
         },
         {
-          metric: "Held-Out Acc",
+          metric: "Held-out acc",
           agent: Math.round((latest.summaries.find((s) => s.runner_type === "adaptive_agent")?.held_out_accuracy || 0) * 100),
           baseline: Math.round((latest.summaries.find((s) => s.runner_type === "fixed_baseline")?.held_out_accuracy || 0) * 100),
         },
         {
-          metric: "Evidence Cov",
+          metric: "Evidence cov",
           agent: Math.round((latest.summaries.find((s) => s.runner_type === "adaptive_agent")?.evidence_coverage_ratio || 0) * 100),
           baseline: Math.round((latest.summaries.find((s) => s.runner_type === "fixed_baseline")?.evidence_coverage_ratio || 0) * 100),
         },
         {
-          metric: "Valid Citations",
+          metric: "Valid citations",
           agent: Math.round((latest.summaries.find((s) => s.runner_type === "adaptive_agent")?.valid_citation_ratio || 0) * 100),
           baseline: Math.round((latest.summaries.find((s) => s.runner_type === "fixed_baseline")?.valid_citation_ratio || 0) * 100),
         },
@@ -81,9 +81,9 @@ export function EvaluationPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="BENCHMARK & ABLATION"
+        eyebrow="Benchmark"
         title="Evaluation"
-        subtitle="Adaptive TRACEON multi-agent workflow vs Fixed-Sequence Baseline across all scenarios."
+        subtitle="Compare the adaptive multi-agent workflow against the fixed-sequence baseline across persisted scenarios."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {reports.length > 0 && (
@@ -91,7 +91,7 @@ export function EvaluationPage() {
                 aria-label="Evaluation Run"
                 value={latest?.id || ""}
                 onChange={(e) => setSelectedId(e.target.value)}
-                className="bg-bg-elevated border border-border-strong rounded px-2.5 py-1.5 text-xs font-mono text-text-primary"
+                className="h-9 bg-bg-elevated border border-border-subtle rounded-lg px-2.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
               >
                 {reports.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -104,28 +104,24 @@ export function EvaluationPage() {
               aria-label="Repeats"
               value={repeats}
               onChange={(e) => setRepeats(Number(e.target.value))}
-              className="bg-bg-elevated border border-border-strong rounded px-2 py-1.5 text-xs font-mono text-text-primary"
+              className="h-9 bg-bg-elevated border border-border-subtle rounded-lg px-2.5 text-xs font-mono text-text-primary focus:outline-none focus:border-accent"
             >
               <option value={1}>1x</option>
               <option value={3}>3x</option>
             </select>
-            <label className="inline-flex items-center gap-1.5 text-xs font-mono text-text-secondary px-2">
+            <label className="inline-flex items-center gap-2 text-xs text-text-secondary px-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={replayMode}
                 onChange={(e) => setReplayMode(e.target.checked)}
-                className="rounded border-border-strong bg-bg-elevated accent-[#B7E36B]"
+                className="rounded border-border-strong bg-bg-elevated accent-[#2dd4bf]"
               />
               Replay
             </label>
-            <button
-              onClick={handleRun}
-              disabled={running}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider rounded bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-ink transition-colors"
-            >
-              <Play className="w-3.5 h-3.5" />
-              {running ? `Running (${repeats}x)...` : "Run Evaluation Suite"}
-            </button>
+            <PrimaryButton onClick={handleRun} disabled={running}>
+              <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
+              {running ? `Running (${repeats}x)...` : "Run evaluation"}
+            </PrimaryButton>
           </div>
         }
       />
@@ -136,34 +132,49 @@ export function EvaluationPage() {
         <LoadingSkeleton rows={3} />
       ) : !latest ? (
         <EmptyState
-          icon={<BarChart3 className="w-8 h-8" />}
+          icon={<BarChart3 className="w-6 h-6" strokeWidth={1.5} />}
           title="No evaluation runs recorded yet"
-          description='Click "Run Evaluation Suite" to benchmark the adaptive agent against the fixed baseline.'
+          description='Click "Run evaluation" to benchmark the adaptive agent against the fixed baseline.'
         />
       ) : (
         <>
-          <Panel className="p-5">
+          <Panel className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <SectionLabel>Adaptive Agent vs Fixed Baseline (%)</SectionLabel>
-              <span className="text-[11px] font-mono text-text-muted">Run ID: {latest.id}</span>
+              <SectionLabel>Adaptive agent vs fixed baseline (%)</SectionLabel>
+              <span className="text-xs font-mono text-text-muted">{latest.id}</span>
             </div>
-            <div className="h-64">
+            <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <XAxis dataKey="metric" stroke="#929B93" fontSize={11} tickLine={false} axisLine={{ stroke: "#28302A" }} />
-                  <YAxis stroke="#929B93" fontSize={11} domain={[0, 100]} tickLine={false} axisLine={{ stroke: "#28302A" }} />
+                <BarChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid stroke="rgba(237,237,237,0.06)" vertical={false} />
+                  <XAxis
+                    dataKey="metric"
+                    stroke="#85858b"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: "rgba(237,237,237,0.08)" }}
+                  />
+                  <YAxis
+                    stroke="#85858b"
+                    fontSize={11}
+                    domain={[0, 100]}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <Tooltip
+                    cursor={{ fill: "rgba(237,237,237,0.04)" }}
                     contentStyle={{
-                      backgroundColor: "#151A17",
-                      borderColor: "#343F37",
-                      color: "#E8EDE8",
+                      backgroundColor: "#232325",
+                      borderColor: "rgba(237,237,237,0.14)",
+                      borderRadius: 8,
+                      color: "#ededed",
                       fontSize: 12,
                       fontFamily: "JetBrains Mono, monospace",
                     }}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12, fontFamily: "JetBrains Mono, monospace" }} />
-                  <Bar dataKey="agent" name="Adaptive Agent" fill="#B7E36B" radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="baseline" name="Fixed Baseline" fill="#626B64" radius={[2, 2, 0, 0]} />
+                  <Legend wrapperStyle={{ fontSize: 12, fontFamily: "Inter, sans-serif" }} />
+                  <Bar dataKey="agent" name="Adaptive agent" fill="#2dd4bf" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                  <Bar dataKey="baseline" name="Fixed baseline" fill="#3a3a3f" radius={[6, 6, 0, 0]} maxBarSize={36} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -171,20 +182,44 @@ export function EvaluationPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {latest.summaries.map((s) => (
-              <Panel key={s.runner_type} className="p-4 space-y-3 text-xs font-mono">
-                <div className="flex items-center justify-between border-b border-border-subtle pb-2">
-                  <span className="text-sm font-semibold text-accent">{s.runner_type}</span>
-                  <span className="text-text-muted">{s.total_runs} runs</span>
+              <Panel key={s.runner_type} className="p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-3">
+                  <span className="text-sm font-mono font-medium text-text-primary">{s.runner_type}</span>
+                  <span className="text-xs font-mono text-text-muted tabular-nums">{s.total_runs} runs</span>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5 text-text-secondary tabular-nums">
-                  <div>Root-Cause Acc: {(s.root_cause_accuracy * 100).toFixed(1)}%</div>
-                  <div>Held-Out Acc: {(s.held_out_accuracy * 100).toFixed(1)}%</div>
-                  <div>Evidence Cov: {(s.evidence_coverage_ratio * 100).toFixed(1)}%</div>
-                  <div>False Positive Rate: {(s.false_positive_rate * 100).toFixed(1)}%</div>
-                  <div>Abstention Acc: {(s.abstention_accuracy * 100).toFixed(1)}%</div>
-                  <div>Avg Tool Calls: {s.avg_tool_calls.toFixed(1)}</div>
-                  <div>Avg Tokens: {s.avg_tokens.toFixed(0)}</div>
-                  <div>Avg Latency: {s.avg_latency_seconds.toFixed(2)}s</div>
+                <div className="grid grid-cols-2 gap-3 text-xs font-mono text-text-secondary tabular-nums">
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">Root-cause</span>
+                    <span className="text-text-primary">{(s.root_cause_accuracy * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">Held-out</span>
+                    <span className="text-text-primary">{(s.held_out_accuracy * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">Evidence cov</span>
+                    <span className="text-text-primary">{(s.evidence_coverage_ratio * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">False pos</span>
+                    <span className="text-text-primary">{(s.false_positive_rate * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">Abstention</span>
+                    <span className="text-text-primary">{(s.abstention_accuracy * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">Avg tools</span>
+                    <span className="text-text-primary">{s.avg_tool_calls.toFixed(1)}</span>
+                  </div>
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">Avg tokens</span>
+                    <span className="text-text-primary">{s.avg_tokens.toFixed(0)}</span>
+                  </div>
+                  <div className="flex justify-between pr-2">
+                    <span className="text-text-muted">Avg latency</span>
+                    <span className="text-text-primary">{s.avg_latency_seconds.toFixed(2)}s</span>
+                  </div>
                 </div>
               </Panel>
             ))}

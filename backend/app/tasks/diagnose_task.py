@@ -13,15 +13,32 @@ def create_diagnose_task(
     all_evidence_summary: str,
     cycle: int,
     max_retry_cycles: int,
+    compact_packet: str | None = None,
+    compaction_level: int = 0,
 ) -> Task:
     schema_hint = _compact_schema_hint(DiagnoseOutput)
+    if compact_packet:
+        context_block = compact_packet
+    else:
+        context_block = (
+            f"### OBSERVE & DETECT Handoff\n{detection.model_dump_json(indent=2)}\n\n"
+            f"### INVESTIGATE Handoff\n{investigation.model_dump_json(indent=2)}\n\n"
+            f"### Stored Evidence Records (Redacted)\n{all_evidence_summary}"
+        )
+
+    compact_note = ""
+    if compaction_level > 0:
+        compact_note = (
+            f"\nNote: Context was compacted (level {compaction_level}) to fit model limits. "
+            "Focus on the cited evidence IDs and return a concise, valid JSON object.\n"
+        )
+
     return Task(
         description=(
             "You are executing the DIAGNOSE stage of TRACEON Level 01.\n"
-            f"Verification Cycle: {cycle} (max additional investigation cycles allowed: {max_retry_cycles})\n\n"
-            f"### OBSERVE & DETECT Handoff\n{detection.model_dump_json(indent=2)}\n\n"
-            f"### INVESTIGATE Handoff\n{investigation.model_dump_json(indent=2)}\n\n"
-            f"### Stored Evidence Records (Redacted)\n{all_evidence_summary}\n\n"
+            f"Verification Cycle: {cycle} (max additional investigation cycles allowed: {max_retry_cycles})\n"
+            f"{compact_note}\n"
+            f"{context_block}\n\n"
             "Instructions:\n"
             "1. Independently examine all competing hypotheses. Do NOT accept a hypothesis without verified evidence.\n"
             "2. You MUST run at least one self-challenge tool check (e.g. get_platform_status, get_dependencies, profile_source_data, or search_pipeline_logs) to try to refute the leading hypothesis.\n"

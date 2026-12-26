@@ -319,6 +319,22 @@ def start_investigation(req: InvestigationStartRequest, c: AppContainer = Depend
         except LLMConfigurationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        # Pre-create investigation synchronously so immediate GET/SSE polling never hits 404
+        bcfg = req.budget_config or BudgetConfig()
+        inv_record = Investigation(
+            id=inv_id,
+            incident_id=inc.id,
+            bundle_id=inc.bundle_id,
+            bundle_hash=inc.bundle_hash,
+            state=InvestigationState.INTAKE,
+            budget_config=bcfg,
+            model_name=getattr(llm, "model_name", c.settings.llm_model),
+            prompt_version="v1.0",
+            replay_mode=is_replay,
+            recording_id=inc.bundle_id,
+        )
+        c.repo.create_investigation(inv_record)
+
         def _run_replay() -> None:
             def _on_event(ev: TraceEvent) -> None:
                 c.event_bus.publish(inv_id, ev)
@@ -332,10 +348,11 @@ def start_investigation(req: InvestigationStartRequest, c: AppContainer = Depend
             try:
                 orch.run_investigation(
                     incident=inc,
-                    budget_config=req.budget_config,
+                    budget_config=bcfg,
                     replay_mode=is_replay,
                     recording_id=inc.bundle_id,
                     investigation_id=inv_id,
+                    existing_investigation=inv_record,
                 )
             except Exception as exc:
                 inv = c.repo.get_investigation(inv_id)

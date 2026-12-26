@@ -152,7 +152,7 @@ class SharedToolRuntime:
             blocks.append(
                 isolate_untrusted_data(
                     ev.source_type,
-                    f"source_reference={ev.source_reference} event_timestamp={ev.event_timestamp}\n{ev.redacted_content[:2000]}",
+                    f"source_reference={ev.source_reference} event_timestamp={ev.event_timestamp}\n{ev.redacted_content[:1100]}",
                     ev.id,
                 )
             )

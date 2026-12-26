@@ -1,7 +1,6 @@
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
-@import "@fontsource/inter/700.css";
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@xyflow/react/dist/style.css";
@@ -12,13 +11,15 @@
 
 :root {
   color-scheme: dark;
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
   font-family: "Inter", system-ui, sans-serif;
-  background-color: #0b0d0c;
-  color: #e8ede8;
+  background-color: #141415;
+  color: #ededed;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 code,
@@ -27,18 +28,10 @@ pre,
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* Subtle industrial technical grid */
-.bg-tech-grid {
-  background-image:
-    linear-gradient(to right, rgba(40, 48, 42, 0.24) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(40, 48, 42, 0.24) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
 @keyframes pageEnter {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -47,32 +40,7 @@ pre,
 }
 
 .animate-page-enter {
-  animation: pageEnter 0.2s ease-out both;
-}
-
-@keyframes flowDash {
-  to {
-    stroke-dashoffset: -16;
-  }
-}
-
-.animate-flow-dash {
-  stroke-dasharray: 4 4;
-  animation: flowDash 0.9s linear infinite;
-}
-
-@keyframes limePulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(183, 227, 107, 0.35);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(183, 227, 107, 0);
-  }
-}
-
-.animate-lime-pulse {
-  animation: limePulse 2s ease-in-out infinite;
+  animation: pageEnter 280ms var(--ease-calm) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,18 +54,44 @@ pre,
   }
 }
 
-/* Custom scrollbar for dark industrial UI */
+/* Subtle dark graphite scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0d0c;
+  background: #141415;
 }
 ::-webkit-scrollbar-thumb {
-  background: #28302a;
-  border-radius: 2px;
+  background: rgba(237, 237, 237, 0.14);
+  border-radius: 6px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #343f37;
+  background: rgba(237, 237, 237, 0.24);
+}
+
+/* Dark graphite overrides for ReactFlow controls & attribution */
+.react-flow__controls {
+  box-shadow: none !important;
+  border: 1px solid rgba(237, 237, 237, 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.react-flow__controls-button {
+  background: #19191b !important;
+  border-bottom: 1px solid rgba(237, 237, 237, 0.08) !important;
+  color: #a1a1a6 !important;
+  fill: #a1a1a6 !important;
+}
+.react-flow__controls-button:hover {
+  background: #232325 !important;
+  color: #ededed !important;
+  fill: #ededed !important;
+}
+.react-flow__attribution {
+  background: rgba(15, 15, 16, 0.75) !important;
+  color: #85858b !important;
+}
+.react-flow__attribution a {
+  color: #85858b !important;
 }

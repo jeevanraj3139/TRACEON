@@ -23,35 +23,35 @@ export function TracePage({ investigationId, onJumpEvidence }: Props) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="EXECUTION AUDIT LOG"
-        title="Reasoning & Tool Trace"
-        subtitle={`Ordered read-only tool calls, state transitions, durations, and produced evidence for ${investigationId}.`}
+        eyebrow="Audit log"
+        title="Reasoning Trace"
+        subtitle={`Ordered read-only tool dispatches, routing events, durations, and produced evidence for ${investigationId}.`}
       />
 
       {toolCalls.length === 0 && events.length === 0 ? (
         <EmptyState
-          icon={<Terminal className="w-7 h-7" />}
+          icon={<Terminal className="w-6 h-6" strokeWidth={1.5} />}
           title="No trace events recorded yet"
-          description="Tool calls and agent routing events will appear here during execution."
+          description="Tool calls and agent routing events appear here during execution."
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-6">
           {toolCalls.length > 0 && (
             <div className="space-y-3">
-              <SectionLabel>Read-Only Tool Dispatches ({toolCalls.length})</SectionLabel>
+              <SectionLabel>Read-only tool dispatches ({toolCalls.length})</SectionLabel>
               {toolCalls.map((tc) => (
-                <Panel key={tc.id} className="p-4 space-y-2.5">
+                <Panel key={tc.id} className="p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Terminal className="w-3.5 h-3.5 text-accent" />
-                      <span className="font-semibold text-text-primary">
+                      <Terminal className="w-3.5 h-3.5 text-text-muted" strokeWidth={1.5} />
+                      <span className="font-medium text-text-primary">
                         #{tc.sequence} {tc.tool_name}
                       </span>
-                      <span className="px-2 py-0.5 text-[10px] uppercase rounded bg-bg-elevated border border-border-subtle text-text-secondary">
+                      <span className="px-2 py-0.5 text-[11px] rounded-md bg-bg-elevated border border-border-subtle text-text-secondary">
                         {tc.status}
                       </span>
                       {tc.hypothesis_id && (
-                        <span className="px-2 py-0.5 text-[10px] rounded bg-accent/12 text-accent border border-accent/25">
+                        <span className="px-2 py-0.5 text-[11px] rounded-md bg-accent/10 text-accent border border-accent/25">
                           Tests {tc.hypothesis_id}
                         </span>
                       )}
@@ -61,8 +61,8 @@ export function TracePage({ investigationId, onJumpEvidence }: Props) {
                     </span>
                   </div>
 
-                  <div className="text-xs text-text-primary leading-relaxed">{tc.reason}</div>
-                  <div className="text-[11px] font-mono text-text-secondary bg-bg-canvas p-2.5 rounded border border-border-subtle overflow-x-auto">
+                  <div className="text-xs text-text-secondary leading-relaxed">{tc.reason}</div>
+                  <div className="text-[11px] font-mono text-text-secondary bg-bg-surface p-3 rounded-lg border border-border-subtle overflow-x-auto">
                     args={JSON.stringify(tc.arguments)} → {tc.result_summary}
                   </div>
 
@@ -72,7 +72,7 @@ export function TracePage({ investigationId, onJumpEvidence }: Props) {
                         <button
                           key={eid}
                           onClick={() => onJumpEvidence(eid)}
-                          className="px-2 py-0.5 text-[11px] font-mono rounded bg-accent/12 text-accent border border-accent/25 hover:bg-accent/20"
+                          className="px-2 py-0.5 text-[11px] font-mono rounded-md bg-accent/10 text-accent border border-accent/25 hover:bg-accent/20 transition-colors"
                         >
                           {eid}
                         </button>
@@ -85,18 +85,23 @@ export function TracePage({ investigationId, onJumpEvidence }: Props) {
           )}
 
           {events.length > 0 && (
-            <Panel className="p-4 space-y-2.5">
-              <SectionLabel>State & Routing Events ({events.length})</SectionLabel>
-              <div className="space-y-1.5 font-mono text-[11px] max-h-80 overflow-y-auto pr-1">
+            <Panel className="p-5 space-y-3">
+              <SectionLabel>State & routing events ({events.length})</SectionLabel>
+              <div className="space-y-1.5 font-mono text-[11px] max-h-96 overflow-y-auto pr-1">
                 {events.map((ev) => (
-                  <div key={ev.id} className="flex flex-wrap items-baseline justify-between gap-2 p-2 bg-bg-canvas border border-border-subtle rounded">
+                  <div
+                    key={ev.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 bg-bg-surface border border-border-subtle rounded-lg"
+                  >
                     <div>
                       <span className="text-accent">#{ev.sequence}</span>{" "}
                       <span className="text-text-muted">[{ev.state}]</span>{" "}
                       <span className="text-text-primary">{ev.event_type}</span> —{" "}
                       <span className="text-text-secondary">{ev.message}</span>
                     </div>
-                    <span className="text-text-muted">{new Date(ev.timestamp).toLocaleTimeString()}</span>
+                    <span className="text-text-muted tabular-nums">
+                      {new Date(ev.timestamp).toLocaleTimeString()}
+                    </span>
                   </div>
                 ))}
               </div>
