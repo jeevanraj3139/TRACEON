@@ -20,13 +20,14 @@ No API keys or credentials are stored in source control. `.env` is excluded via 
   - `backend/app/tasks/investigate_task.py`
   - `backend/app/tasks/diagnose_task.py`
   - `backend/app/tasks/recommend_task.py`
-- **Budget configuration (defaults):**
+- **Budget configuration (active Docker runtime & code defaults):**
   - `BUDGET_MAX_TOOL_CALLS = 18`
   - `BUDGET_MAX_LLM_CALLS = 28`
-  - `BUDGET_MAX_TOKENS = 300000`
-  - `BUDGET_DIAGNOSE_RESERVE_TOKENS = 60000`
-  - `BUDGET_RECOMMEND_RESERVE_TOKENS = 40000`
+  - `BUDGET_MAX_TOKENS = 300000` *(cumulative cap across all 4 agents, including conditional retries)*
+  - `BUDGET_DIAGNOSE_RESERVE_TOKENS = 60000` *(reserved inside the 300k cumulative cap)*
+  - `BUDGET_RECOMMEND_RESERVE_TOKENS = 40000` *(reserved inside the 300k cumulative cap)*
   - `BUDGET_MAX_SECONDS = 300`
+  - **Cumulative vs. per-request limits:** `BUDGET_MAX_TOKENS=300000` bounds total tokens summed across multiple ReAct tool turns and all four agents. Each individual outbound LLM request is validated separately against `LLM_CONTEXT_WINDOW=131072` and `LLM_MAX_OUTPUT_TOKENS=8192` using compact, deduplicated handoff packets.
 
 ## 3. Read-Only Tools
 

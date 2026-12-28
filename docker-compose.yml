@@ -7,6 +7,15 @@ services:
       - .env
     environment:
       TRACEON_DB_PATH: /app/data/db/traceon.db
+      # Enforce consistent Level 01 + Level 02 cumulative budgets without overwriting local .env
+      BUDGET_MAX_TOOL_CALLS: "18"
+      BUDGET_MAX_LLM_CALLS: "28"
+      BUDGET_MAX_TOKENS: "300000"
+      BUDGET_DIAGNOSE_RESERVE_TOKENS: "60000"
+      BUDGET_RECOMMEND_RESERVE_TOKENS: "40000"
+      BUDGET_MAX_SECONDS: "300"
+      LLM_CONTEXT_WINDOW: "131072"
+      LLM_MAX_OUTPUT_TOKENS: "8192"
     ports:
       - "8000:8000"
     volumes:

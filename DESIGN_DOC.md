@@ -11,7 +11,7 @@
 TRACEON is a strictly read-only, multi-agent incident intelligence platform combining **Level 01** (detection, investigation, root-cause diagnosis) and **Level 02** (remediation recommendation, risk/impact analysis, validation/rollback planning, and versioned human approval packages).
 
 ```text
-React + TypeScript + Tailwind (Unslop Graphite UI, 14 Pages, React Flow, Recharts)
+React + TypeScript + Tailwind (Unslop Graphite UI, 15 Pages, React Flow, Recharts)
         │  REST + SSE (Last-Event-ID resume)
         ▼
 FastAPI Backend (Pydantic v2, SQLite WAL on persistent volume)
