@@ -126,13 +126,13 @@ export function OverviewPage({ onSelectInvestigation, onNavigateWorkspace }: Pro
         <MetricCard
           label="Verified diagnoses"
           value={verifiedCount}
-          hint="Confirmed with verified citations"
+          hint={`${data.recommendations_count ?? 0} L02 recommendation(s)`}
           accent
         />
         <MetricCard
-          label="Pending human reviews"
-          value={pendingReviewCount}
-          hint={`${data.total_tokens.toLocaleString()} total tokens tracked`}
+          label="Pending approvals"
+          value={data.pending_approvals_count ?? pendingReviewCount}
+          hint={`${data.approved_packages_count ?? 0} approved · ${data.rejected_packages_count ?? 0} rejected`}
         />
       </div>
 

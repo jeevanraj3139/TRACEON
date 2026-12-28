@@ -149,7 +149,42 @@ CREATE TABLE IF NOT EXISTS agent_executions (
     FOREIGN KEY (investigation_id) REFERENCES investigations(id)
 );
 
+CREATE TABLE IF NOT EXISTS remediation_recommendations (
+    id TEXT PRIMARY KEY,
+    investigation_id TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    recommendation_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (investigation_id) REFERENCES investigations(id)
+);
+
+CREATE TABLE IF NOT EXISTS approval_packages (
+    id TEXT PRIMARY KEY,
+    investigation_id TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL,
+    package_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (investigation_id) REFERENCES investigations(id)
+);
+
+CREATE TABLE IF NOT EXISTS approval_decisions (
+    id TEXT PRIMARY KEY,
+    package_id TEXT NOT NULL,
+    investigation_id TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    resulting_state TEXT NOT NULL,
+    reviewer TEXT NOT NULL,
+    comment TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (package_id) REFERENCES approval_packages(id),
+    FOREIGN KEY (investigation_id) REFERENCES investigations(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_agent_exec_inv ON agent_executions(investigation_id, cycle);
+CREATE INDEX IF NOT EXISTS idx_remediation_inv ON remediation_recommendations(investigation_id, version);
+CREATE INDEX IF NOT EXISTS idx_approval_pkg_inv ON approval_packages(investigation_id, version);
+CREATE INDEX IF NOT EXISTS idx_approval_dec_pkg ON approval_decisions(package_id);
 
 CREATE INDEX IF NOT EXISTS idx_evidence_inv ON evidence(investigation_id);
 CREATE INDEX IF NOT EXISTS idx_hypotheses_inv ON hypotheses(investigation_id);

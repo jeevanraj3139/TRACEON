@@ -5,10 +5,11 @@ import type { AgentExecution, Investigation } from "../types/api";
 import { ErrorBanner, PageHeader, Panel, SectionLabel } from "../components/ui";
 import { ReplayBadge, VerdictBadge } from "../components/Badges";
 
-const AGENT_ORDER: Array<"OBSERVE & DETECT" | "INVESTIGATE" | "DIAGNOSE"> = [
+const AGENT_ORDER: Array<"OBSERVE & DETECT" | "INVESTIGATE" | "DIAGNOSE" | "RECOMMEND"> = [
   "OBSERVE & DETECT",
   "INVESTIGATE",
   "DIAGNOSE",
+  "RECOMMEND",
 ];
 
 interface Props {
@@ -147,8 +148,8 @@ export function AgentWorkflowPage({ investigationId, onJumpEvidence }: Props) {
         )}
       </Panel>
 
-      {/* Three Agent Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {/* Four Agent Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         {AGENT_ORDER.map((name, idx) => {
           const rec = latestByAgent(name);
           const status = rec?.status || "IDLE";

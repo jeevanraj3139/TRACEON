@@ -1,10 +1,11 @@
-# TRACEON — Autonomous Incident Intelligence (Level 01)
+# TRACEON — Autonomous Incident Intelligence (Level 01 + Level 02)
 
-Built for **IIT Madras SHAASTRA 2027 — FedEx SMART Center Hackathon** (*Self-Healing Platform, Level 01: Observe, Detect, Investigate, Diagnose*).
+Built for **IIT Madras SHAASTRA 2027 — FedEx SMART Center Hackathon** (*Self-Healing Platform — Level 01: Observe, Detect, Investigate, Diagnose + Level 02: Recommend, Approval Package & Human Approval Gate*).
 
-TRACEON receives an abnormal signal from a simulated logistics data platform and autonomously decides whether it is a real incident, selects read-only diagnostic tools adaptively, tests competing root-cause hypotheses, challenges its leading hypothesis adversarially, verifies every claim deterministically, and produces an evidence-backed diagnostic report for human review.
+TRACEON receives an abnormal signal from a simulated logistics data platform, autonomously detects and diagnoses the root cause (Level 01), and then generates an evidence-grounded remediation recommendation with alternatives, risk assessment, blast-radius impact, proposed read-only diff preview, validation plan, rollback considerations, and a complete versioned approval package (Level 02).
 
-**Level 01 Scope:** TRACEON ends at `AWAITING_HUMAN_REVIEW`. It never executes remediation, restarts, or configuration changes.
+> **TRACEON recommends. Engineers decide. No changes are applied.**
+> Both Level 01 and Level 02 end at the human approval gate (`AWAITING_HUMAN_APPROVAL`). Even after `APPROVE` (`APPROVED_NO_EXECUTION`), TRACEON **never** executes remediation, restarts, SQL mutations, or configuration changes.
 
 ---
 
@@ -32,10 +33,13 @@ Frontend (React + TypeScript + Tailwind + React Flow + Recharts)
 FastAPI Backend (Pydantic v2 + SQLite WAL)
    │
    ▼
-CrewAI Flow Orchestrator (IncidentInvestigationFlow)
-  INTAKE → OBSERVE & DETECT → (FALSE_ALARM → REPORT | REAL/UNCERTAIN → INVESTIGATE)
+CrewAI Flow Orchestrator (IncidentInvestigationFlow + Level2RemediationService)
+  INTAKE → OBSERVE & DETECT → (FALSE_ALARM → REPORT → NO_ACTION | REAL/UNCERTAIN → INVESTIGATE)
          → INVESTIGATE ⇄ DIAGNOSE (conditional retry up to 2 cycles)
-         → VERIFY → REPORT → AWAITING_HUMAN_REVIEW
+         → VERIFY → REPORT
+         → RECOMMEND (tool-free advisor, bounded verification retry)
+         → APPROVAL PACKAGE (deterministic Sections A–H, zero extra LLM calls)
+         → AWAITING_HUMAN_APPROVAL (APPROVE → APPROVED_NO_EXECUTION | REJECT | SEND_BACK)
    │
    ├── 19 Read-Only Allowlisted Tools + Safety Layer (Redaction, Injection Isolation, Path Guard, Budgets)
    ├── 9 Failure-Class YAML Playbooks + generic.yaml
@@ -62,7 +66,20 @@ data/bundles/ (Mounted :ro in Docker)  |  traceon_uploads (Writable Staging)  | 
 - **Path & Query Safety:** `resolve_safe_bundle_path` blocks `..`, absolute paths, drive letters, and symlink escapes. Uploaded `.zip` bundles are size-checked (10 MB) and scanned for path traversal.
 - **Redaction Before Persistence:** `redact_text` masks API keys, tokens, passwords, connection strings, emails, phone numbers, and SSNs before SQLite storage, LLM prompts, logs, or UI display.
 - **Untrusted Data Isolation:** Logs, commits, and source rows are wrapped in `<untrusted_data>` delimiters. Prompt-injection patterns are flagged (`PROMPT_INJECTION_DETECTED`) and surfaced in the UI.
-- **Budgets & Replay:** Default budgets (`15` tool calls, `25` LLM calls, `60,000` tokens, `180s`). Without an API key or replay recording, the system raises a clear setup error and never fabricates reasoning.
+- **Budgets & Context Compaction:** Default budgets (`18` tool calls, `28` LLM calls, `300,000` tokens with `60,000` reserved for `DIAGNOSE` and `40,000` for `RECOMMEND`, `300s`), deduplicated evidence packets, and bounded progressive compaction retry on context overflow. Without an API key or replay recording, the system raises a clear setup error and never fabricates reasoning.
+- **Level 02 Advisory-Only Enforcement:** The `RECOMMEND` agent has **zero tools** (`tools=[]`). Pydantic hard-enforces `execution_allowed=False`, `applied=False`, and `executed=False` across recommendations, proposed changes, validation plans, rollback plans, and approval packages.
+- **SQLite Volume Persistence:** `docker-compose.yml` sets `TRACEON_DB_PATH=/app/data/db/traceon.db` so investigations, approval packages, and human decisions persist across container recreations.
+
+---
+
+## 4.1 Level 02 API Endpoints
+
+- `POST /api/investigations/{id}/level2/generate` — generate (or revise with feedback) a Level 02 approval package
+- `GET /api/investigations/{id}/recommendations` — list versioned remediation recommendations
+- `GET /api/investigations/{id}/approval-package` — latest approval package (JSON)
+- `GET /api/investigations/{id}/approval-packages` — full version history
+- `GET /api/investigations/{id}/approval-package/markdown` — human-readable Markdown export
+- `POST /api/investigations/{id}/approval` — record `APPROVE`, `REJECT`, or `SEND_BACK` (never executes)
 
 ---
 

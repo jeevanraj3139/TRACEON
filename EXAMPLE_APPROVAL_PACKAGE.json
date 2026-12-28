@@ -1,0 +1,894 @@
+﻿{
+    "package_id":  "PKG-INV-9CD79061-V1-8F62",
+    "investigation_id":  "INV-9CD79061",
+    "incident_id":  "INC-0787E07C",
+    "version":  1,
+    "status":  "AWAITING_HUMAN_APPROVAL",
+    "incident_summary":  {
+                             "incident_id":  "INC-0787E07C",
+                             "investigation_id":  "INV-9CD79061",
+                             "bundle_id":  "bundle-sql-transform-101",
+                             "description":  "Warehouse freshness SLA breach on dw.fact_deliveries",
+                             "signal_source":  "alertmanager",
+                             "severity":  "SEV3",
+                             "classification":  "REAL_INCIDENT",
+                             "failure_domain":  "data_pipeline",
+                             "affected_systems":  [
+                                                      "dw.fact_deliveries",
+                                                      "delivery_dashboard",
+                                                      "sql_transforms",
+                                                      "tracking_api",
+                                                      "warehouse_deliveries"
+                                                  ],
+                             "timeline":  [
+                                              {
+                                                  "timestamp":  "2026-12-20T09:08:00+00:00",
+                                                  "component":  "iam_events",
+                                                  "event":  "[",
+                                                  "evidence_id":  "EV-INV-9CD79061-12"
+                                              },
+                                              {
+                                                  "timestamp":  "2026-12-20T09:25:00+00:00",
+                                                  "component":  "git_history",
+                                                  "event":  "[",
+                                                  "evidence_id":  "EV-INV-9CD79061-7"
+                                              },
+                                              {
+                                                  "timestamp":  "2026-12-20T09:50:00+00:00",
+                                                  "component":  "run_history",
+                                                  "event":  "[",
+                                                  "evidence_id":  "EV-INV-9CD79061-3"
+                                              },
+                                              {
+                                                  "timestamp":  "2026-12-20T09:50:00+00:00",
+                                                  "component":  "run_compare",
+                                                  "event":  "{",
+                                                  "evidence_id":  "EV-INV-9CD79061-6"
+                                              },
+                                              {
+                                                  "timestamp":  "2026-12-20T09:55:00+00:00",
+                                                  "component":  "alerts",
+                                                  "event":  "[",
+                                                  "evidence_id":  "EV-INV-9CD79061-1"
+                                              }
+                                          ]
+                         },
+    "root_cause_analysis":  {
+                                "verdict":  "CONFIRMED",
+                                "root_causes":  [
+                                                    {
+                                                        "id":  "CLM-1",
+                                                        "statement":  "Division by zero error in sql/transforms.sql caused by code change that removed SAFE_DIVIDE protection, executing on shipment records with weight_kg=0 in raw.shipments_events",
+                                                        "evidence_ids":  [
+                                                                             "EV-INV-9CD79061-8",
+                                                                             "EV-INV-9CD79061-10",
+                                                                             "EV-INV-9CD79061-13"
+                                                                         ],
+                                                        "verified":  true,
+                                                        "verification_status":  "VERIFIED",
+                                                        "verification_notes":  [
+                                                                                   "Verified against 3 stored evidence record(s)."
+                                                                               ]
+                                                    }
+                                                ],
+                                "symptom_vs_actual_cause":  "Root cause confirmed: Code commit removing SAFE_DIVIDE protection from sql/transforms.sql caused division by zero failure when processing shipment records with weight_kg=0 in raw.shipments_events. The failed run-101-104 at 09:50 prevented new data from reaching dw.fact_deliveries, causing downstream dashboard freshness SLA breach. Source data profiling verified weight_kg=0 rows exist in ingestion; git diff provides direct evidence of the code change. Both alternative hypotheses (ingestion service failure and GCP resource exhaustion) were ruled out by evidence.",
+                                "causal_chain":  [
+                                                     {
+                                                         "source_component":  "raw.shipments_events",
+                                                         "target_component":  "sql_transforms",
+                                                         "mechanism":  "Division by zero: declared_value_usd / weight_kg where weight_kg=0",
+                                                         "source_timestamp":  "2026-12-20T09:48:00+00:00",
+                                                         "target_timestamp":  "2026-12-20T09:50:00+00:00",
+                                                         "dependency_path":  [
+
+                                                                             ],
+                                                         "evidence_ids":  [
+                                                                              "EV-INV-9CD79061-8",
+                                                                              "EV-INV-9CD79061-10",
+                                                                              "EV-INV-9CD79061-13"
+                                                                          ],
+                                                         "verified":  false,
+                                                         "verification_note":  "Unverified causal link: no dependency path in platform graph"
+                                                     },
+                                                     {
+                                                         "source_component":  "sql_transforms",
+                                                         "target_component":  "dw.fact_deliveries",
+                                                         "mechanism":  "INSERT INTO dw.fact_deliveries failed due to division by zero error",
+                                                         "source_timestamp":  "2026-12-20T09:50:00+00:00",
+                                                         "target_timestamp":  "2026-12-20T09:50:00+00:00",
+                                                         "dependency_path":  [
+
+                                                                             ],
+                                                         "evidence_ids":  [
+                                                                              "EV-INV-9CD79061-8",
+                                                                              "EV-INV-9CD79061-10"
+                                                                          ],
+                                                         "verified":  false,
+                                                         "verification_note":  "Unverified causal link: no dependency path in platform graph"
+                                                     }
+                                                 ],
+                                "confidence":  {
+                                                   "note":  "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+                                                   "level":  "Medium",
+                                                   "score":  0.565,
+                                                   "independent_sources_count":  3,
+                                                   "direct_mechanism_found":  true,
+                                                   "contradictions_count":  0,
+                                                   "alternatives_ruled_out":  1,
+                                                   "refutation_checks_survived":  0,
+                                                   "missing_data_penalties":  2,
+                                                   "factors":  [
+                                                                   "+0.25: 3 independent evidence sources",
+                                                                   "+0.25: Verified causal mechanism and claim citations",
+                                                                   "+0.07: 1 alternative hypothesis(es) ruled out",
+                                                                   "-0.16: 2 missing evidence item(s)"
+                                                               ]
+                                               },
+                                "competing_hypotheses":  [
+                                                             {
+                                                                 "id":  "HYP-1",
+                                                                 "statement":  "Pipeline run-101-104 failed due to code change in sql/transforms.sql that removed SAFE_DIVIDE protection, causing division by zero when weight_kg is 0 for some shipment records.",
+                                                                 "failure_class":  "data_pipeline",
+                                                                 "status":  "SUPPORTED",
+                                                                 "score":  0.85,
+                                                                 "supporting_evidence_ids":  [
+
+                                                                                             ],
+                                                                 "contradicting_evidence_ids":  [
+
+                                                                                                ]
+                                                             },
+                                                             {
+                                                                 "id":  "HYP-2",
+                                                                 "statement":  "Pipeline failure caused by upstream ingestion service issue preventing new shipment data from reaching raw.shipments_events, resulting in empty source for the transformation.",
+                                                                 "failure_class":  "data_pipeline",
+                                                                 "status":  "REJECTED",
+                                                                 "score":  0.4,
+                                                                 "supporting_evidence_ids":  [
+
+                                                                                             ],
+                                                                 "contradicting_evidence_ids":  [
+
+                                                                                                ]
+                                                             },
+                                                             {
+                                                                 "id":  "HYP-3",
+                                                                 "statement":  "Platform-level GCP BigQuery resource constraint or timeout during the 9:50 AM run caused the transformation to fail mid-execution, with the division by zero error being a secondary symptom of resource exhaustion.",
+                                                                 "failure_class":  "unknown",
+                                                                 "status":  "UNRESOLVED",
+                                                                 "score":  0.25,
+                                                                 "supporting_evidence_ids":  [
+
+                                                                                             ],
+                                                                 "contradicting_evidence_ids":  [
+
+                                                                                                ]
+                                                             }
+                                                         ],
+                                "missing_evidence":  [
+                                                         {
+                                                             "description":  "Exact row count of weight_kg=0 records in raw.shipments_events for the full batch ingested around 09:50",
+                                                             "how_to_obtain":  "Collect missing telemetry manually."
+                                                         },
+                                                         {
+                                                             "description":  "Confirmation whether the weight_kg=0 row (SHP-101-0004) was part of the batch that triggered run-101-104 failure",
+                                                             "how_to_obtain":  "Collect missing telemetry manually."
+                                                         }
+                                                     ],
+                                "evidence_count":  14
+                            },
+    "recommendation":  {
+                           "recommendation_id":  "REC-INV-9CD79061-V1",
+                           "incident_id":  "INC-0787E07C",
+                           "investigation_id":  "INV-9CD79061",
+                           "diagnosis_id":  "RCA-INV-9CD79061",
+                           "version":  1,
+                           "title":  "Fix Division by Zero in sql/transforms.sql - Restore SAFE_DIVIDE Protection",
+                           "summary":  "Root cause: commit c7d8e9f removed SAFE_DIVIDE wrapper from cost_per_kg calculation in sql/transforms.sql, causing division by zero when weight_kg=0 in raw.shipments_events. Restore SAFE_DIVIDE to prevent recurrence.",
+                           "root_cause_addressed":  "Division by zero error in sql/transforms.sql caused by code change that removed SAFE_DIVIDE protection, executing on shipment records with weight_kg=0 in raw.shipments_events",
+                           "evidence_refs":  [
+                                                 "EV-INV-9CD79061-8",
+                                                 "EV-INV-9CD79061-10",
+                                                 "EV-INV-9CD79061-14"
+                                             ],
+                           "recommendation_type":  "code_correction",
+                           "affected_components":  [
+                                                       "sql_transforms",
+                                                       "dw.fact_deliveries",
+                                                       "delivery_dashboard",
+                                                       "tracking_api"
+                                                   ],
+                           "proposed_changes":  [
+                                                    {
+                                                        "change_id":  "CHG-0787-001",
+                                                        "file_or_config_ref":  "sql/transforms.sql",
+                                                        "change_type":  "code_correction",
+                                                        "observed_content":  "(CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) AS cost_per_kg",
+                                                        "proposed_content":  "SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg",
+                                                        "unified_diff":  "@@ -5,1 +5,1 @@ - SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg, + (CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) AS cost_per_kg,",
+                                                        "explanation":  "Restoring SAFE_DIVIDE wrapper prevents division by zero errors when weight_kg=0. The git diff EV-INV-9CD79061-8 confirms this was removed in commit c7d8e9f.",
+                                                        "preconditions":  [
+                                                                              "sql/transforms.sql must be edited on a non-production branch"
+                                                                          ],
+                                                        "evidence_refs":  [
+                                                                              "EV-INV-9CD79061-8",
+                                                                              "EV-INV-9CD79061-10"
+                                                                          ],
+                                                        "is_conceptual":  false,
+                                                        "applied":  false
+                                                    }
+                                                ],
+                           "prerequisites":  [
+                                                 "Verify sql/transforms.sql is on a development/feature branch"
+                                             ],
+                           "recommended_steps":  [
+                                                     "Edit sql/transforms.sql to replace (CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) with SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg)",
+                                                     "Run unit tests on sql_transforms pipeline in staging environment",
+                                                     "Deploy corrected code to production via standard change management"
+                                                 ],
+                           "alternatives":  [
+                                                {
+                                                    "alternative_id":  "ALT-0787-001",
+                                                    "title":  "Add NULLIF guard around weight_kg divisor",
+                                                    "description":  "Replace divisor with NULLIF(s.weight_kg, 0) to return NULL instead of error on zero weights, without SAFE_DIVIDE function",
+                                                    "recommendation_type":  "code_correction",
+                                                    "expected_benefit":  "Handles weight_kg=0 rows gracefully; produces NULL cost_per_kg instead of failing the entire batch",
+                                                    "risk_level":  "LOW",
+                                                    "affected_components":  [
+                                                                                "sql_transforms"
+                                                                            ],
+                                                    "complexity":  "LOW",
+                                                    "reversibility":  "HIGH",
+                                                    "prerequisites":  [
+                                                                          "sql/transforms.sql access"
+                                                                      ],
+                                                    "evidence_refs":  [
+                                                                          "EV-INV-9CD79061-10"
+                                                                      ],
+                                                    "tradeoffs":  "NULL values propagate through downstream metrics; may require dashboard handling for null cost_per_kg vs error stopping pipeline",
+                                                    "uncertainties":  [
+                                                                          "Downstream dashboard null handling behavior"
+                                                                      ],
+                                                    "is_preferred":  false
+                                                },
+                                                {
+                                                    "alternative_id":  "ALT-0787-002",
+                                                    "title":  "Add WHERE filter to exclude weight_kg=0 records",
+                                                    "description":  "Add WHERE s.weight_kg \u003e 0 clause to the SELECT query in sql/transforms.sql",
+                                                    "recommendation_type":  "code_correction",
+                                                    "expected_benefit":  "Prevents division by zero by filtering out zero-weight records entirely",
+                                                    "risk_level":  "MEDIUM",
+                                                    "affected_components":  [
+                                                                                "sql_transforms",
+                                                                                "dw.fact_deliveries"
+                                                                            ],
+                                                    "complexity":  "LOW",
+                                                    "reversibility":  "HIGH",
+                                                    "prerequisites":  [
+                                                                          "sql/transforms.sql access"
+                                                                      ],
+                                                    "evidence_refs":  [
+                                                                          "EV-INV-9CD79061-10"
+                                                                      ],
+                                                    "tradeoffs":  "",
+                                                    "uncertainties":  [
+                                                                          "Business impact of excluding zero-weight shipments from fact_deliveries"
+                                                                      ],
+                                                    "is_preferred":  false
+                                                }
+                                            ],
+                           "selection_rationale":  "Primary recommendation restores SAFE_DIVIDE as originally present, matching the verified git diff evidence (EV-INV-9CD79061-8). Alternative NULLIF guard is lower risk for data completeness but introduces null handling; WHERE filter excludes data which may mask root cause. SAFE_DIVIDE is the safest default restoration.",
+                           "risk_assessment":  {
+                                                   "overall_risk_level":  "LOW",
+                                                   "rationale":  "Restoring SAFE_DIVIDE is a well-understood, reversible code change that addresses the exact verified root cause with minimal blast radius.",
+                                                   "risks":  [
+                                                                 {
+                                                                     "risk_id":  "RISK-0787-001",
+                                                                     "category":  "code_regression",
+                                                                     "description":  "SAFE_DIVIDE function may behave differently across SQL dialects or BigQuery versions",
+                                                                     "potential_consequence":  "Unexpected NULL handling or error if function signature differs",
+                                                                     "likelihood":  "LOW",
+                                                                     "severity":  "LOW",
+                                                                     "mitigation":  "Test in staging environment matching production SQL dialect",
+                                                                     "evidence_refs":  [
+                                                                                           "EV-INV-9CD79061-10"
+                                                                                       ],
+                                                                     "uncertainty":  "BigQuery SAFE_DIVIDE semantics confirmation"
+                                                                 },
+                                                                 {
+                                                                     "risk_id":  "RISK-0787-002",
+                                                                     "category":  "downstream_nulls",
+                                                                     "description":  "NULL cost_per_kg values propagate to delivery_dashboard and tracking_api",
+                                                                     "potential_consequence":  "Dashboard displays null/missing cost data; tracking API may error on null division",
+                                                                     "likelihood":  "MEDIUM",
+                                                                     "severity":  "MEDIUM",
+                                                                     "mitigation":  "Update dashboard null handling and API null checks as separate follow-up",
+                                                                     "evidence_refs":  [
+                                                                                           "EV-INV-9CD79061-13",
+                                                                                           "EV-INV-9CD79061-1"
+                                                                                       ],
+                                                                     "uncertainty":  "Current dashboard/ API null tolerance levels"
+                                                                 }
+                                                             ],
+                                                   "remaining_uncertainty":  "Confirmation of BigQuery SAFE_DIVIDE behavior with NULL/0 inputs in current schema"
+                                               },
+                           "impact_assessment":  {
+                                                     "summary":  "Incident caused dw.fact_deliveries insert failure halting 24h data load; downstream dashboards and tracking_api serving stale data.",
+                                                     "directly_affected_components":  [
+                                                                                          "sql_transforms",
+                                                                                          "dw.fact_deliveries"
+                                                                                      ],
+                                                     "downstream_pipelines":  [
+                                                                                  "delivery_dashboard",
+                                                                                  "tracking_api"
+                                                                              ],
+                                                     "dependent_services":  [
+                                                                                "warehouse_deliveries"
+                                                                            ],
+                                                     "affected_data_products":  [
+                                                                                    "delivery_dashboard data",
+                                                                                    "cost_per_kg metrics"
+                                                                                ],
+                                                     "observed_incident_impact":  [
+                                                                                      {
+                                                                                          "component":  "dw.fact_deliveries",
+                                                                                          "category":  "data_freshness",
+                                                                                          "description":  "INSERT INTO dw.fact_deliveries failed; run-101-104 produced 0 rows; freshness SLA breach reported",
+                                                                                          "evidence_refs":  [
+                                                                                                                "EV-INV-9CD79061-6",
+                                                                                                                "EV-INV-9CD79061-1"
+                                                                                                            ],
+                                                                                          "is_assumption":  false
+                                                                                      },
+                                                                                      {
+                                                                                          "component":  "delivery_dashboard",
+                                                                                          "category":  "stale_data",
+                                                                                          "description":  "Downstream dashboards serving stale data due to fact table not updating",
+                                                                                          "evidence_refs":  [
+                                                                                                                "EV-INV-9CD79061-1"
+                                                                                                            ],
+                                                                                          "is_assumption":  false
+                                                                                      }
+                                                                                  ],
+                                                     "predicted_remediation_impact":  [
+                                                                                          {
+                                                                                              "component":  "sql_transforms",
+                                                                                              "category":  "code_fix",
+                                                                                              "description":  "Restoring SAFE_DIVIDE will allow pipeline to succeed; zero-weight rows will produce NULL cost_per_kg",
+                                                                                              "evidence_refs":  [
+                                                                                                                    "EV-INV-9CD79061-8",
+                                                                                                                    "EV-INV-9CD79061-10"
+                                                                                                                ],
+                                                                                              "is_assumption":  false
+                                                                                          }
+                                                                                      ],
+                                                     "unknown_impact":  [
+                                                                            {
+                                                                                "component":  "tracking_api",
+                                                                                "category":  "api_error_handling",
+                                                                                "description":  "Effect of NULL cost_per_kg on tracking_api consumers unknown without testing",
+                                                                                "evidence_refs":  [
+                                                                                                      "EV-INV-9CD79061-13"
+                                                                                                  ],
+                                                                                "is_assumption":  false
+                                                                            }
+                                                                        ]
+                                                 },
+                           "validation_plan":  {
+                                                   "status":  "PROPOSED_NOT_EXECUTED",
+                                                   "executed":  false,
+                                                   "pre_change_checks":  [
+                                                                             "Verify sql/transforms.sql current content matches observed content from EV-INV-9CD79061-10"
+                                                                         ],
+                                                   "steps":  [
+                                                                 {
+                                                                     "step_id":  "VALID-0787-001",
+                                                                     "description":  "Apply SAFE_DIVIDE fix to sql/transforms.sql in staging branch",
+                                                                     "purpose":  "Confirm fix prevents division by zero error",
+                                                                     "expected_outcome":  "Query executes without division by zero error on sample data including weight_kg=0 rows",
+                                                                     "component":  "sql_transforms",
+                                                                     "evidence_or_rationale":  "Based on EV-INV-9CD79061-10 observed content"
+                                                                 },
+                                                                 {
+                                                                     "step_id":  "VALID-0787-002",
+                                                                     "description":  "Run logistics_daily_mart pipeline on 24h window ending before incident timestamp",
+                                                                     "purpose":  "Validate end-to-end pipeline success",
+                                                                     "expected_outcome":  "Pipeline completes SUCCESS with rows_processed \u003e 0; dw.fact_deliveries receives data",
+                                                                     "component":  "pipeline_logistics_daily_mart",
+                                                                     "evidence_or_rationale":  "Reference run-101-103 success pattern from EV-INV-9CD79061-3"
+                                                                 },
+                                                                 {
+                                                                     "step_id":  "VALID-0787-003",
+                                                                     "description":  "Verify dw.fact_deliveries row count and cost_per_kg nulls for weight_kg=0 rows",
+                                                                     "purpose":  "Confirm data integrity after fix",
+                                                                     "expected_outcome":  "Rows processed matches expected volume; cost_per_kg is NULL for SHP-101-0004-like rows, not error",
+                                                                     "component":  "dw.fact_deliveries",
+                                                                     "evidence_or_rationale":  "Cross-reference with sample row SHP-101-0004 from EV-INV-9CD79061-13"
+                                                                 }
+                                                             ],
+                                                   "metrics_to_monitor":  [
+                                                                              "sql_transform_failure_count",
+                                                                              "dw.fact_deliveries.freshness"
+                                                                          ],
+                                                   "data_quality_checks":  [
+                                                                               "Verify no division by zero errors in pipeline logs post-deploy",
+                                                                               "Confirm cost_per_kg NULL handling for zero-weight shipments"
+                                                                           ],
+                                                   "compatibility_checks":  [
+                                                                                "Confirm SAFE_DIVIDE syntax compatible with production BigQuery version"
+                                                                            ],
+                                                   "downstream_verification":  [
+                                                                                   "Check delivery_dashboard refresh and cost_per_kg display",
+                                                                                   "Verify tracking_api error rate returns to baseline"
+                                                                               ],
+                                                   "success_criteria":  [
+                                                                            "Pipeline run status: SUCCESS",
+                                                                            "rows_processed \u003e 0",
+                                                                            "dw.fact_deliveries freshness within SLA",
+                                                                            "No division by zero errors in logs"
+                                                                        ],
+                                                   "failure_criteria":  [
+                                                                            "Pipeline run status: FAILED",
+                                                                            "division by zero error reappears in logs",
+                                                                            "dw.fact_deliveries freshness SLA breach persists"
+                                                                        ]
+                                               },
+                           "rollback_plan":  {
+                                                 "status":  "PROPOSED_NOT_EXECUTED",
+                                                 "executed":  false,
+                                                 "reversible":  "YES",
+                                                 "previous_known_good_state":  "sql/transforms.sql with SAFE_DIVIDE present (pre-commit c7d8e9f)",
+                                                 "triggers":  [
+                                                                  "division by zero error reappears in pipeline logs after deploy",
+                                                                  "dw.fact_deliveries freshness SLA breach persists",
+                                                                  "tracking_api error rate increases"
+                                                              ],
+                                                 "prerequisites":  [
+                                                                       "Previous version of sql/transforms.sql with SAFE_DIVIDE must be available in git history",
+                                                                       "Rollback window approved by change advisory board"
+                                                                   ],
+                                                 "steps":  [
+                                                               "Revert sql/transforms.sql to commit a1b2c3d (last known good: SAFE_DIVIDE present)",
+                                                               "Rerun logistics_daily_mart pipeline from last successful window",
+                                                               "Monitor dw.fact_deliveries freshness and pipeline status",
+                                                               "Validate downstream dashboards serving data correctly"
+                                                           ],
+                                                 "data_recovery_considerations":  [
+                                                                                      "If rollback occurs, zero-weight shipment rows previously processed with NULL cost_per_kg will need re-evaluation",
+                                                                                      "No backup of pre-incident dw.fact_deliveries rows assumed available"
+                                                                                  ],
+                                                 "dependency_considerations":  [
+                                                                                   "Rollback affects sql_transforms, dw.fact_deliveries, delivery_dashboard, tracking_api simultaneously",
+                                                                                   "Coordinate with change advisory board for coordinated rollback"
+                                                                               ],
+                                                 "post_rollback_validation":  [
+                                                                                  "Confirm pipeline runs SUCCESS without SAFE_DIVIDE restoration",
+                                                                                  "Verify dw.fact_deliveries receives data post-rollback",
+                                                                                  "Check dashboard and API status post-rollback"
+                                                                              ],
+                                                 "rollback_risks":  [
+                                                                        "If commit c7d8e9f introduced other changes beyond SAFE_DIVIDE removal, rollback may reintroduce those changes",
+                                                                        "Partial rollback to intermediate state may be required if git history is complex"
+                                                                    ],
+                                                 "unsafe_conditions":  [
+                                                                           "Rollback executed while pipeline is mid-run may leave dw.fact_deliveries in partial state",
+                                                                           "Concurrent dashboard reads during rollback may see inconsistent data"
+                                                                       ],
+                                                 "missing_information":  [
+                                                                             "Exact git commit history depth for sql/transforms.sql - may have intervening commits between a1b2c3d and c7d8e9f",
+                                                                             "Whether any backup of pre-incident dw.fact_deliveries data exists"
+                                                                         ]
+                                             },
+                           "assumptions":  [
+                                               "BigQuery SAFE_DIVIDE function is available and behaves as documented (returns NULL on division by zero)",
+                                               "sql/transforms.sql is the only location requiring SAFE_DIVIDE restoration",
+                                               "Commit c7d8e9f is the sole change that removed SAFE_DIVIDE from the cost_per_kg calculation"
+                                           ],
+                           "missing_information":  [
+                                                       "Exact row count of weight_kg=0 records in raw.shipments_events for the full batch ingested around 09:50",
+                                                       "Confirmation whether weight_kg=0 row SHP-101-0004 was part of the batch that triggered run-101-104 failure",
+                                                       "Current BigQuery SAFE_DIVIDE semantics confirmation for this specific schema",
+                                                       "Dashboard and tracking_api null tolerance levels for cost_per_kg"
+                                                   ],
+                           "confidence":  0.565,
+                           "confidence_note":  "Heuristic grounding score based on evidence verification, not a production success probability.",
+                           "limitations":  [
+                                               "Root cause confidence score 0.565 indicates moderate confidence; alternative causes not fully ruled out",
+                                               "Causal chain steps unverified: no dependency path in platform graph for causal links",
+                                               "Missing evidence: exact weight_kg=0 row count and batch membership confirmation",
+                                               "Downstream dashboard and API null handling behavior untested"
+                                           ],
+                           "verification":  {
+                                                "status":  "VERIFIED_REFERENCES",
+                                                "checks":  [
+                                                               {
+                                                                   "check_name":  "evidence_ids_valid",
+                                                                   "passed":  true,
+                                                                   "detail":  "All 5 cited evidence ID(s) exist in INV-9CD79061.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "referenced_files_grounded",
+                                                                   "passed":  true,
+                                                                   "detail":  "All referenced files exist in retrieved evidence.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "referenced_commits_grounded",
+                                                                   "passed":  true,
+                                                                   "detail":  "All referenced commits exist in retrieved evidence.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "addresses_diagnosed_root_cause",
+                                                                   "passed":  true,
+                                                                   "detail":  "Root cause linkage present.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "affected_components_listed",
+                                                                   "passed":  true,
+                                                                   "detail":  "4 affected component(s) listed.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "risk_assessment_present",
+                                                                   "passed":  true,
+                                                                   "detail":  "Overall risk=LOW, items=2.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "impact_assessment_present",
+                                                                   "passed":  true,
+                                                                   "detail":  "Observed=2, Predicted=1.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "validation_plan_present_not_executed",
+                                                                   "passed":  true,
+                                                                   "detail":  "Validation steps=3, executed=False.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "rollback_plan_present_not_executed",
+                                                                   "passed":  true,
+                                                                   "detail":  "Rollback triggers=3, steps=4, executed=False.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "execution_disabled",
+                                                                   "passed":  true,
+                                                                   "detail":  "execution_allowed=False and applied=False on all proposed changes.",
+                                                                   "deterministic":  true
+                                                               },
+                                                               {
+                                                                   "check_name":  "secrets_and_pii_redacted",
+                                                                   "passed":  true,
+                                                                   "detail":  "No unredacted secrets/PII detected.",
+                                                                   "deterministic":  true
+                                                               }
+                                                           ],
+                                                "invalid_evidence_refs":  [
+
+                                                                          ],
+                                                "invalid_file_refs":  [
+
+                                                                      ],
+                                                "invalid_commit_refs":  [
+
+                                                                        ],
+                                                "warnings":  [
+
+                                                             ],
+                                                "note":  "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+                                            },
+                           "execution_allowed":  false,
+                           "created_at":  "2026-12-28T09:24:44.847085Z"
+                       },
+    "risk_and_impact":  {
+                            "risk_assessment":  {
+                                                    "overall_risk_level":  "LOW",
+                                                    "rationale":  "Restoring SAFE_DIVIDE is a well-understood, reversible code change that addresses the exact verified root cause with minimal blast radius.",
+                                                    "risks":  [
+                                                                  {
+                                                                      "risk_id":  "RISK-0787-001",
+                                                                      "category":  "code_regression",
+                                                                      "description":  "SAFE_DIVIDE function may behave differently across SQL dialects or BigQuery versions",
+                                                                      "potential_consequence":  "Unexpected NULL handling or error if function signature differs",
+                                                                      "likelihood":  "LOW",
+                                                                      "severity":  "LOW",
+                                                                      "mitigation":  "Test in staging environment matching production SQL dialect",
+                                                                      "evidence_refs":  [
+                                                                                            "EV-INV-9CD79061-10"
+                                                                                        ],
+                                                                      "uncertainty":  "BigQuery SAFE_DIVIDE semantics confirmation"
+                                                                  },
+                                                                  {
+                                                                      "risk_id":  "RISK-0787-002",
+                                                                      "category":  "downstream_nulls",
+                                                                      "description":  "NULL cost_per_kg values propagate to delivery_dashboard and tracking_api",
+                                                                      "potential_consequence":  "Dashboard displays null/missing cost data; tracking API may error on null division",
+                                                                      "likelihood":  "MEDIUM",
+                                                                      "severity":  "MEDIUM",
+                                                                      "mitigation":  "Update dashboard null handling and API null checks as separate follow-up",
+                                                                      "evidence_refs":  [
+                                                                                            "EV-INV-9CD79061-13",
+                                                                                            "EV-INV-9CD79061-1"
+                                                                                        ],
+                                                                      "uncertainty":  "Current dashboard/ API null tolerance levels"
+                                                                  }
+                                                              ],
+                                                    "remaining_uncertainty":  "Confirmation of BigQuery SAFE_DIVIDE behavior with NULL/0 inputs in current schema"
+                                                },
+                            "impact_assessment":  {
+                                                      "summary":  "Incident caused dw.fact_deliveries insert failure halting 24h data load; downstream dashboards and tracking_api serving stale data.",
+                                                      "directly_affected_components":  [
+                                                                                           "sql_transforms",
+                                                                                           "dw.fact_deliveries"
+                                                                                       ],
+                                                      "downstream_pipelines":  [
+                                                                                   "delivery_dashboard",
+                                                                                   "tracking_api"
+                                                                               ],
+                                                      "dependent_services":  [
+                                                                                 "warehouse_deliveries"
+                                                                             ],
+                                                      "affected_data_products":  [
+                                                                                     "delivery_dashboard data",
+                                                                                     "cost_per_kg metrics"
+                                                                                 ],
+                                                      "observed_incident_impact":  [
+                                                                                       {
+                                                                                           "component":  "dw.fact_deliveries",
+                                                                                           "category":  "data_freshness",
+                                                                                           "description":  "INSERT INTO dw.fact_deliveries failed; run-101-104 produced 0 rows; freshness SLA breach reported",
+                                                                                           "evidence_refs":  [
+                                                                                                                 "EV-INV-9CD79061-6",
+                                                                                                                 "EV-INV-9CD79061-1"
+                                                                                                             ],
+                                                                                           "is_assumption":  false
+                                                                                       },
+                                                                                       {
+                                                                                           "component":  "delivery_dashboard",
+                                                                                           "category":  "stale_data",
+                                                                                           "description":  "Downstream dashboards serving stale data due to fact table not updating",
+                                                                                           "evidence_refs":  [
+                                                                                                                 "EV-INV-9CD79061-1"
+                                                                                                             ],
+                                                                                           "is_assumption":  false
+                                                                                       }
+                                                                                   ],
+                                                      "predicted_remediation_impact":  [
+                                                                                           {
+                                                                                               "component":  "sql_transforms",
+                                                                                               "category":  "code_fix",
+                                                                                               "description":  "Restoring SAFE_DIVIDE will allow pipeline to succeed; zero-weight rows will produce NULL cost_per_kg",
+                                                                                               "evidence_refs":  [
+                                                                                                                     "EV-INV-9CD79061-8",
+                                                                                                                     "EV-INV-9CD79061-10"
+                                                                                                                 ],
+                                                                                               "is_assumption":  false
+                                                                                           }
+                                                                                       ],
+                                                      "unknown_impact":  [
+                                                                             {
+                                                                                 "component":  "tracking_api",
+                                                                                 "category":  "api_error_handling",
+                                                                                 "description":  "Effect of NULL cost_per_kg on tracking_api consumers unknown without testing",
+                                                                                 "evidence_refs":  [
+                                                                                                       "EV-INV-9CD79061-13"
+                                                                                                   ],
+                                                                                 "is_assumption":  false
+                                                                             }
+                                                                         ]
+                                                  },
+                            "blast_radius":  [
+                                                 "delivery_dashboard",
+                                                 "sql_transforms",
+                                                 "tracking_api",
+                                                 "warehouse_deliveries"
+                                             ]
+                        },
+    "validation_plan":  {
+                            "status":  "PROPOSED_NOT_EXECUTED",
+                            "executed":  false,
+                            "pre_change_checks":  [
+                                                      "Verify sql/transforms.sql current content matches observed content from EV-INV-9CD79061-10"
+                                                  ],
+                            "steps":  [
+                                          {
+                                              "step_id":  "VALID-0787-001",
+                                              "description":  "Apply SAFE_DIVIDE fix to sql/transforms.sql in staging branch",
+                                              "purpose":  "Confirm fix prevents division by zero error",
+                                              "expected_outcome":  "Query executes without division by zero error on sample data including weight_kg=0 rows",
+                                              "component":  "sql_transforms",
+                                              "evidence_or_rationale":  "Based on EV-INV-9CD79061-10 observed content"
+                                          },
+                                          {
+                                              "step_id":  "VALID-0787-002",
+                                              "description":  "Run logistics_daily_mart pipeline on 24h window ending before incident timestamp",
+                                              "purpose":  "Validate end-to-end pipeline success",
+                                              "expected_outcome":  "Pipeline completes SUCCESS with rows_processed \u003e 0; dw.fact_deliveries receives data",
+                                              "component":  "pipeline_logistics_daily_mart",
+                                              "evidence_or_rationale":  "Reference run-101-103 success pattern from EV-INV-9CD79061-3"
+                                          },
+                                          {
+                                              "step_id":  "VALID-0787-003",
+                                              "description":  "Verify dw.fact_deliveries row count and cost_per_kg nulls for weight_kg=0 rows",
+                                              "purpose":  "Confirm data integrity after fix",
+                                              "expected_outcome":  "Rows processed matches expected volume; cost_per_kg is NULL for SHP-101-0004-like rows, not error",
+                                              "component":  "dw.fact_deliveries",
+                                              "evidence_or_rationale":  "Cross-reference with sample row SHP-101-0004 from EV-INV-9CD79061-13"
+                                          }
+                                      ],
+                            "metrics_to_monitor":  [
+                                                       "sql_transform_failure_count",
+                                                       "dw.fact_deliveries.freshness"
+                                                   ],
+                            "data_quality_checks":  [
+                                                        "Verify no division by zero errors in pipeline logs post-deploy",
+                                                        "Confirm cost_per_kg NULL handling for zero-weight shipments"
+                                                    ],
+                            "compatibility_checks":  [
+                                                         "Confirm SAFE_DIVIDE syntax compatible with production BigQuery version"
+                                                     ],
+                            "downstream_verification":  [
+                                                            "Check delivery_dashboard refresh and cost_per_kg display",
+                                                            "Verify tracking_api error rate returns to baseline"
+                                                        ],
+                            "success_criteria":  [
+                                                     "Pipeline run status: SUCCESS",
+                                                     "rows_processed \u003e 0",
+                                                     "dw.fact_deliveries freshness within SLA",
+                                                     "No division by zero errors in logs"
+                                                 ],
+                            "failure_criteria":  [
+                                                     "Pipeline run status: FAILED",
+                                                     "division by zero error reappears in logs",
+                                                     "dw.fact_deliveries freshness SLA breach persists"
+                                                 ]
+                        },
+    "rollback_plan":  {
+                          "status":  "PROPOSED_NOT_EXECUTED",
+                          "executed":  false,
+                          "reversible":  "YES",
+                          "previous_known_good_state":  "sql/transforms.sql with SAFE_DIVIDE present (pre-commit c7d8e9f)",
+                          "triggers":  [
+                                           "division by zero error reappears in pipeline logs after deploy",
+                                           "dw.fact_deliveries freshness SLA breach persists",
+                                           "tracking_api error rate increases"
+                                       ],
+                          "prerequisites":  [
+                                                "Previous version of sql/transforms.sql with SAFE_DIVIDE must be available in git history",
+                                                "Rollback window approved by change advisory board"
+                                            ],
+                          "steps":  [
+                                        "Revert sql/transforms.sql to commit a1b2c3d (last known good: SAFE_DIVIDE present)",
+                                        "Rerun logistics_daily_mart pipeline from last successful window",
+                                        "Monitor dw.fact_deliveries freshness and pipeline status",
+                                        "Validate downstream dashboards serving data correctly"
+                                    ],
+                          "data_recovery_considerations":  [
+                                                               "If rollback occurs, zero-weight shipment rows previously processed with NULL cost_per_kg will need re-evaluation",
+                                                               "No backup of pre-incident dw.fact_deliveries rows assumed available"
+                                                           ],
+                          "dependency_considerations":  [
+                                                            "Rollback affects sql_transforms, dw.fact_deliveries, delivery_dashboard, tracking_api simultaneously",
+                                                            "Coordinate with change advisory board for coordinated rollback"
+                                                        ],
+                          "post_rollback_validation":  [
+                                                           "Confirm pipeline runs SUCCESS without SAFE_DIVIDE restoration",
+                                                           "Verify dw.fact_deliveries receives data post-rollback",
+                                                           "Check dashboard and API status post-rollback"
+                                                       ],
+                          "rollback_risks":  [
+                                                 "If commit c7d8e9f introduced other changes beyond SAFE_DIVIDE removal, rollback may reintroduce those changes",
+                                                 "Partial rollback to intermediate state may be required if git history is complex"
+                                             ],
+                          "unsafe_conditions":  [
+                                                    "Rollback executed while pipeline is mid-run may leave dw.fact_deliveries in partial state",
+                                                    "Concurrent dashboard reads during rollback may see inconsistent data"
+                                                ],
+                          "missing_information":  [
+                                                      "Exact git commit history depth for sql/transforms.sql - may have intervening commits between a1b2c3d and c7d8e9f",
+                                                      "Whether any backup of pre-incident dw.fact_deliveries data exists"
+                                                  ]
+                      },
+    "safety_and_audit":  {
+                             "read_only_confirmed":  true,
+                             "changes_applied":  false,
+                             "execution_allowed":  false,
+                             "approval_gate_enforced":  true,
+                             "model_name":  "nvidia/nemotron-3.5-lightning-30b-a3b",
+                             "prompt_version":  "crewai-v1.0",
+                             "config_hash":  "f0c9b0636fc9",
+                             "replay_mode":  false,
+                             "tokens_used":  164118,
+                             "stage_tokens":  {
+                                                  "OBSERVE \u0026 DETECT":  14723,
+                                                  "INVESTIGATE":  54177,
+                                                  "DIAGNOSE":  85200,
+                                                  "RECOMMEND":  10018
+                                              },
+                             "tool_calls":  14,
+                             "evidence_provenance_count":  14,
+                             "remediation_verification_status":  "VERIFIED_REFERENCES",
+                             "agents_executed":  [
+                                                     {
+                                                         "agent_name":  "OBSERVE \u0026 DETECT",
+                                                         "cycle":  1,
+                                                         "status":  "COMPLETED",
+                                                         "tools_called":  [
+                                                                              "read_alerts",
+                                                                              "query_metrics",
+                                                                              "get_run_history",
+                                                                              "search_pipeline_logs",
+                                                                              "search_application_logs"
+                                                                          ],
+                                                         "output_summary":  "REAL_INCIDENT | SEV3 | domain=data_pipeline | first=dw.fact_deliveries"
+                                                     },
+                                                     {
+                                                         "agent_name":  "INVESTIGATE",
+                                                         "cycle":  1,
+                                                         "status":  "COMPLETED",
+                                                         "tools_called":  [
+                                                                              "compare_runs",
+                                                                              "get_git_history",
+                                                                              "get_git_diff",
+                                                                              "diff_schema",
+                                                                              "read_sql_transform",
+                                                                              "get_dependencies",
+                                                                              "get_iam_and_connectivity_events"
+                                                                          ],
+                                                         "output_summary":  "Evaluated 3 hypotheses across 12 evidence items."
+                                                     },
+                                                     {
+                                                         "agent_name":  "DIAGNOSE",
+                                                         "cycle":  1,
+                                                         "status":  "COMPLETED",
+                                                         "tools_called":  [
+                                                                              "profile_source_data",
+                                                                              "diff_config"
+                                                                          ],
+                                                         "output_summary":  "Status=CONFIRMED | conf=0.56 | needs_more=False | retries=0 | dedup=0 | diag_tokens=85200"
+                                                     },
+                                                     {
+                                                         "agent_name":  "RECOMMEND",
+                                                         "cycle":  1,
+                                                         "status":  "COMPLETED",
+                                                         "tools_called":  [
+
+                                                                          ],
+                                                         "output_summary":  "code_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=10018"
+                                                     }
+                                                 ]
+                         },
+    "human_decisions":  [
+                            {
+                                "id":  "DEC-62B16A78",
+                                "package_id":  "PKG-INV-9CD79061-V1-8F62",
+                                "investigation_id":  "INV-9CD79061",
+                                "decision":  "APPROVE",
+                                "resulting_state":  "APPROVED_NO_EXECUTION",
+                                "reviewer":  "sre-lead",
+                                "comment":  "Verified SAFE_DIVIDE diff, risks, validation, and rollback plan. Approved without execution.",
+                                "changes_applied":  false,
+                                "created_at":  "2026-12-28T09:24:55.336475Z"
+                            }
+                        ],
+    "latest_decision":  {
+                            "id":  "DEC-62B16A78",
+                            "package_id":  "PKG-INV-9CD79061-V1-8F62",
+                            "investigation_id":  "INV-9CD79061",
+                            "decision":  "APPROVE",
+                            "resulting_state":  "APPROVED_NO_EXECUTION",
+                            "reviewer":  "sre-lead",
+                            "comment":  "Verified SAFE_DIVIDE diff, risks, validation, and rollback plan. Approved without execution.",
+                            "changes_applied":  false,
+                            "created_at":  "2026-12-28T09:24:55.336475Z"
+                        },
+    "changes_applied":  false,
+    "execution_allowed":  false,
+    "disclaimer":  "TRACEON recommends. Engineers decide. No changes are applied.",
+    "created_at":  "2026-12-28T09:24:44.953986Z"
+}

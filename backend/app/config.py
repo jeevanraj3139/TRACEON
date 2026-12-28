@@ -38,12 +38,13 @@ class Settings(BaseSettings):
     traceon_replay_mode: bool = Field(default=False, alias="TRACEON_REPLAY_MODE")
 
     budget_max_tool_calls: int = Field(default=18, alias="BUDGET_MAX_TOOL_CALLS")
-    budget_max_llm_calls: int = Field(default=25, alias="BUDGET_MAX_LLM_CALLS")
-    budget_max_tokens: int = Field(default=240000, alias="BUDGET_MAX_TOKENS")
+    budget_max_llm_calls: int = Field(default=28, alias="BUDGET_MAX_LLM_CALLS")
+    budget_max_tokens: int = Field(default=300000, alias="BUDGET_MAX_TOKENS")
     budget_diagnose_reserve_tokens: int = Field(default=60000, alias="BUDGET_DIAGNOSE_RESERVE_TOKENS")
-    budget_max_seconds: int = Field(default=240, alias="BUDGET_MAX_SECONDS")
+    budget_recommend_reserve_tokens: int = Field(default=40000, alias="BUDGET_RECOMMEND_RESERVE_TOKENS")
+    budget_max_seconds: int = Field(default=300, alias="BUDGET_MAX_SECONDS")
     llm_context_window: int = Field(default=131072, alias="LLM_CONTEXT_WINDOW")
-    llm_max_output_tokens: int = Field(default=4096, alias="LLM_MAX_OUTPUT_TOKENS")
+    llm_max_output_tokens: int = Field(default=8192, alias="LLM_MAX_OUTPUT_TOKENS")
 
     @property
     def bundles_root(self) -> Path:

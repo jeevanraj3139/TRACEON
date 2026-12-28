@@ -3,13 +3,17 @@ import {
   Activity,
   BarChart3,
   Bot,
+  CheckSquare,
+  FileCheck2,
   FileText,
   GitBranch,
   Layers,
   PlusSquare,
   Radio,
   Search,
+  ShieldAlert,
   Terminal,
+  Wrench,
 } from "lucide-react";
 import { api } from "./api/client";
 import type { Investigation } from "./types/api";
@@ -41,6 +45,18 @@ const TracePage = lazy(() =>
 const EvaluationPage = lazy(() =>
   import("./pages/EvaluationPage").then((m) => ({ default: m.EvaluationPage }))
 );
+const RemediationStudioPage = lazy(() =>
+  import("./pages/RemediationStudioPage").then((m) => ({ default: m.RemediationStudioPage }))
+);
+const ImpactRiskPage = lazy(() =>
+  import("./pages/ImpactRiskPage").then((m) => ({ default: m.ImpactRiskPage }))
+);
+const ValidationRollbackPage = lazy(() =>
+  import("./pages/ValidationRollbackPage").then((m) => ({ default: m.ValidationRollbackPage }))
+);
+const ApprovalPackagePage = lazy(() =>
+  import("./pages/ApprovalPackagePage").then((m) => ({ default: m.ApprovalPackagePage }))
+);
 
 type Screen =
   | "overview"
@@ -52,6 +68,10 @@ type Screen =
   | "graph"
   | "report"
   | "trace"
+  | "remediation"
+  | "impact"
+  | "validation"
+  | "approval"
   | "evaluation";
 
 interface NavItem {
@@ -79,6 +99,15 @@ const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
       { id: "hypotheses", label: "Hypothesis Board", icon: <Layers {...iconProps} />, needsInv: true },
       { id: "evidence", label: "Evidence Explorer", icon: <Search {...iconProps} />, needsInv: true },
       { id: "graph", label: "Causal Graph", icon: <GitBranch {...iconProps} />, needsInv: true },
+    ],
+  },
+  {
+    title: "Level 02 · Remediation",
+    items: [
+      { id: "remediation", label: "Remediation Studio", icon: <Wrench {...iconProps} />, needsInv: true },
+      { id: "impact", label: "Impact & Risk", icon: <ShieldAlert {...iconProps} />, needsInv: true },
+      { id: "validation", label: "Validation & Rollback", icon: <CheckSquare {...iconProps} />, needsInv: true },
+      { id: "approval", label: "Approval Package", icon: <FileCheck2 {...iconProps} />, needsInv: true },
     ],
   },
   {
@@ -303,10 +332,30 @@ export function App() {
               <CausalGraphPage investigationId={activeInvId} onJumpEvidence={jumpToEvidence} />
             )}
             {screen === "report" && activeInvId && (
-              <ReportPage investigationId={activeInvId} onJumpEvidence={jumpToEvidence} />
+              <ReportPage
+                investigationId={activeInvId}
+                onJumpEvidence={jumpToEvidence}
+                onOpenRemediation={() => setScreen("remediation")}
+              />
             )}
             {screen === "trace" && activeInvId && (
               <TracePage investigationId={activeInvId} onJumpEvidence={jumpToEvidence} />
+            )}
+            {screen === "remediation" && activeInvId && (
+              <RemediationStudioPage
+                investigationId={activeInvId}
+                onJumpEvidence={jumpToEvidence}
+                onOpenApproval={() => setScreen("approval")}
+              />
+            )}
+            {screen === "impact" && activeInvId && (
+              <ImpactRiskPage investigationId={activeInvId} onJumpEvidence={jumpToEvidence} />
+            )}
+            {screen === "validation" && activeInvId && (
+              <ValidationRollbackPage investigationId={activeInvId} />
+            )}
+            {screen === "approval" && activeInvId && (
+              <ApprovalPackagePage investigationId={activeInvId} onJumpEvidence={jumpToEvidence} />
             )}
             {screen === "evaluation" && <EvaluationPage />}
           </Suspense>

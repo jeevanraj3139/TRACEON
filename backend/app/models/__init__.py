@@ -1,4 +1,5 @@
 from app.models.common import (
+    ApprovalDecision,
     BudgetConfig,
     BudgetUsage,
     ConfidenceLevel,
@@ -7,10 +8,30 @@ from app.models.common import (
     HumanReviewDecision,
     HypothesisStatus,
     InvestigationState,
+    RecommendationType,
+    RemediationVerificationStatus,
+    RiskLevel,
     Severity,
     ToolCallStatus,
     TriageClassification,
     Verdict,
+)
+from app.models.remediation import (
+    ApprovalDecisionCreate,
+    ApprovalDecisionRecord,
+    ApprovalPackage,
+    ImpactAssessment,
+    ImpactItem,
+    ProposedChange,
+    RemediationAlternative,
+    RemediationRecommendation,
+    RemediationVerificationCheck,
+    RemediationVerificationResult,
+    RiskAssessment,
+    RiskItem,
+    RollbackPlan,
+    ValidationPlan,
+    ValidationStep,
 )
 from app.models.evidence import Evidence, TrustFlag
 from app.models.evaluation import EvaluationReport, EvaluationRunSummary, ScenarioEvalResult

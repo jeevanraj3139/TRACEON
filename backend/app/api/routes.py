@@ -22,6 +22,10 @@ from app.config import resolve_bundle_dir
 from app.llm import LLMConfigurationError
 from app.models import (
     AgentExecution,
+    ApprovalDecision,
+    ApprovalDecisionCreate,
+    ApprovalDecisionRecord,
+    ApprovalPackage,
     BudgetConfig,
     DiagnosticReport,
     EvaluationReport,
@@ -34,6 +38,7 @@ from app.models import (
     Investigation,
     InvestigationGraph,
     InvestigationState,
+    RemediationRecommendation,
     ScenarioGenerateRequest,
     ScenarioInfo,
     ToolCall,
@@ -147,6 +152,11 @@ def get_overview(c: AppContainer = Depends(get_container)) -> dict[str, Any]:
         if inv.budget_usage.elapsed_seconds > 0:
             durations.append(inv.budget_usage.elapsed_seconds)
 
+    all_pkgs = c.repo.list_all_approval_packages(limit=200)
+    pending_approvals = sum(1 for p in all_pkgs if p.status == "AWAITING_HUMAN_APPROVAL")
+    approved_pkgs = sum(1 for p in all_pkgs if p.status == "APPROVED_NO_EXECUTION")
+    rejected_pkgs = sum(1 for p in all_pkgs if p.status == "REJECTED")
+
     return {
         "incident_count": len(incidents),
         "investigation_count": len(investigations),
@@ -154,6 +164,10 @@ def get_overview(c: AppContainer = Depends(get_container)) -> dict[str, Any]:
         "by_verdict": by_verdict,
         "total_tokens": total_tokens,
         "avg_duration_seconds": round(sum(durations) / len(durations), 2) if durations else 0.0,
+        "recommendations_count": len(all_pkgs),
+        "pending_approvals_count": pending_approvals,
+        "approved_packages_count": approved_pkgs,
+        "rejected_packages_count": rejected_pkgs,
         "recent_investigations": [inv.model_dump(mode="json") for inv in investigations[:10]],
     }
 
@@ -383,7 +397,18 @@ def start_investigation(req: InvestigationStartRequest, c: AppContainer = Depend
 
     def _run_crewai() -> None:
         try:
-            svc.run_flow(incident=inc, existing_investigation=inv_record)
+            rep = svc.run_flow(incident=inc, existing_investigation=inv_record)
+            # Automatically advance to Level 02 RECOMMEND -> Approval Package -> AWAITING_HUMAN_APPROVAL
+            if rep is not None and c.settings.is_llm_configured:
+                from app.agents import build_crewai_nim_llm
+                from app.services.level2_service import Level2RemediationService
+
+                l2 = Level2RemediationService(
+                    repo=c.repo,
+                    llm=build_crewai_nim_llm(c.settings),
+                    event_callback=_on_event,
+                )
+                l2.generate_package(inv_id)
         except Exception as exc:
             inv = c.repo.get_investigation(inv_id)
             if inv:
@@ -480,6 +505,135 @@ def list_human_reviews(investigation_id: str, c: AppContainer = Depends(get_cont
     return c.repo.list_human_reviews(investigation_id)
 
 
+# ---- Level 02: Remediation Recommendations & Approval Package ----
+class Level2GenerateRequest(BaseModel):
+    reviewer_feedback: str = Field(default="", max_length=2000)
+
+
+@router.post("/investigations/{investigation_id}/level2/generate", response_model=ApprovalPackage)
+def generate_level2_package(
+    investigation_id: str,
+    req: Level2GenerateRequest | None = None,
+    c: AppContainer = Depends(get_container),
+) -> ApprovalPackage:
+    inv = c.repo.get_investigation(investigation_id)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Investigation not found.")
+    report = c.repo.get_report(investigation_id)
+    if not report:
+        raise HTTPException(status_code=400, detail="Level 01 diagnostic report is required before generating Level 02 package.")
+    if not c.settings.is_llm_configured and report.verdict.value in ("CONFIRMED", "PROBABLE"):
+        raise HTTPException(
+            status_code=400,
+            detail="NVIDIA NIM API key is missing. Add LLM_API_KEY to .env to run the RECOMMEND agent.",
+        )
+
+    from app.agents import build_crewai_nim_llm
+    from app.services.level2_service import Level2RemediationService
+
+    def _on_event(ev: TraceEvent) -> None:
+        c.event_bus.publish(investigation_id, ev)
+
+    llm = build_crewai_nim_llm(c.settings) if c.settings.is_llm_configured else None
+    l2 = Level2RemediationService(repo=c.repo, llm=llm, event_callback=_on_event)
+    try:
+        return l2.generate_package(investigation_id, reviewer_feedback=(req.reviewer_feedback if req else ""))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Level 02 generation failed: {exc}") from exc
+
+
+@router.get("/investigations/{investigation_id}/recommendations", response_model=list[RemediationRecommendation])
+def list_investigation_recommendations(
+    investigation_id: str,
+    c: AppContainer = Depends(get_container),
+) -> list[RemediationRecommendation]:
+    return c.repo.list_recommendations(investigation_id)
+
+
+@router.get("/investigations/{investigation_id}/approval-package", response_model=ApprovalPackage)
+def get_latest_approval_package_endpoint(
+    investigation_id: str,
+    c: AppContainer = Depends(get_container),
+) -> ApprovalPackage:
+    pkg = c.repo.get_latest_approval_package(investigation_id)
+    if not pkg:
+        raise HTTPException(status_code=404, detail="Approval package not yet generated for this investigation.")
+    return pkg
+
+
+@router.get("/investigations/{investigation_id}/approval-packages", response_model=list[ApprovalPackage])
+def list_investigation_approval_packages(
+    investigation_id: str,
+    c: AppContainer = Depends(get_container),
+) -> list[ApprovalPackage]:
+    return c.repo.list_approval_packages(investigation_id)
+
+
+@router.get("/investigations/{investigation_id}/approval-package/markdown")
+def get_approval_package_markdown(
+    investigation_id: str,
+    c: AppContainer = Depends(get_container),
+) -> PlainTextResponse:
+    from app.services.approval_package_builder import render_approval_package_markdown
+
+    pkg = c.repo.get_latest_approval_package(investigation_id)
+    if not pkg:
+        raise HTTPException(status_code=404, detail="Approval package not yet generated for this investigation.")
+    return PlainTextResponse(render_approval_package_markdown(pkg), media_type="text/markdown")
+
+
+@router.post("/investigations/{investigation_id}/approval", response_model=ApprovalDecisionRecord)
+def submit_approval_decision(
+    investigation_id: str,
+    req: ApprovalDecisionCreate,
+    c: AppContainer = Depends(get_container),
+) -> ApprovalDecisionRecord:
+    inv = c.repo.get_investigation(investigation_id)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Investigation not found.")
+    pkg = c.repo.get_latest_approval_package(investigation_id)
+    if not pkg:
+        raise HTTPException(status_code=404, detail="Approval package not yet generated for this investigation.")
+
+    state_map = {
+        ApprovalDecision.APPROVE: "APPROVED_NO_EXECUTION",
+        ApprovalDecision.REJECT: "REJECTED",
+        ApprovalDecision.SEND_BACK: "SEND_BACK",
+    }
+    resulting_state = state_map[req.decision]
+
+    dec = ApprovalDecisionRecord(
+        id=f"DEC-{uuid.uuid4().hex[:8].upper()}",
+        package_id=pkg.package_id,
+        investigation_id=investigation_id,
+        decision=req.decision,
+        resulting_state=resulting_state,
+        reviewer=req.reviewer,
+        comment=req.comment,
+        changes_applied=False,
+    )
+    c.repo.add_approval_decision(dec)
+
+    # Mandatory Level 02 safety boundary: NO decision ever executes remediation!
+    inv.state = InvestigationState(resulting_state)
+    c.repo.update_investigation(inv)
+
+    ev = TraceEvent(
+        id=f"TR-{investigation_id}-DEC-{uuid.uuid4().hex[:6]}",
+        investigation_id=investigation_id,
+        sequence=(c.repo.list_trace_events(investigation_id)[-1].sequence + 1)
+        if c.repo.list_trace_events(investigation_id)
+        else 1,
+        event_type="HUMAN_DECISION_RECORDED",
+        state=inv.state,
+        message=f"Human decision recorded: {req.decision.value} -> {resulting_state} by {req.reviewer}. No changes applied.",
+        payload={"decision": req.decision.value, "package_id": pkg.package_id, "changes_applied": False},
+    )
+    c.repo.add_trace_event(ev)
+    c.event_bus.publish(investigation_id, ev)
+    return dec
+
+
 @router.get("/investigations/{investigation_id}/events")
 async def stream_investigation_events(
     investigation_id: str,
@@ -503,7 +657,14 @@ async def stream_investigation_events(
                 yield f"id: {ev.sequence}\nevent: {ev.event_type}\ndata: {ev.model_dump_json()}\n\n"
 
             inv = c.repo.get_investigation(investigation_id)
-            if inv and inv.state in (InvestigationState.AWAITING_HUMAN_REVIEW, InvestigationState.FAILED):
+            if inv and inv.state in (
+                InvestigationState.AWAITING_HUMAN_REVIEW,
+                InvestigationState.AWAITING_HUMAN_APPROVAL,
+                InvestigationState.APPROVED_NO_EXECUTION,
+                InvestigationState.REJECTED,
+                InvestigationState.SEND_BACK,
+                InvestigationState.FAILED,
+            ):
                 return
 
             # 2. Stream live events
@@ -513,7 +674,14 @@ async def stream_investigation_events(
                 except asyncio.TimeoutError:
                     yield ": keepalive\n\n"
                     inv = c.repo.get_investigation(investigation_id)
-                    if inv and inv.state in (InvestigationState.AWAITING_HUMAN_REVIEW, InvestigationState.FAILED):
+                    if inv and inv.state in (
+                        InvestigationState.AWAITING_HUMAN_REVIEW,
+                        InvestigationState.AWAITING_HUMAN_APPROVAL,
+                        InvestigationState.APPROVED_NO_EXECUTION,
+                        InvestigationState.REJECTED,
+                        InvestigationState.SEND_BACK,
+                        InvestigationState.FAILED,
+                    ):
                         break
                     continue
 

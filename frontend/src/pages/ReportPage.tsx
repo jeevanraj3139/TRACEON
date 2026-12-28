@@ -8,9 +8,10 @@ import { ErrorBanner, LoadingSkeleton, PageHeader, Panel, SecondaryButton, Secti
 interface Props {
   investigationId: string;
   onJumpEvidence: (evidenceId: string) => void;
+  onOpenRemediation?: () => void;
 }
 
-export function ReportPage({ investigationId, onJumpEvidence }: Props) {
+export function ReportPage({ investigationId, onJumpEvidence, onOpenRemediation }: Props) {
   const [report, setReport] = useState<DiagnosticReport | null>(null);
   const [reviews, setReviews] = useState<HumanReview[]>([]);
   const [reviewer, setReviewer] = useState("sre-operator");
@@ -96,6 +97,11 @@ export function ReportPage({ investigationId, onJumpEvidence }: Props) {
             <SecondaryButton onClick={handleExportJson}>
               <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> JSON
             </SecondaryButton>
+            {onOpenRemediation && (
+              <SecondaryButton onClick={onOpenRemediation}>
+                Remediation Studio →
+              </SecondaryButton>
+            )}
           </div>
         }
       />

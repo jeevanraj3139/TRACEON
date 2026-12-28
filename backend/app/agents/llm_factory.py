@@ -18,7 +18,7 @@ def build_crewai_nim_llm(settings: Settings) -> LLM:
     # CrewAI / LiteLLM uses openai/<model> for OpenAI-compatible endpoints
     prefixed_model = model_id if model_id.startswith("openai/") else f"openai/{model_id}"
 
-    max_out = max(512, min(8192, int(getattr(settings, "llm_max_output_tokens", 4096))))
+    max_out = max(4096, min(16384, int(getattr(settings, "llm_max_output_tokens", 8192))))
     kwargs: dict = {
         "model": prefixed_model,
         "base_url": settings.llm_base_url.rstrip("/"),

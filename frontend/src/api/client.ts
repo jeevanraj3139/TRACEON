@@ -1,5 +1,8 @@
 import type {
   AgentExecution,
+  ApprovalDecision,
+  ApprovalDecisionRecord,
+  ApprovalPackage,
   BudgetConfig,
   DiagnosticReport,
   EvaluationReport,
@@ -11,6 +14,7 @@ import type {
   Investigation,
   InvestigationGraph,
   OverviewData,
+  RemediationRecommendation,
   ScenarioInfo,
   ToolCall,
   TraceEvent,
@@ -90,6 +94,27 @@ export const api = {
   submitReview: (id: string, payload: { decision: HumanReviewDecision; reviewer: string; note: string }) =>
     request<HumanReview>(`/investigations/${id}/review`, { method: "POST", body: JSON.stringify(payload) }),
   listReviews: (id: string) => request<HumanReview[]>(`/investigations/${id}/reviews`),
+  generateLevel2: (id: string, reviewer_feedback = "") =>
+    request<ApprovalPackage>(`/investigations/${id}/level2/generate`, {
+      method: "POST",
+      body: JSON.stringify({ reviewer_feedback }),
+    }),
+  getRecommendations: (id: string) => request<RemediationRecommendation[]>(`/investigations/${id}/recommendations`),
+  getApprovalPackage: (id: string) => request<ApprovalPackage>(`/investigations/${id}/approval-package`),
+  listApprovalPackages: (id: string) => request<ApprovalPackage[]>(`/investigations/${id}/approval-packages`),
+  getApprovalPackageMarkdown: async (id: string) => {
+    const res = await fetch(`${BASE}/investigations/${id}/approval-package/markdown`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
+  },
+  submitApprovalDecision: (
+    id: string,
+    payload: { decision: ApprovalDecision; reviewer: string; comment: string }
+  ) =>
+    request<ApprovalDecisionRecord>(`/investigations/${id}/approval`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   listEvaluationResults: () => request<EvaluationReport[]>("/evaluation/results"),
   runEvaluation: (repeats: number, replay_mode: boolean) =>
     request<EvaluationReport>("/evaluation/run", {

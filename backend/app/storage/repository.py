@@ -560,3 +560,152 @@ class Repository:
             )
             for r in rows
         ]
+
+    # ---- Level 02: Remediation Recommendations ----
+    def save_recommendation(self, rec: "RemediationRecommendation") -> None:
+        with self.db.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO remediation_recommendations (
+                    id, investigation_id, version, recommendation_json, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    version=excluded.version,
+                    recommendation_json=excluded.recommendation_json
+                """,
+                (
+                    rec.recommendation_id,
+                    rec.investigation_id,
+                    rec.version,
+                    rec.model_dump_json(),
+                    rec.created_at.isoformat(),
+                ),
+            )
+
+    def list_recommendations(self, investigation_id: str) -> list["RemediationRecommendation"]:
+        from app.models.remediation import RemediationRecommendation
+
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT recommendation_json FROM remediation_recommendations WHERE investigation_id = ? ORDER BY version DESC, created_at DESC",
+                (investigation_id,),
+            ).fetchall()
+        return [RemediationRecommendation.model_validate_json(r["recommendation_json"]) for r in rows]
+
+    def get_latest_recommendation(self, investigation_id: str) -> "RemediationRecommendation | None":
+        items = self.list_recommendations(investigation_id)
+        return items[0] if items else None
+
+    # ---- Level 02: Approval Packages & Decisions ----
+    def save_approval_package(self, pkg: "ApprovalPackage") -> None:
+        with self.db.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO approval_packages (
+                    id, investigation_id, version, status, package_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    status=excluded.status,
+                    package_json=excluded.package_json
+                """,
+                (
+                    pkg.package_id,
+                    pkg.investigation_id,
+                    pkg.version,
+                    pkg.status,
+                    pkg.model_dump_json(),
+                    pkg.created_at.isoformat(),
+                ),
+            )
+
+    def list_approval_packages(self, investigation_id: str) -> list["ApprovalPackage"]:
+        from app.models.remediation import ApprovalPackage
+
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT package_json FROM approval_packages WHERE investigation_id = ? ORDER BY version DESC, created_at DESC",
+                (investigation_id,),
+            ).fetchall()
+        pkgs = [ApprovalPackage.model_validate_json(r["package_json"]) for r in rows]
+        for pkg in pkgs:
+            decs = self.list_approval_decisions(pkg.package_id)
+            pkg.human_decisions = decs
+            pkg.latest_decision = decs[-1] if decs else None
+        return pkgs
+
+    def list_all_approval_packages(self, limit: int = 200) -> list["ApprovalPackage"]:
+        from app.models.remediation import ApprovalPackage
+
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT package_json FROM approval_packages ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [ApprovalPackage.model_validate_json(r["package_json"]) for r in rows]
+
+    def get_latest_approval_package(self, investigation_id: str) -> "ApprovalPackage | None":
+        items = self.list_approval_packages(investigation_id)
+        return items[0] if items else None
+
+    def get_approval_package(self, package_id: str) -> "ApprovalPackage | None":
+        from app.models.remediation import ApprovalPackage
+
+        with self.db.connect() as conn:
+            row = conn.execute(
+                "SELECT package_json FROM approval_packages WHERE id = ?",
+                (package_id,),
+            ).fetchone()
+        if not row:
+            return None
+        pkg = ApprovalPackage.model_validate_json(row["package_json"])
+        decs = self.list_approval_decisions(pkg.package_id)
+        pkg.human_decisions = decs
+        pkg.latest_decision = decs[-1] if decs else None
+        return pkg
+
+    def add_approval_decision(self, dec: "ApprovalDecisionRecord") -> None:
+        with self.db.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO approval_decisions (
+                    id, package_id, investigation_id, decision, resulting_state, reviewer, comment, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    dec.id,
+                    dec.package_id,
+                    dec.investigation_id,
+                    dec.decision.value,
+                    dec.resulting_state,
+                    dec.reviewer,
+                    dec.comment,
+                    dec.created_at.isoformat(),
+                ),
+            )
+            conn.execute(
+                "UPDATE approval_packages SET status = ? WHERE id = ?",
+                (dec.resulting_state, dec.package_id),
+            )
+
+    def list_approval_decisions(self, package_id: str) -> list["ApprovalDecisionRecord"]:
+        from app.models.common import ApprovalDecision
+        from app.models.remediation import ApprovalDecisionRecord
+
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM approval_decisions WHERE package_id = ? ORDER BY created_at ASC",
+                (package_id,),
+            ).fetchall()
+        return [
+            ApprovalDecisionRecord(
+                id=r["id"],
+                package_id=r["package_id"],
+                investigation_id=r["investigation_id"],
+                decision=ApprovalDecision(r["decision"]),
+                resulting_state=r["resulting_state"],
+                reviewer=r["reviewer"],
+                comment=r["comment"],
+                created_at=r["created_at"],
+            )
+            for r in rows
+        ]

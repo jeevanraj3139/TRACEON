@@ -9,6 +9,12 @@ export type InvestigationState =
   | "VERIFY"
   | "REPORT"
   | "AWAITING_HUMAN_REVIEW"
+  | "RECOMMEND"
+  | "APPROVAL_PACKAGE"
+  | "AWAITING_HUMAN_APPROVAL"
+  | "APPROVED_NO_EXECUTION"
+  | "REJECTED"
+  | "SEND_BACK"
   | "FAILED";
 
 export type TriageClassification = "REAL_INCIDENT" | "FALSE_ALARM" | "UNCERTAIN";
@@ -155,7 +161,7 @@ export interface TraceEvent {
 export interface AgentExecution {
   id: string;
   investigation_id: string;
-  agent_name: "OBSERVE & DETECT" | "INVESTIGATE" | "DIAGNOSE";
+  agent_name: "OBSERVE & DETECT" | "INVESTIGATE" | "DIAGNOSE" | "RECOMMEND";
   cycle: number;
   status: "IDLE" | "RUNNING" | "COMPLETED" | "FAILED" | "WAITING_FOR_INPUT";
   current_task: string;
@@ -271,7 +277,196 @@ export interface OverviewData {
   by_verdict: Record<string, number>;
   total_tokens: number;
   avg_duration_seconds: number;
+  recommendations_count?: number;
+  pending_approvals_count?: number;
+  approved_packages_count?: number;
+  rejected_packages_count?: number;
   recent_investigations: Investigation[];
+}
+
+// ---- Level 02: Remediation & Approval Package ----
+export type ApprovalDecision = "APPROVE" | "REJECT" | "SEND_BACK";
+export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | "UNKNOWN";
+
+export interface ProposedChange {
+  change_id: string;
+  file_or_config_ref: string;
+  change_type: string;
+  observed_content: string;
+  proposed_content: string;
+  unified_diff: string;
+  explanation: string;
+  preconditions: string[];
+  evidence_refs: string[];
+  is_conceptual: boolean;
+  applied: false;
+}
+
+export interface RemediationAlternative {
+  alternative_id: string;
+  title: string;
+  description: string;
+  recommendation_type: string;
+  expected_benefit: string;
+  risk_level: RiskLevel;
+  affected_components: string[];
+  complexity: string;
+  reversibility: string;
+  prerequisites: string[];
+  evidence_refs: string[];
+  tradeoffs: string;
+  uncertainties: string[];
+  is_preferred: boolean;
+}
+
+export interface RiskItem {
+  risk_id: string;
+  category: string;
+  description: string;
+  potential_consequence: string;
+  likelihood: string;
+  severity: RiskLevel;
+  mitigation: string;
+  evidence_refs: string[];
+  uncertainty: string;
+}
+
+export interface RiskAssessment {
+  overall_risk_level: RiskLevel;
+  rationale: string;
+  risks: RiskItem[];
+  remaining_uncertainty: string;
+}
+
+export interface ImpactItem {
+  component: string;
+  category: string;
+  description: string;
+  evidence_refs: string[];
+  is_assumption: boolean;
+}
+
+export interface ImpactAssessment {
+  summary: string;
+  directly_affected_components: string[];
+  downstream_pipelines: string[];
+  dependent_services: string[];
+  affected_data_products: string[];
+  observed_incident_impact: ImpactItem[];
+  predicted_remediation_impact: ImpactItem[];
+  unknown_impact: ImpactItem[];
+}
+
+export interface ValidationStep {
+  step_id: string;
+  description: string;
+  purpose: string;
+  expected_outcome: string;
+  component: string;
+  evidence_or_rationale: string;
+}
+
+export interface ValidationPlan {
+  status: "PROPOSED_NOT_EXECUTED";
+  executed: false;
+  pre_change_checks: string[];
+  steps: ValidationStep[];
+  metrics_to_monitor: string[];
+  data_quality_checks: string[];
+  compatibility_checks: string[];
+  downstream_verification: string[];
+  success_criteria: string[];
+  failure_criteria: string[];
+}
+
+export interface RollbackPlan {
+  status: "PROPOSED_NOT_EXECUTED";
+  executed: false;
+  reversible: string;
+  previous_known_good_state: string;
+  triggers: string[];
+  prerequisites: string[];
+  steps: string[];
+  data_recovery_considerations: string[];
+  dependency_considerations: string[];
+  post_rollback_validation: string[];
+  rollback_risks: string[];
+  unsafe_conditions: string[];
+  missing_information: string[];
+}
+
+export interface RemediationVerificationResult {
+  status: "VERIFIED_REFERENCES" | "PARTIALLY_SUPPORTED" | "INSUFFICIENT_EVIDENCE" | "INVALID";
+  checks: Array<{ check_name: string; passed: boolean; detail: string; deterministic: boolean }>;
+  invalid_evidence_refs: string[];
+  invalid_file_refs: string[];
+  invalid_commit_refs: string[];
+  warnings: string[];
+  note: string;
+}
+
+export interface RemediationRecommendation {
+  recommendation_id: string;
+  incident_id: string;
+  investigation_id: string;
+  diagnosis_id: string;
+  version: number;
+  title: string;
+  summary: string;
+  root_cause_addressed: string;
+  evidence_refs: string[];
+  recommendation_type: string;
+  affected_components: string[];
+  proposed_changes: ProposedChange[];
+  prerequisites: string[];
+  recommended_steps: string[];
+  alternatives: RemediationAlternative[];
+  selection_rationale: string;
+  risk_assessment: RiskAssessment;
+  impact_assessment: ImpactAssessment;
+  validation_plan: ValidationPlan;
+  rollback_plan: RollbackPlan;
+  assumptions: string[];
+  missing_information: string[];
+  confidence: number;
+  confidence_note: string;
+  limitations: string[];
+  verification: RemediationVerificationResult;
+  execution_allowed: false;
+  created_at: string;
+}
+
+export interface ApprovalDecisionRecord {
+  id: string;
+  package_id: string;
+  investigation_id: string;
+  decision: ApprovalDecision;
+  resulting_state: string;
+  reviewer: string;
+  comment: string;
+  changes_applied: false;
+  created_at: string;
+}
+
+export interface ApprovalPackage {
+  package_id: string;
+  investigation_id: string;
+  incident_id: string;
+  version: number;
+  status: string;
+  incident_summary: Record<string, unknown>;
+  root_cause_analysis: Record<string, unknown>;
+  recommendation: RemediationRecommendation;
+  risk_and_impact: Record<string, unknown>;
+  validation_plan: ValidationPlan;
+  rollback_plan: RollbackPlan;
+  safety_and_audit: Record<string, unknown>;
+  human_decisions: ApprovalDecisionRecord[];
+  latest_decision?: ApprovalDecisionRecord | null;
+  changes_applied: false;
+  execution_allowed: false;
+  disclaimer: string;
+  created_at: string;
 }
 
 export interface EvaluationRunSummary {
