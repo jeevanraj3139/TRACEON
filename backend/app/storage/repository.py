@@ -623,14 +623,19 @@ class Repository:
 
         with self.db.connect() as conn:
             rows = conn.execute(
-                "SELECT package_json FROM approval_packages WHERE investigation_id = ? ORDER BY version DESC, created_at DESC",
+                "SELECT status, package_json FROM approval_packages WHERE investigation_id = ? ORDER BY version DESC, created_at DESC",
                 (investigation_id,),
             ).fetchall()
-        pkgs = [ApprovalPackage.model_validate_json(r["package_json"]) for r in rows]
-        for pkg in pkgs:
+        pkgs = []
+        for r in rows:
+            pkg = ApprovalPackage.model_validate_json(r["package_json"])
+            pkg.status = r["status"]
             decs = self.list_approval_decisions(pkg.package_id)
             pkg.human_decisions = decs
             pkg.latest_decision = decs[-1] if decs else None
+            if decs:
+                pkg.status = decs[-1].resulting_state
+            pkgs.append(pkg)
         return pkgs
 
     def list_all_approval_packages(self, limit: int = 200) -> list["ApprovalPackage"]:
@@ -638,10 +643,15 @@ class Repository:
 
         with self.db.connect() as conn:
             rows = conn.execute(
-                "SELECT package_json FROM approval_packages ORDER BY created_at DESC LIMIT ?",
+                "SELECT status, package_json FROM approval_packages ORDER BY created_at DESC LIMIT ?",
                 (limit,),
             ).fetchall()
-        return [ApprovalPackage.model_validate_json(r["package_json"]) for r in rows]
+        pkgs = []
+        for r in rows:
+            pkg = ApprovalPackage.model_validate_json(r["package_json"])
+            pkg.status = r["status"]
+            pkgs.append(pkg)
+        return pkgs
 
     def get_latest_approval_package(self, investigation_id: str) -> "ApprovalPackage | None":
         items = self.list_approval_packages(investigation_id)

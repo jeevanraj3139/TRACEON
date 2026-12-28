@@ -350,3 +350,31 @@ def test_verifier_flags_invalid_evidence_refs(tmp_path: Path) -> None:
     assert ver.status == RemediationVerificationStatus.INVALID
     assert "EV-FAKE-999" in ver.invalid_evidence_refs
 
+
+def test_overall_risk_escalates_when_individual_risk_is_higher(tmp_path: Path) -> None:
+    c, inv_id = _seed_level1(tmp_path, Verdict.CONFIRMED)
+    ev_map = {e.id: e for e in c.repo.list_evidence(inv_id)}
+    rec = RemediationRecommendation(
+        recommendation_id="REC-RISK",
+        incident_id="INC-L2",
+        investigation_id=inv_id,
+        diagnosis_id="RCA-L2",
+        title="Risk test",
+        summary="Test escalation",
+        root_cause_addressed="SQL division by zero",
+        recommendation_type=RecommendationType.SQL_TRANSFORM_CORRECTION,
+        evidence_refs=["EV-L2-1"],
+        affected_components=["sql_transforms"],
+        risk_assessment=RiskAssessment(
+            overall_risk_level=RiskLevel.LOW,
+            rationale="LLM initially reported LOW.",
+            risks=[
+                RiskItem(risk_id="R1", category="code_regression", description="Minor regression", severity=RiskLevel.LOW),
+                RiskItem(risk_id="R2", category="downstream_nulls", description="Null ratios", severity=RiskLevel.MEDIUM),
+            ],
+        ),
+    )
+    ver = verify_recommendation_deterministically(rec, ev_map, inv_id)
+    assert rec.risk_assessment.overall_risk_level == RiskLevel.MEDIUM
+    assert any("escalated overall risk from LOW to MEDIUM" in w for w in ver.warnings)
+

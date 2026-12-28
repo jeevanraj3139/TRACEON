@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from app.models.common import RecommendationType, RemediationVerificationStatus
+from app.models.common import RecommendationType, RemediationVerificationStatus, RiskLevel
 from app.models.evidence import Evidence
 from app.models.remediation import (
     RemediationRecommendation,
@@ -13,6 +13,32 @@ from app.safety.redaction import redact_text
 
 _COMMIT_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
 _FILE_RE = re.compile(r"\b(?:logs|configs|schemas|sql|git_diffs|source_samples)/[A-Za-z0-9_./-]+\b")
+
+_RISK_RANK: dict[RiskLevel, int] = {
+    RiskLevel.UNKNOWN: 0,
+    RiskLevel.LOW: 1,
+    RiskLevel.MEDIUM: 2,
+    RiskLevel.HIGH: 3,
+    RiskLevel.CRITICAL: 4,
+}
+
+
+def reconcile_overall_risk(rec: RemediationRecommendation) -> str | None:
+    """Ensure overall_risk_level is never lower than the highest individual risk severity."""
+    ra = rec.risk_assessment
+    if not ra.risks:
+        return None
+    highest = max(ra.risks, key=lambda r: _RISK_RANK.get(r.severity, 0)).severity
+    if _RISK_RANK.get(highest, 0) > _RISK_RANK.get(ra.overall_risk_level, 0):
+        prev = ra.overall_risk_level.value
+        ra.overall_risk_level = highest
+        note = (
+            f"Deterministically escalated overall risk from {prev} to {highest.value} "
+            f"because an individual risk item is classified {highest.value}."
+        )
+        ra.rationale = f"{ra.rationale.rstrip()} [{note}]".strip()
+        return note
+    return None
 
 
 def verify_recommendation_deterministically(
@@ -30,6 +56,11 @@ def verify_recommendation_deterministically(
     invalid_ev: list[str] = []
     invalid_files: list[str] = []
     invalid_commits: list[str] = []
+
+    # 0. Deterministically reconcile overall_risk_level with individual risk severities
+    risk_escalation_note = reconcile_overall_risk(rec)
+    if risk_escalation_note:
+        warnings.append(risk_escalation_note)
 
     # Collect all cited evidence IDs across recommendation sections
     cited: list[str] = list(rec.evidence_refs)
