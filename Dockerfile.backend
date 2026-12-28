@@ -8,6 +8,9 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 COPY backend /app/backend
 COPY simulator /app/simulator
 COPY evaluation /app/evaluation
+COPY docs /app/docs
+COPY *.md /app/
+COPY EXAMPLE_APPROVAL_PACKAGE.json /app/
 
 ENV PYTHONPATH=/app/backend:/app
 ENV TRACEON_BUNDLES_DIR=/app/data/bundles

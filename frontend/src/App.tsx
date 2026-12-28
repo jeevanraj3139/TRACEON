@@ -12,6 +12,7 @@ import {
   Radio,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Terminal,
   Wrench,
 } from "lucide-react";
@@ -57,6 +58,9 @@ const ValidationRollbackPage = lazy(() =>
 const ApprovalPackagePage = lazy(() =>
   import("./pages/ApprovalPackagePage").then((m) => ({ default: m.ApprovalPackagePage }))
 );
+const SubmissionCompliancePage = lazy(() =>
+  import("./pages/SubmissionCompliancePage").then((m) => ({ default: m.SubmissionCompliancePage }))
+);
 
 type Screen =
   | "overview"
@@ -72,7 +76,8 @@ type Screen =
   | "impact"
   | "validation"
   | "approval"
-  | "evaluation";
+  | "evaluation"
+  | "submission";
 
 interface NavItem {
   id: Screen;
@@ -116,6 +121,7 @@ const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
       { id: "report", label: "RCA Report", icon: <FileText {...iconProps} />, needsInv: true },
       { id: "trace", label: "Reasoning Trace", icon: <Terminal {...iconProps} />, needsInv: true },
       { id: "evaluation", label: "Evaluation", icon: <BarChart3 {...iconProps} /> },
+      { id: "submission", label: "Submission & Compliance", icon: <ShieldCheck {...iconProps} /> },
     ],
   },
 ];
@@ -358,6 +364,9 @@ export function App() {
               <ApprovalPackagePage investigationId={activeInvId} onJumpEvidence={jumpToEvidence} />
             )}
             {screen === "evaluation" && <EvaluationPage />}
+            {screen === "submission" && (
+              <SubmissionCompliancePage investigations={investigations} activeInvestigationId={activeInvId} />
+            )}
           </Suspense>
         </div>
       </main>

@@ -116,6 +116,38 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   listEvaluationResults: () => request<EvaluationReport[]>("/evaluation/results"),
+  listSubmissionDocs: () =>
+    request<Array<{ id: string; filename: string; path: string; media_type: string; available: boolean; size_bytes: number }>>(
+      "/submission/docs"
+    ),
+  getUsageSummary: () =>
+    request<{
+      provider: string;
+      configured_model: string;
+      models_used: string[];
+      replay_mode_default: boolean;
+      llm_configured: boolean;
+      temperature: number;
+      context_window: number;
+      max_output_tokens: number;
+      budgets: Record<string, number>;
+      runtime_versions: Record<string, string>;
+      prompt_hashes_sha256_16: Record<string, string>;
+      aggregate_usage: {
+        total_investigations: number;
+        live_investigations: number;
+        replay_investigations: number;
+        total_tokens: number;
+        stage_tokens: Record<string, number>;
+        total_llm_calls: number;
+        total_tool_calls: number;
+        total_retries: number;
+        total_elapsed_seconds: number;
+      };
+      token_breakdown_note: string;
+      external_services: string[];
+      secrets_included: boolean;
+    }>("/submission/usage-summary"),
   runEvaluation: (repeats: number, replay_mode: boolean) =>
     request<EvaluationReport>("/evaluation/run", {
       method: "POST",
