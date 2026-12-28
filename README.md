@@ -52,11 +52,12 @@ data/bundles/ (Mounted :ro in Docker)  |  traceon_uploads (Writable Staging)  | 
 
 ---
 
-## 3. How the Three-Agent CrewAI Flow Works
+## 3. How the Four-Agent CrewAI Flow Works
 
 1. **`OBSERVE & DETECT`:** Correlates alerts, metrics vs. historical baselines, and recent pipeline runs. Classifies as `REAL_INCIDENT`, `FALSE_ALARM`, or `UNCERTAIN` and computes deterministic severity (`SEV1`–`SEV4` or `NONE`) from written rules. False alarms route directly to a false-alarm report.
 2. **`INVESTIGATE`:** Generates competing hypotheses (including >= 1 from a different failure class), dynamically selects read-only tools based on findings (deduplicating identical calls), collects redacted evidence, and reconstructs the timeline.
-3. **`DIAGNOSE`:** Challenges the leading hypothesis, verifies every cited `EV-...` ID and commit/file reference deterministically, validates causal links (time order + NetworkX dependency path), and computes a heuristic confidence breakdown. If critical evidence is missing or contradicted, CrewAI Flow conditionally routes back to `INVESTIGATE` (up to 2 additional cycles) before ending at `AWAITING_HUMAN_REVIEW`.
+3. **`DIAGNOSE`:** Challenges the leading hypothesis, verifies every cited `EV-...` ID and commit/file reference deterministically, validates causal links (time order + NetworkX dependency path), and computes a heuristic confidence breakdown. If critical evidence is missing or contradicted, CrewAI Flow conditionally routes back to `INVESTIGATE` (up to 2 additional cycles).
+4. **`RECOMMEND` (Level 02, tool-free):** Generates evidence-grounded remediation recommendations, alternatives, risk/impact assessments, read-only proposed diffs, validation plans, and rollback considerations. Deterministic Python assembles a versioned **Approval Package** (Sections A–H) and halts at `AWAITING_HUMAN_APPROVAL`. No changes are ever applied.
 
 ---
 

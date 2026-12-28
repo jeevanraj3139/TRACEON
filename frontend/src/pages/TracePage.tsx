@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Terminal } from "lucide-react";
+import { Download, Terminal } from "lucide-react";
 import { api } from "../api/client";
 import type { ToolCall, TraceEvent } from "../types/api";
 import { EmptyState, PageHeader, Panel, SectionLabel } from "../components/ui";
@@ -26,6 +26,22 @@ export function TracePage({ investigationId, onJumpEvidence }: Props) {
         eyebrow="Audit log"
         title="Reasoning Trace"
         subtitle={`Ordered read-only tool dispatches, routing events, durations, and produced evidence for ${investigationId}.`}
+        actions={
+          <div className="flex items-center gap-2">
+            <a
+              href={`/api/investigations/${investigationId}/trace/export?format=markdown`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-bg-elevated border border-border-subtle text-text-primary hover:border-border-strong transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Markdown
+            </a>
+            <a
+              href={`/api/investigations/${investigationId}/trace/export?format=json`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs bg-bg-elevated border border-border-subtle text-text-primary hover:border-border-strong transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> JSON
+            </a>
+          </div>
+        }
       />
 
       {toolCalls.length === 0 && events.length === 0 ? (

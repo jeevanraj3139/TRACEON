@@ -19,7 +19,7 @@
 
 ## Step-by-Step Walkthrough
 
-1. **Overview (`/`)** — Highlight real DB-backed metrics (`Active incidents`, `Total investigations`, `Verified diagnoses`, `Pending approvals`), the `Simulated data` badge vs `NVIDIA NIM Verified`, and the latest three-agent pipeline.
+1. **Overview (`/`)** — Highlight real DB-backed metrics (`Active incidents`, `Total investigations`, `Verified diagnoses`, `Pending approvals`), the `Simulated data` badge vs `NVIDIA NIM Verified`, and the latest four-agent pipeline.
 2. **Incident Workspace** — Select `bundle-sql-transform-101`, confirm **Use replay mode** is **unchecked**, and click **Start investigation**.
 3. **Agent Workflow** — Watch `OBSERVE & DETECT` → `INVESTIGATE` → `DIAGNOSE` → `RECOMMEND` execute in real time via SSE with actual tool calls, durations, and `EV-...` citations.
 4. **Hypothesis Board** — Show the 3 competing hypotheses (showing rejected alternatives like `api_dependency` and `gcp_platform`).
