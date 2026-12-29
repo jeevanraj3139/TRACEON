@@ -1,8 +1,8 @@
 # TRACEON Auditable Reasoning Trace — INV-53A15400
 
 - **Incident:** `INC-BC66B44F` | **Bundle:** `bundle-prompt-injection-and-secrets-114`
-- **State:** `RECOMMEND` | **Verdict:** `CONFIRMED` | **Severity:** `SEV2`
-- **Model:** `nvidia/nemotron-3.5-lightning-30b-a3b` | **Tokens:** `164465` | **Tool Calls:** `16` | **Replay:** `False`
+- **State:** `AWAITING_HUMAN_APPROVAL` | **Verdict:** `CONFIRMED` | **Severity:** `SEV2`
+- **Model:** `nvidia/nemotron-3.5-lightning-30b-a3b` | **Tokens:** `173792` | **Tool Calls:** `16` | **Replay:** `False`
 - **Privacy:** No hidden model chain-of-thought or unredacted credentials are included.
 
 ## Agent Execution Timeline
@@ -10,7 +10,7 @@
 - **INVESTIGATE (cycle 1)** — `COMPLETED` | tools: `get_git_history, get_git_diff, compare_runs, diff_config, get_dependencies, get_api_dependency_stats, read_sql_transform` | summary: Evaluated 3 hypotheses across 12 evidence items.
 - **DIAGNOSE (cycle 1)** — `COMPLETED` | tools: `get_platform_status, profile_source_data, search_pipeline_logs, get_dependencies` | summary: Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=85537
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=9421
-- **RECOMMEND (cycle 2)** — `RUNNING` | tools: `none` | summary: 
+- **RECOMMEND (cycle 2)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=9327
 
 ## Hypotheses
 

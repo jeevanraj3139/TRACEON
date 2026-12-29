@@ -145,6 +145,25 @@ class RollbackPlan(BaseModel):
     unsafe_conditions: list[str] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
 
+    @field_validator(
+        "triggers",
+        "prerequisites",
+        "steps",
+        "data_recovery_considerations",
+        "dependency_considerations",
+        "post_rollback_validation",
+        "rollback_risks",
+        "unsafe_conditions",
+        "missing_information",
+        mode="before",
+    )
+    @classmethod
+    def _coerce_str_to_list(cls, v: Any) -> Any:
+        if isinstance(v, str):
+            s = v.strip()
+            return [s] if s else []
+        return v
+
     @field_validator("status", mode="before")
     @classmethod
     def _coerce_status(cls, v: Any) -> str:

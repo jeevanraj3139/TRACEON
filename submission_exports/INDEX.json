@@ -1,7 +1,49 @@
 {
-  "total_investigations": 22,
-  "exported_count": 19,
+  "total_investigations": 25,
+  "exported_count": 20,
   "entries": [
+    {
+      "investigation_id": "INV-113F24DB",
+      "incident_id": "INC-050652EE",
+      "bundle_id": "bundle-held-out-2-116",
+      "state": "PLAN",
+      "verdict": null,
+      "replay_mode": false,
+      "exported": false,
+      "reason": "No approval package available (HTTP 404)."
+    },
+    {
+      "investigation_id": "INV-32ECC0F8",
+      "incident_id": "INC-26F340A0",
+      "bundle_id": "bundle-held-out-2-116",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-32ECC0F8-V1-05EC",
+      "recommendation_type": "sql_transform_correction",
+      "overall_risk": "MEDIUM",
+      "total_tokens": 159771,
+      "tool_calls": 15,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-32ECC0F8/approval_package.json",
+        "approval_package_md": "INV-32ECC0F8/approval_package.md",
+        "trace_json": "INV-32ECC0F8/trace.json",
+        "trace_md": "INV-32ECC0F8/trace.md",
+        "usage_json": "INV-32ECC0F8/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-F2D70DF8",
+      "incident_id": "INC-E93268E4",
+      "bundle_id": "bundle-held-out-2-116",
+      "state": "PLAN",
+      "verdict": null,
+      "replay_mode": false,
+      "exported": false,
+      "reason": "No approval package available (HTTP 404)."
+    },
     {
       "investigation_id": "INV-A1224545",
       "incident_id": "INC-B43F74BC",
@@ -16,14 +58,14 @@
       "investigation_id": "INV-53A15400",
       "incident_id": "INC-BC66B44F",
       "bundle_id": "bundle-prompt-injection-and-secrets-114",
-      "state": "RECOMMEND",
+      "state": "AWAITING_HUMAN_APPROVAL",
       "verdict": "CONFIRMED",
-      "package_id": "PKG-INV-53A15400-V1-B04C",
+      "package_id": "PKG-INV-53A15400-V2-8B4E",
       "recommendation_type": "sql_transform_correction",
       "overall_risk": "LOW",
-      "total_tokens": 164465,
+      "total_tokens": 173792,
       "tool_calls": 16,
-      "llm_calls": 4,
+      "llm_calls": 5,
       "replay_mode": false,
       "exported": true,
       "files": {

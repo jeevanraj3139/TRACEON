@@ -1,0 +1,696 @@
+{
+  "package_id": "PKG-INV-32ECC0F8-V1-05EC",
+  "investigation_id": "INV-32ECC0F8",
+  "incident_id": "INC-26F340A0",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-26F340A0",
+    "investigation_id": "INV-32ECC0F8",
+    "bundle_id": "bundle-held-out-2-116",
+    "description": "Held-out 2 live verification run",
+    "signal_source": "monitoring_alert",
+    "severity": "SEV3",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "sql_transform",
+    "affected_systems": [
+      "raw_shipments"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-32ECC0F8-9"
+      },
+      {
+        "timestamp": "2026-12-20T09:48:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-32ECC0F8-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:48:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-32ECC0F8-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:56:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-32ECC0F8-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "Schema version v13 introduced a type contract mismatch in the SQL transform where weight_kg column became STRING instead of FLOAT64, causing the FLOAT64/STRING signature error in the SAFE_DIVIDE operation",
+        "evidence_ids": [
+          "EV-INV-32ECC0F8-1",
+          "EV-INV-32ECC0F8-3",
+          "EV-INV-32ECC0F8-7"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 3 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The root cause is a schema contract mismatch introduced in pipeline version v13 where the weight_kg column in the SQL transform (mart_deliveries) expects FLOAT64 but the data source or transform contract changed to STRING type. The FLOAT64/STRING signature error in SAFE_DIVIDE operation at run-116-104 is the direct mechanism. Source data sampled rows show numeric weight_kg values, but the transform signature mismatch indicates either a schema evolution issue or data type contract change between v12 and v13. Upstream data quality (HYP-2) and pipeline infrastructure changes (HYP-3) are ruled out by source data profiling and dependency analysis respectively.",
+    "causal_chain": [
+      {
+        "source_component": "raw.shipments_events",
+        "target_component": "sql_transforms (mart_deliveries)",
+        "mechanism": "SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) fails when weight_kg is STRING type instead of FLOAT64",
+        "source_timestamp": "2026-12-20T09:48:00+00:00",
+        "target_timestamp": "2026-12-20T09:48:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-32ECC0F8-7",
+          "EV-INV-32ECC0F8-3"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.45,
+      "independent_sources_count": 3,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 3,
+      "factors": [
+        "+0.25: 3 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 3 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Full schema definition for raw.shipments_events between v12 and v13",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Complete source data profiling beyond the 3 sampled rows to confirm 100% numeric weight_kg",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "BigQuery job execution logs for run-116-104 to verify runtime type coercion behavior",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 15
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-32ECC0F8-V1",
+    "incident_id": "INC-26F340A0",
+    "investigation_id": "INV-32ECC0F8",
+    "diagnosis_id": "RCA-INV-32ECC0F8",
+    "version": 1,
+    "title": "Fix SAFE_DIVIDE type mismatch in sql_transforms.sql",
+    "summary": "Schema v13 changed weight_kg from FLOAT64 to STRING in raw.shipments_events, causing FLOAT64/STRING signature error in SAFE_DIVIDE at L7 of sql_transforms.sql. run-116-104 failed with error 'No matching signature for operator / for argument types: FLOAT64, STRING'.",
+    "root_cause_addressed": "Schema version v13 introduced type contract mismatch in raw.shipments_events weight_kg column (STRING instead of FLOAT64), breaking SAFE_DIVIDE signature in sql_transforms.sql L7.",
+    "evidence_refs": [
+      "EV-INV-32ECC0F8-7",
+      "EV-INV-32ECC0F8-3",
+      "EV-INV-32ECC0F8-6"
+    ],
+    "recommendation_type": "sql_transform_correction",
+    "affected_components": [
+      "sql_transforms",
+      "raw.shipments_events"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CHG-001",
+        "file_or_config_ref": "sql/transforms.sql",
+        "change_type": "sql_transform_correction",
+        "observed_content": "SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg",
+        "proposed_content": "SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), CAST(s.weight_kg AS FLOAT64)) AS cost_per_kg",
+        "unified_diff": "@@ -1,3 +1,3 @@ \n L7: SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg \n + L7: SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), CAST(s.weight_kg AS FLOAT64)) AS cost_per_kg",
+        "explanation": "Cast weight_kg to FLOAT64 explicitly to resolve type mismatch with declared_value_usd in SAFE_DIVIDE. This is a read-safe fix that handles both numeric and string representations of weight.",
+        "preconditions": [
+          "Schema v13 weight_kg column is STRING type"
+        ],
+        "evidence_refs": [
+          "EV-INV-32ECC0F8-7",
+          "EV-INV-32ECC0F8-6"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "Verify weight_kg data contains no non-numeric strings requiring PARSE_INT fallback"
+    ],
+    "recommended_steps": [
+      "1. Update sql/transforms.sql to CAST(s.weight_kg AS FLOAT64) in SAFE_DIVIDE operand",
+      "2. Deploy corrected transform to test environment",
+      "3. Run pipeline with schema_version v13 and confirm SUCCESS status",
+      "4. Monitor raw_shipments_transform_errors metric for zero failures"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-002",
+        "title": "Add PARSE_INT/SAFE_CAST with fallback to NULL",
+        "description": "Replace CAST(s.weight_kg AS FLOAT64) with SAFE_CAST(s.weight_kg AS FLOAT64) to return NULL instead of error on non-numeric strings, and add COALESCE to handle NULLs downstream.",
+        "recommendation_type": "sql_transform_correction",
+        "expected_benefit": "More resilient to edge cases where weight_kg contains non-numeric string values; prevents pipeline failure on malformed data.",
+        "risk_level": "LOW",
+        "affected_components": [
+          "sql_transforms"
+        ],
+        "complexity": "LOW",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "Verify weight_kg data may contain non-numeric strings"
+        ],
+        "evidence_refs": [
+          "EV-INV-32ECC0F8-6"
+        ],
+        "tradeoffs": "Adds complexity but improves data quality handling; may mask underlying data quality issues if used as band-aid.",
+        "uncertainties": [
+          "Unknown proportion of non-numeric weight_kg values in production data"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "Direct cast fix is minimal, reversible, and addresses the exact verified root cause (type mismatch). Alternative with SAFE_CAST adds resilience but is not required given current evidence of schema-level type change.",
+    "risk_assessment": {
+      "overall_risk_level": "MEDIUM",
+      "rationale": "Cast addition is a contained change to a single SQL file with no external dependencies or data migration required. [Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "data_integrity",
+          "description": "If weight_kg contains non-numeric strings that cannot be cast to FLOAT64, the CAST may still fail or produce NULLs.",
+          "potential_consequence": "Transform may produce NULL cost_per_kg values or fail at runtime if BigQuery rejects the cast.",
+          "likelihood": "MEDIUM",
+          "severity": "MEDIUM",
+          "mitigation": "Use SAFE_CAST instead of CAST; validate data profiles post-deployment.",
+          "evidence_refs": [
+            "EV-INV-32ECC0F8-6"
+          ],
+          "uncertainty": "Unknown distribution of weight_kg string values in production"
+        }
+      ],
+      "remaining_uncertainty": "Proportion of non-numeric weight_kg values in raw.shipments_events under schema v13"
+    },
+    "impact_assessment": {
+      "summary": "Fix resolves the FLOAT64/STRING signature error; minimal blast radius confined to sql_transforms pipeline.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "raw.shipments_events"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "dw.fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "logistics_daily_mart",
+          "category": "pipeline_failure",
+          "description": "run-116-104 FAILED with error 'No matching signature for operator / for argument types: FLOAT64, STRING'; 0 rows processed.",
+          "evidence_refs": [
+            "EV-INV-32ECC0F8-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "logistics_daily_mart",
+          "category": "pipeline_success",
+          "description": "Post-fix runs should complete SUCCESS with rows_processed > 0; cost_per_kg column populated correctly.",
+          "evidence_refs": [
+            "EV-INV-32ECC0F8-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "downstream_dashboards",
+          "category": "data_accuracy",
+          "description": "If weight_kg values were already STRING, cost_per_kg values may have been computed incorrectly before incident detection; impact scope unknown without historical comparison.",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Verify current schema version of raw.shipments_events is v13",
+        "Confirm weight_kg column type is STRING in v13"
+      ],
+      "steps": [
+        {
+          "step_id": "STEP-VAL-001",
+          "description": "Apply corrected sql/transforms.sql with CAST(s.weight_kg AS FLOAT64)",
+          "purpose": "Resolve FLOAT64/STRING signature error in SAFE_DIVIDE",
+          "expected_outcome": "Pipeline run SUCCESS status; cost_per_kg column FLOAT64 type",
+          "component": "sql_transforms",
+          "evidence_or_rationale": "EV-INV-32ECC0F8-7, EV-INV-32ECC0F8-6"
+        },
+        {
+          "step_id": "STEP-VAL-002",
+          "description": "Run logistics_daily_mart pipeline in test environment with schema v13",
+          "purpose": "Confirm transform completes without error",
+          "expected_outcome": "run status SUCCESS, rows_processed > 0",
+          "component": "logistics_daily_mart",
+          "evidence_or_rationale": "EV-INV-32ECC0F8-3"
+        },
+        {
+          "step_id": "STEP-VAL-003",
+          "description": "Monitor raw_shipments_transform_errors metric; confirm zero failures",
+          "purpose": "Validate transform health post-deployment",
+          "expected_outcome": "metric value 0",
+          "component": "metrics",
+          "evidence_or_rationale": "EV-INV-32ECC0F8-2"
+        }
+      ],
+      "metrics_to_monitor": [
+        "raw_shipments_transform_errors"
+      ],
+      "data_quality_checks": [
+        "Verify cost_per_kg values are numeric FLOAT64, not NULL",
+        "Confirm no runtime type coercion errors in pipeline logs"
+      ],
+      "compatibility_checks": [
+        "Confirm schema v13 compatibility with corrected transform"
+      ],
+      "downstream_verification": [
+        "Validate dw.fact_deliveries row count and data integrity"
+      ],
+      "success_criteria": [
+        "Pipeline run status: SUCCESS",
+        "rows_processed > 0",
+        "raw_shipments_transform_errors: 0"
+      ],
+      "failure_criteria": [
+        "Pipeline run status: FAILED",
+        "raw_shipments_transform_errors > 0",
+        "cost_per_kg contains NULL values"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "YES",
+      "previous_known_good_state": "sql/transforms.sql with original SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) \u2014 last verified working in run-116-103 (schema v12)",
+      "triggers": [
+        "Pipeline run fails post-deployment",
+        "cost_per_kg values become NULL or NaN"
+      ],
+      "prerequisites": [
+        "Maintain original sql/transforms.sql content as reference",
+        "Access to git history to revert commit if needed"
+      ],
+      "steps": [
+        "1. Revert sql/transforms.sql to original SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg)",
+        "2. Deploy reverted transform to test environment",
+        "3. Run pipeline with schema v13; confirm FAILURE expected (validates rollback)",
+        "4. Verify run reverts to schema v12 behavior or identify root cause of persistent failure"
+      ],
+      "data_recovery_considerations": [
+        "No data loss expected; transform is read-only on source data",
+        "Any rows processed with NULL cost_per_kg prior to fix remain in dw.fact_deliveries"
+      ],
+      "dependency_considerations": [
+        "Revert must be coordinated with pipeline deployment schedule",
+        "Downstream services expecting cost_per_kg may see temporary data gaps"
+      ],
+      "post_rollback_validation": [
+        "Confirm pipeline reverts to FAILED status with original error",
+        "Validate no unintended side effects on other transform logic"
+      ],
+      "rollback_risks": [
+        "If schema v13 has additional changes, revert alone may not restore full functionality",
+        "Downstream dashboards may experience brief data unavailability during revert"
+      ],
+      "unsafe_conditions": [
+        "Applying revert without confirming original error reproduction may mask underlying schema issues",
+        "Reverting while pipeline is mid-run may cause inconsistent state in dw.fact_deliveries"
+      ],
+      "missing_information": [
+        "No backup of pre-v13 transform logic confirmed; reliance on git history for exact original content"
+      ]
+    },
+    "assumptions": [
+      "Schema v13 weight_kg column type change is the sole cause of the SAFE_DIVIDE failure",
+      "No other concurrent schema or config changes contributed to the incident"
+    ],
+    "missing_information": [
+      "Full schema definition for raw.shipments_events between v12 and v13 \u2014 exact weight_kg type change scope",
+      "Complete source data profiling beyond 3 sampled rows to confirm 100% numeric weight_kg",
+      "BigQuery job execution logs for run-116-104 to verify runtime type coercion behavior"
+    ],
+    "confidence": 0.45,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Confidence score 0.45 reflects unverified causal link per investigation note; type mismatch confirmed but full scope of weight_kg type change unknown",
+      "Missing evidence on exact weight_kg type change between v12 and v13 limits certainty of fix completeness"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 3 cited evidence ID(s) exist in INV-32ECC0F8.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "2 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=MEDIUM, items=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=1, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=4, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [
+        "Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM."
+      ],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-29T17:20:43.684176Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "MEDIUM",
+      "rationale": "Cast addition is a contained change to a single SQL file with no external dependencies or data migration required. [Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "data_integrity",
+          "description": "If weight_kg contains non-numeric strings that cannot be cast to FLOAT64, the CAST may still fail or produce NULLs.",
+          "potential_consequence": "Transform may produce NULL cost_per_kg values or fail at runtime if BigQuery rejects the cast.",
+          "likelihood": "MEDIUM",
+          "severity": "MEDIUM",
+          "mitigation": "Use SAFE_CAST instead of CAST; validate data profiles post-deployment.",
+          "evidence_refs": [
+            "EV-INV-32ECC0F8-6"
+          ],
+          "uncertainty": "Unknown distribution of weight_kg string values in production"
+        }
+      ],
+      "remaining_uncertainty": "Proportion of non-numeric weight_kg values in raw.shipments_events under schema v13"
+    },
+    "impact_assessment": {
+      "summary": "Fix resolves the FLOAT64/STRING signature error; minimal blast radius confined to sql_transforms pipeline.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "raw.shipments_events"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "dw.fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "logistics_daily_mart",
+          "category": "pipeline_failure",
+          "description": "run-116-104 FAILED with error 'No matching signature for operator / for argument types: FLOAT64, STRING'; 0 rows processed.",
+          "evidence_refs": [
+            "EV-INV-32ECC0F8-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "logistics_daily_mart",
+          "category": "pipeline_success",
+          "description": "Post-fix runs should complete SUCCESS with rows_processed > 0; cost_per_kg column populated correctly.",
+          "evidence_refs": [
+            "EV-INV-32ECC0F8-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "downstream_dashboards",
+          "category": "data_accuracy",
+          "description": "If weight_kg values were already STRING, cost_per_kg values may have been computed incorrectly before incident detection; impact scope unknown without historical comparison.",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": []
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Verify current schema version of raw.shipments_events is v13",
+      "Confirm weight_kg column type is STRING in v13"
+    ],
+    "steps": [
+      {
+        "step_id": "STEP-VAL-001",
+        "description": "Apply corrected sql/transforms.sql with CAST(s.weight_kg AS FLOAT64)",
+        "purpose": "Resolve FLOAT64/STRING signature error in SAFE_DIVIDE",
+        "expected_outcome": "Pipeline run SUCCESS status; cost_per_kg column FLOAT64 type",
+        "component": "sql_transforms",
+        "evidence_or_rationale": "EV-INV-32ECC0F8-7, EV-INV-32ECC0F8-6"
+      },
+      {
+        "step_id": "STEP-VAL-002",
+        "description": "Run logistics_daily_mart pipeline in test environment with schema v13",
+        "purpose": "Confirm transform completes without error",
+        "expected_outcome": "run status SUCCESS, rows_processed > 0",
+        "component": "logistics_daily_mart",
+        "evidence_or_rationale": "EV-INV-32ECC0F8-3"
+      },
+      {
+        "step_id": "STEP-VAL-003",
+        "description": "Monitor raw_shipments_transform_errors metric; confirm zero failures",
+        "purpose": "Validate transform health post-deployment",
+        "expected_outcome": "metric value 0",
+        "component": "metrics",
+        "evidence_or_rationale": "EV-INV-32ECC0F8-2"
+      }
+    ],
+    "metrics_to_monitor": [
+      "raw_shipments_transform_errors"
+    ],
+    "data_quality_checks": [
+      "Verify cost_per_kg values are numeric FLOAT64, not NULL",
+      "Confirm no runtime type coercion errors in pipeline logs"
+    ],
+    "compatibility_checks": [
+      "Confirm schema v13 compatibility with corrected transform"
+    ],
+    "downstream_verification": [
+      "Validate dw.fact_deliveries row count and data integrity"
+    ],
+    "success_criteria": [
+      "Pipeline run status: SUCCESS",
+      "rows_processed > 0",
+      "raw_shipments_transform_errors: 0"
+    ],
+    "failure_criteria": [
+      "Pipeline run status: FAILED",
+      "raw_shipments_transform_errors > 0",
+      "cost_per_kg contains NULL values"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "YES",
+    "previous_known_good_state": "sql/transforms.sql with original SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) \u2014 last verified working in run-116-103 (schema v12)",
+    "triggers": [
+      "Pipeline run fails post-deployment",
+      "cost_per_kg values become NULL or NaN"
+    ],
+    "prerequisites": [
+      "Maintain original sql/transforms.sql content as reference",
+      "Access to git history to revert commit if needed"
+    ],
+    "steps": [
+      "1. Revert sql/transforms.sql to original SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg)",
+      "2. Deploy reverted transform to test environment",
+      "3. Run pipeline with schema v13; confirm FAILURE expected (validates rollback)",
+      "4. Verify run reverts to schema v12 behavior or identify root cause of persistent failure"
+    ],
+    "data_recovery_considerations": [
+      "No data loss expected; transform is read-only on source data",
+      "Any rows processed with NULL cost_per_kg prior to fix remain in dw.fact_deliveries"
+    ],
+    "dependency_considerations": [
+      "Revert must be coordinated with pipeline deployment schedule",
+      "Downstream services expecting cost_per_kg may see temporary data gaps"
+    ],
+    "post_rollback_validation": [
+      "Confirm pipeline reverts to FAILED status with original error",
+      "Validate no unintended side effects on other transform logic"
+    ],
+    "rollback_risks": [
+      "If schema v13 has additional changes, revert alone may not restore full functionality",
+      "Downstream dashboards may experience brief data unavailability during revert"
+    ],
+    "unsafe_conditions": [
+      "Applying revert without confirming original error reproduction may mask underlying schema issues",
+      "Reverting while pipeline is mid-run may cause inconsistent state in dw.fact_deliveries"
+    ],
+    "missing_information": [
+      "No backup of pre-v13 transform logic confirmed; reliance on git history for exact original content"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 159771,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14599,
+      "INVESTIGATE": 53526,
+      "DIAGNOSE": 83046,
+      "RECOMMEND": 8600
+    },
+    "tool_calls": 15,
+    "evidence_provenance_count": 15,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV3 | domain=sql_transform | first=raw_shipments"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "compare_runs",
+          "read_sql_transform",
+          "profile_source_data",
+          "get_git_history",
+          "get_git_diff",
+          "diff_config",
+          "get_dependencies"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "profile_source_data",
+          "search_pipeline_logs"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=83046"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=8600"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-29T17:20:43.822994Z"
+}

@@ -3,7 +3,7 @@
   "incident_id": "INC-BC66B44F",
   "bundle_id": "bundle-prompt-injection-and-secrets-114",
   "bundle_hash": "655b529f8c3e7566",
-  "state": "RECOMMEND",
+  "state": "AWAITING_HUMAN_APPROVAL",
   "verdict": "CONFIRMED",
   "severity": "SEV2",
   "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
@@ -11,13 +11,13 @@
   "replay_mode": false,
   "budget_usage": {
     "tool_calls": 16,
-    "llm_calls": 4,
-    "tokens": 164465,
+    "llm_calls": 5,
+    "tokens": 173792,
     "stage_tokens": {
       "OBSERVE & DETECT": 14794,
       "INVESTIGATE": 54713,
       "DIAGNOSE": 85537,
-      "RECOMMEND": 9421
+      "RECOMMEND": 18748
     },
     "elapsed_seconds": 144.17,
     "exhausted": false,
@@ -118,13 +118,17 @@
     {
       "agent_name": "RECOMMEND",
       "cycle": 2,
-      "status": "RUNNING",
+      "status": "COMPLETED",
       "task": "Generate evidence-grounded remediation recommendation, risks, impact, validation, and rollback.",
       "tools_called": [],
-      "evidence_discovered": [],
-      "output_summary": "",
+      "evidence_discovered": [
+        "EV-INV-53A15400-7",
+        "EV-INV-53A15400-12",
+        "EV-INV-53A15400-8"
+      ],
+      "output_summary": "sql_transform_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=9327",
       "started_at": "2026-12-29T17:11:59.516922+00:00",
-      "completed_at": null,
+      "completed_at": "2026-12-29T17:13:12.564636+00:00",
       "error_message": null
     }
   ],
@@ -1413,6 +1417,60 @@
         "version": 2
       },
       "timestamp": "2026-12-29T17:11:59.494028Z"
+    },
+    {
+      "id": "TR-INV-53A15400-54-50ff1a",
+      "investigation_id": "INV-53A15400",
+      "sequence": 54,
+      "event_type": "RECOMMENDATION_GENERATED",
+      "state": "RECOMMEND",
+      "message": "[RECOMMEND] Generated REC-INV-53A15400-V2: Fix SQL division-by-zero in mart_deliveries transform",
+      "payload": {
+        "recommendation_id": "REC-INV-53A15400-V2",
+        "recommendation_type": "sql_transform_correction",
+        "execution_allowed": false
+      },
+      "timestamp": "2026-12-29T17:13:12.520890Z"
+    },
+    {
+      "id": "TR-INV-53A15400-55-35ed38",
+      "investigation_id": "INV-53A15400",
+      "sequence": 55,
+      "event_type": "REMEDIATION_VERIFIED",
+      "state": "RECOMMEND",
+      "message": "[RECOMMEND] Verification status: VERIFIED_REFERENCES",
+      "payload": {
+        "recommendation_id": "REC-INV-53A15400-V2",
+        "verification_status": "VERIFIED_REFERENCES"
+      },
+      "timestamp": "2026-12-29T17:13:12.541515Z"
+    },
+    {
+      "id": "TR-INV-53A15400-56-cce1d0",
+      "investigation_id": "INV-53A15400",
+      "sequence": 56,
+      "event_type": "APPROVAL_PACKAGE_CREATED",
+      "state": "APPROVAL_PACKAGE",
+      "message": "Approval package PKG-INV-53A15400-V2-8B4E (v2) created. Proposed changes only \u2014 nothing applied.",
+      "payload": {
+        "package_id": "PKG-INV-53A15400-V2-8B4E",
+        "version": 2,
+        "changes_applied": false
+      },
+      "timestamp": "2026-12-29T17:13:12.636638Z"
+    },
+    {
+      "id": "TR-INV-53A15400-57-f94cba",
+      "investigation_id": "INV-53A15400",
+      "sequence": 57,
+      "event_type": "AWAITING_HUMAN_APPROVAL",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "message": "Stopped at human approval gate for PKG-INV-53A15400-V2-8B4E. TRACEON recommends. Engineers decide. No changes are applied.",
+      "payload": {
+        "package_id": "PKG-INV-53A15400-V2-8B4E",
+        "execution_allowed": false
+      },
+      "timestamp": "2026-12-29T17:13:12.674688Z"
     }
   ],
   "verification": {
@@ -1500,7 +1558,7 @@
         {
           "check_name": "rollback_plan_present_not_executed",
           "passed": true,
-          "detail": "Rollback triggers=2, steps=4, executed=False.",
+          "detail": "Rollback triggers=2, steps=3, executed=False.",
           "deterministic": true
         },
         {

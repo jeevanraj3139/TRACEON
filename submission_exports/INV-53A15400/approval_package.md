@@ -1,7 +1,7 @@
-# TRACEON Approval Package — PKG-INV-53A15400-V1-B04C
+# TRACEON Approval Package — PKG-INV-53A15400-V2-8B4E
 
 > **TRACEON recommends. Engineers decide. No changes are applied.**
-> Status: **AWAITING_HUMAN_APPROVAL** | Version: **v1** | Changes Applied: **FALSE** | Execution Allowed: **FALSE**
+> Status: **AWAITING_HUMAN_APPROVAL** | Version: **v2** | Changes Applied: **FALSE** | Execution Allowed: **FALSE**
 
 ## Section A — Incident Summary
 - **Incident ID:** `INC-BC66B44F`
@@ -17,46 +17,49 @@
 - **[VERIFIED]** SQL transform division by zero error caused by zero weight_kg values in raw.shipments_events, introduced in commit c7d8e9f (v43 config). The changed division expression from SAFE_DIVIDE to direct division in sql/transforms.sql caused the pipeline run-114-104 to fail. (Evidence: EV-INV-53A15400-7, EV-INV-53A15400-12, EV-INV-53A15400-14)
 
 ## Section C — Remediation Recommendation (PROPOSED — NOT APPLIED)
-- **Title:** Fix SQL division by zero in mart_deliveries transform
+- **Title:** Fix SQL division-by-zero in mart_deliveries transform
 - **Type:** `sql_transform_correction`
 - **Verification Status:** `VERIFIED_REFERENCES`
-- **Summary:** Run-114-104 failed due to commit c7d8e9f switching from SAFE_DIVIDE to direct division in sql/transforms.sql, causing division by zero on zero weight_kg rows in raw.shipments_events. The verified root cause is the direct division expression at sql/transforms.sql:7.
-- **Selection Rationale:** Restoring SAFE_DIVIDE is the direct reversal of the confirmed config change in commit c7d8e9f and aligns with the original working code path. The NULLIF alternative is a valid fallback if SAFE_DIVIDE is unavailable.
+- **Summary:** Run-114-104 failed due to commit c7d8e9f replacing SAFE_DIVIDE with direct division in sql/transforms.sql, causing division by zero on zero-weight rows in raw.shipments_events. The verified root cause is the expression change at sql/transforms.sql line 7.
+- **Selection Rationale:** SAFE_DIVIDE is the direct reversal of the introduced change and is the minimal fix. The NULLIF alternative is provided for environments where NULL handling is preferred over default SAFE_DIVIDE behavior.
 - **Evidence Refs:** EV-INV-53A15400-7, EV-INV-53A15400-12, EV-INV-53A15400-8
 
 ### Proposed Changes (NOT APPLIED)
-#### `sql/transforms.sql` (code_correction)
-Restoring SAFE_DIVIDE prevents division by zero errors when weight_kg is 0. The git diff EV-INV-53A15400-7 confirms the original expression used SAFE_DIVIDE.
+#### `sql/transforms.sql` (expression_correction)
+Reverting the expression to SAFE_DIVIDE prevents division-by-zero errors when weight_kg is 0, matching the pre-c7d8e9f behavior that handled zero weights gracefully.
 ```diff
-@@ -5,1 +5,1 @@ - (CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) AS cost_per_kg, + SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg,
+--- a/sql/transforms.sql
++++ b/sql/transforms.sql
+@@ -5,1 +5,1 @@
+ - SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg,
+ + (CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) AS cost_per_kg,
 ```
 
 ## Section D — Risk & Impact
 - **Overall Risk Level:** `LOW`
-- **Rationale:** Change is a single-expression reversal of the confirmed root cause. Risk is limited to incorrect SAFE_DIVIDE semantics if function behavior differs from direct division.
-- **Impact Summary:** Fixing the division expression will restore pipeline success and data freshness.
+- **Rationale:** The fix reverts a single SQL expression change; risk is limited to expression evaluation and pipeline re-execution.
+- **Impact Summary:** Fixing the expression will restore pipeline execution and data freshness.
 - **Blast Radius:** delivery_dashboard, sql_transforms, tracking_api, warehouse_deliveries
 
 ## Section E — Validation Plan (PROPOSED — NOT EXECUTED)
-- **V-01:** Apply corrected sql/transforms.sql to test environment → *Expected:* run-114-104 equivalent runs to SUCCESS status
-- **V-02:** Run logistics_daily_mart on a small date window → *Expected:* No division by zero error; cost_per_kg is NULL or safe default
-- **V-03:** Monitor warehouse_freshness_lag_minutes metric → *Expected:* Lag returns to < 24 hours
-- **Success Criteria:** Pipeline run completes with SUCCESS status; No division by zero errors in transform output; warehouse_freshness_lag_minutes < 24 hours
+- **V-01:** Apply SAFE_DIVIDE expression change → *Expected:* Expression reverts to SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg)
+- **V-02:** Re-run pipeline for affected window → *Expected:* Pipeline status changes from FAILED to SUCCESS
+- **V-03:** Verify downstream dashboard data freshness → *Expected:* warehouse_freshness_lag_minutes returns to within SLA
+- **Success Criteria:** Pipeline run completes without division-by-zero error; fact_deliveries updated with valid rows; Dashboard data freshness within SLA
 
 ## Section F — Rollback Considerations (NOT EXECUTED)
-- **Reversible:** HIGH
-- **Previous Known-Good State:** commit a1b2c3d with SAFE_DIVIDE expression in sql/transforms.sql
-- 1. Revert sql/transforms.sql to commit a1b2c3d version
-- 2. Re-trigger pipeline run for affected window
-- 3. Verify warehouse_deliveries refreshes successfully
-- 4. Confirm downstream dashboards serve fresh data
+- **Reversible:** YES
+- **Previous Known-Good State:** run-114-103 with commit a1b2c3d and v42 config, expression was SAFE_DIVIDE
+- 1. Revert sql/transforms.sql to SAFE_DIVIDE expression (or original a1b2c3d content)
+- 2. Re-run pipeline for affected window
+- 3. Verify fact_deliveries resumes data flow
 
 ## Section G — Safety & Audit
 - **Read-only Confirmed:** `True`
 - **Changes Applied:** `False`
 - **Execution Allowed:** `False`
 - **Model:** `nvidia/nemotron-3.5-lightning-30b-a3b`
-- **Tokens Used:** `164465`
+- **Tokens Used:** `173792`
 
 ## Section H — Human Decision
 - **Current Status:** `AWAITING_HUMAN_APPROVAL`

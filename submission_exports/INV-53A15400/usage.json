@@ -16,13 +16,13 @@
   },
   "budget_usage": {
     "tool_calls": 16,
-    "llm_calls": 4,
-    "tokens": 164465,
+    "llm_calls": 5,
+    "tokens": 173792,
     "stage_tokens": {
       "OBSERVE & DETECT": 14794,
       "INVESTIGATE": 54713,
       "DIAGNOSE": 85537,
-      "RECOMMEND": 9421
+      "RECOMMEND": 18748
     },
     "elapsed_seconds": 144.17,
     "exhausted": false,
