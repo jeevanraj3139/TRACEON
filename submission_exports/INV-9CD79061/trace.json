@@ -115,30 +115,46 @@
   "hypotheses": [
     {
       "id": "HYP-1",
-      "statement": "Schema version drift in SQL transform layer (v12 -> v13) introduced incompatible FLOAT64/STRING type mismatch on weight_kg column, causing pipeline failure.",
-      "failure_class": "sql_transform",
+      "statement": "Pipeline run-101-104 failed due to code change in sql/transforms.sql that removed SAFE_DIVIDE protection, causing division by zero when weight_kg is 0 for some shipment records.",
+      "failure_class": "data_pipeline",
       "status": "SUPPORTED",
       "score": 0.85,
-      "supporting_evidence_ids": [],
+      "supporting_evidence_ids": [
+        "EV-INV-9CD79061-6",
+        "EV-INV-9CD79061-8",
+        "EV-INV-9CD79061-10"
+      ],
       "contradicting_evidence_ids": []
     },
     {
       "id": "HYP-2",
-      "statement": "Upstream data type change in raw.shipments_events.weight_kg from FLOAT64 to STRING caused the SQL transform signature error, independent of schema version change.",
-      "failure_class": "sql_transform",
-      "status": "TESTING",
-      "score": 0.45,
-      "supporting_evidence_ids": [],
-      "contradicting_evidence_ids": []
+      "statement": "Pipeline failure caused by upstream ingestion service issue preventing new shipment data from reaching raw.shipments_events, resulting in empty source for the transformation.",
+      "failure_class": "data_pipeline",
+      "status": "REJECTED",
+      "score": 0.4,
+      "supporting_evidence_ids": [
+        "EV-INV-9CD79061-3",
+        "EV-INV-9CD79061-11",
+        "EV-INV-9CD79061-12"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-9CD79061-6"
+      ]
     },
     {
       "id": "HYP-3",
-      "statement": "Pipeline configuration or dependency change altered execution environment (e.g., Python runtime version, library versions) causing implicit type coercion failure in SQL transform, not related to source schema or data type.",
+      "statement": "Platform-level GCP BigQuery resource constraint or timeout during the 9:50 AM run caused the transformation to fail mid-execution, with the division by zero error being a secondary symptom of resource exhaustion.",
       "failure_class": "unknown",
-      "status": "REJECTED",
+      "status": "UNRESOLVED",
       "score": 0.25,
-      "supporting_evidence_ids": [],
-      "contradicting_evidence_ids": []
+      "supporting_evidence_ids": [
+        "EV-INV-9CD79061-1",
+        "EV-INV-9CD79061-12"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-9CD79061-6",
+        "EV-INV-9CD79061-8"
+      ]
     }
   ],
   "tool_calls": [

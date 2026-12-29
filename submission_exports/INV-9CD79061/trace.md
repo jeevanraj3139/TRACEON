@@ -12,9 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: code_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=10018
 
 ## Hypotheses
-- **HYP-1** (`SUPPORTED`, score `0.85`): Schema version drift in SQL transform layer (v12 -> v13) introduced incompatible FLOAT64/STRING type mismatch on weight_kg column, causing pipeline failure.
-- **HYP-2** (`TESTING`, score `0.45`): Upstream data type change in raw.shipments_events.weight_kg from FLOAT64 to STRING caused the SQL transform signature error, independent of schema version change.
-- **HYP-3** (`REJECTED`, score `0.25`): Pipeline configuration or dependency change altered execution environment (e.g., Python runtime version, library versions) causing implicit type coercion failure in SQL transform, not related to source schema or data type.
+- **HYP-1** (`SUPPORTED`, score `0.85`): Pipeline run-101-104 failed due to code change in sql/transforms.sql that removed SAFE_DIVIDE protection, causing division by zero when weight_kg is 0 for some shipment records.
+- **HYP-2** (`REJECTED`, score `0.40`): Pipeline failure caused by upstream ingestion service issue preventing new shipment data from reaching raw.shipments_events, resulting in empty source for the transformation.
+- **HYP-3** (`UNRESOLVED`, score `0.25`): Platform-level GCP BigQuery resource constraint or timeout during the 9:50 AM run caused the transformation to fail mid-execution, with the division by zero error being a secondary symptom of resource exhaustion.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (15ms, `SUCCESS`): Retrieved 1 alert(s).

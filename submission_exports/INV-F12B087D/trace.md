@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: code_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=9378
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.92`): The pipeline failure was caused by a code change in commit c7d8e9f that replaced SAFE_DIVIDE with explicit division, causing a division by zero error when weight_kg was 0.0 in source data rows.
+- **HYP-3** (`TESTING`, score `0.68`): The pipeline failure originated from an upstream source data quality issue where shipment events with zero weight were ingested, causing the transform to fail when processing those records.
+- **HYP-2** (`TESTING`, score `0.45`): The pipeline failure was caused by a configuration change that reduced the tracking API cache TTL from 60 to 45 seconds, causing intermittent API timeouts that cascaded into the pipeline failure.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (19ms, `SUCCESS`): Retrieved 1 alert(s).

@@ -115,7 +115,52 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Schema evolution broke column reference: raw.shipments_events table underwent DDL change in commit d1e2f3a that replaced hub_id column with facility_code column in schema version v13, while mart_deliveries.sql transform still references hub_id on line 4.",
+      "failure_class": "schema_contract",
+      "status": "SUPPORTED",
+      "score": 0.95,
+      "supporting_evidence_ids": [
+        "EV-INV-246EB3A0-7",
+        "EV-INV-246EB3A0-9",
+        "EV-INV-246EB3A0-11",
+        "EV-INV-246EB3A0-4"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "SQL transform code change rather than schema change: someone modified mart_deliveries.sql to reference hub_id after the schema was already updated to v13, creating a mismatch between code and data.",
+      "failure_class": "unknown",
+      "status": "REJECTED",
+      "score": 0.15,
+      "supporting_evidence_ids": [
+        "EV-INV-246EB3A0-8",
+        "EV-INV-246EB3A0-10"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-246EB3A0-9",
+        "EV-INV-246EB3A0-7"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Pipeline configuration drift: the logistics_daily_mart pipeline was explicitly set to use schema_version v13 in run-102-104 config, but the underlying source table wasn't properly migrated, leaving hub_id absent while the transform still expects it.",
+      "failure_class": "unknown",
+      "status": "REJECTED",
+      "score": 0.1,
+      "supporting_evidence_ids": [
+        "EV-INV-246EB3A0-9",
+        "EV-INV-246EB3A0-3"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-246EB3A0-7",
+        "EV-INV-246EB3A0-11"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-246EB3A0-1",

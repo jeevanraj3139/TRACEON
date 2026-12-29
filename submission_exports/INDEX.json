@@ -1,7 +1,51 @@
 {
-  "total_investigations": 25,
-  "exported_count": 21,
+  "total_investigations": 27,
+  "exported_count": 23,
   "entries": [
+    {
+      "investigation_id": "INV-D7A40120",
+      "incident_id": "INC-5B4E25D4",
+      "bundle_id": "bundle-sql-transform-101",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-D7A40120-V1-DF3F",
+      "recommendation_type": "sql_transform_correction",
+      "overall_risk": "MEDIUM",
+      "total_tokens": 164835,
+      "tool_calls": 14,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-D7A40120/approval_package.json",
+        "approval_package_md": "INV-D7A40120/approval_package.md",
+        "trace_json": "INV-D7A40120/trace.json",
+        "trace_md": "INV-D7A40120/trace.md",
+        "usage_json": "INV-D7A40120/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-E5093DDB",
+      "incident_id": "INC-0B228827",
+      "bundle_id": "bundle-sql-transform-101",
+      "state": "APPROVED_NO_EXECUTION",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-E5093DDB-V1-C4B4",
+      "recommendation_type": "sql_transform_correction",
+      "overall_risk": "LOW",
+      "total_tokens": 163236,
+      "tool_calls": 13,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-E5093DDB/approval_package.json",
+        "approval_package_md": "INV-E5093DDB/approval_package.md",
+        "trace_json": "INV-E5093DDB/trace.json",
+        "trace_md": "INV-E5093DDB/trace.md",
+        "usage_json": "INV-E5093DDB/usage.json"
+      }
+    },
     {
       "investigation_id": "INV-113F24DB",
       "incident_id": "INC-050652EE",

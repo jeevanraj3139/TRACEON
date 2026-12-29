@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=8984
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.95`): Schema evolution broke column reference: raw.shipments_events table underwent DDL change in commit d1e2f3a that replaced hub_id column with facility_code column in schema version v13, while mart_deliveries.sql transform still references hub_id on line 4.
+- **HYP-2** (`REJECTED`, score `0.15`): SQL transform code change rather than schema change: someone modified mart_deliveries.sql to reference hub_id after the schema was already updated to v13, creating a mismatch between code and data.
+- **HYP-3** (`REJECTED`, score `0.10`): Pipeline configuration drift: the logistics_daily_mart pipeline was explicitly set to use schema_version v13 in run-102-104 config, but the underlying source table wasn't properly migrated, leaving hub_id absent while the transform still expects it.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (13ms, `SUCCESS`): Retrieved 1 alert(s).

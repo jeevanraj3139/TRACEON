@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: code_correction | verification=VERIFIED_REFERENCES | risk=HIGH | tokens=9662
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.85`): PubSub consumer ack deadline exceeded due to increased message volume overwhelming the ingestion worker pool, causing dead-letter queue overflow and throughput collapse.
+- **HYP-2** (`TESTING`, score `0.65`): Upstream source (Shipment Events Stream) produced a burst of messages that exceeded the PubSub subscription capacity, leading to ack deadline exhaustion and dead-letter queue saturation.
+- **HYP-3** (`REJECTED`, score `0.30`): GCP IAM permission change on raw.shipments_events allowed unauthorized or unexpected write patterns, causing PubSub message flooding and subsequent dead-letter queue overflow.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (6ms, `SUCCESS`): Retrieved 1 alert(s).

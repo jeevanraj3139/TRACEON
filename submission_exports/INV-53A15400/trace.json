@@ -132,7 +132,50 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "SQL transform division by zero error caused by zero weight_kg values in raw.shipments_events, introduced in commit c7d8e9f (v43 config). The changed division expression from SAFE_DIVIDE to direct division in sql/transforms.sql caused the pipeline run-114-104 to fail with 'division by zero: 99.0 / 0.0'.",
+      "failure_class": "data_pipeline",
+      "status": "SUPPORTED",
+      "score": 0.95,
+      "supporting_evidence_ids": [
+        "EV-INV-53A15400-8",
+        "EV-INV-53A15400-7",
+        "EV-INV-53A15400-12"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Config version v43 change to tracking_api.cache_ttl_seconds (reduced from 60s to 45s) caused upstream carrier webhook API timing issues, resulting in incomplete raw.shipments_events data load, which then caused the SQL transform to fail or produce stale data in dw.fact_deliveries.",
+      "failure_class": "data_pipeline",
+      "status": "REJECTED",
+      "score": 0.3,
+      "supporting_evidence_ids": [
+        "EV-INV-53A15400-9",
+        "EV-INV-53A15400-11"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-53A15400-11",
+        "EV-INV-53A15400-8"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Upstream GCP BigQuery platform issue or resource contention during the 09:50-09:52 window caused the SQL transform to fail with division by zero, independent of code or config changes. The timing aligns with potential platform-level degradation.",
+      "failure_class": "unknown",
+      "status": "REJECTED",
+      "score": 0.2,
+      "supporting_evidence_ids": [
+        "EV-INV-53A15400-10"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-53A15400-8",
+        "EV-INV-53A15400-12"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-53A15400-1",

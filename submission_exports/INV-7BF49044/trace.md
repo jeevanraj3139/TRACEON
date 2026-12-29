@@ -16,6 +16,9 @@
 - **DIAGNOSE (cycle 3)** — `COMPLETED` | tools: `get_platform_status, profile_source_data, search_pipeline_logs, diff_config` | summary: Budget exhausted -> INCONCLUSIVE
 
 ## Hypotheses
+- **HYP-1** (`TESTING`, score `0.45`): carrier_webhook_api is sending increased request volume exceeding baseline, causing elevated ingestion throughput without corresponding error rates or SLA breaches
+- **HYP-2** (`TESTING`, score `0.40`): shipment_events source stream emission rate has increased, feeding higher volume into ingestion_service without triggering errors
+- **HYP-3** (`SUPPORTED`, score `0.30`): Internal configuration change in ingestion_service altered throughput calculation or jitter behavior, reporting elevated rates without actual increase in external input
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (583ms, `SUCCESS`): Retrieved 1 alert(s).

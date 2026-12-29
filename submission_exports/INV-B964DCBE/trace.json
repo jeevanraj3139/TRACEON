@@ -116,7 +116,51 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Query timeout configuration was reduced from 300s to 5s in config, causing the mart_deliveries pipeline to abort on the first run after the change despite no data or schema changes.",
+      "failure_class": "sql_transform",
+      "status": "SUPPORTED",
+      "score": 0.95,
+      "supporting_evidence_ids": [
+        "EV-INV-B964DCBE-12",
+        "EV-INV-B964DCBE-6",
+        "EV-INV-B964DCBE-4"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Sudden increase in source data volume or edge-case values in raw.shipments_events triggered query timeout on what was previously a fast-running query, especially if the 5s timeout was already in place but prior runs had fewer/rows.",
+      "failure_class": "sql_transform",
+      "status": "TESTING",
+      "score": 0.7,
+      "supporting_evidence_ids": [
+        "EV-INV-B964DCBE-6",
+        "EV-INV-B964DCBE-11",
+        "EV-INV-B964DCBE-3"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-B964DCBE-12"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Upstream schema change in raw.shipments_events introduced a column or data type that causes the SQL query to execute slower or fail, interacting with the reduced 5s timeout.",
+      "failure_class": "unknown",
+      "status": "REJECTED",
+      "score": 0.3,
+      "supporting_evidence_ids": [
+        "EV-INV-B964DCBE-3",
+        "EV-INV-B964DCBE-11"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-B964DCBE-12",
+        "EV-INV-B964DCBE-6"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-B964DCBE-1",

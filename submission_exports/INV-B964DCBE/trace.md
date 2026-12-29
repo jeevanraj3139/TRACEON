@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: config_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=8899
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.95`): Query timeout configuration was reduced from 300s to 5s in config, causing the mart_deliveries pipeline to abort on the first run after the change despite no data or schema changes.
+- **HYP-2** (`TESTING`, score `0.70`): Sudden increase in source data volume or edge-case values in raw.shipments_events triggered query timeout on what was previously a fast-running query, especially if the 5s timeout was already in place but prior runs had fewer/rows.
+- **HYP-3** (`REJECTED`, score `0.30`): Upstream schema change in raw.shipments_events introduced a column or data type that causes the SQL query to execute slower or fail, interacting with the reduced 5s timeout.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (7ms, `SUCCESS`): Retrieved 1 alert(s).

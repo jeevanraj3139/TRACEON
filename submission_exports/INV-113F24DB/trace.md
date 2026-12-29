@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=9339
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.85`): Schema version drift in SQL transform layer (v12 -> v13) introduced incompatible FLOAT64/STRING type mismatch on weight_kg column, causing pipeline failure.
+- **HYP-2** (`TESTING`, score `0.45`): Upstream data type change in raw.shipments_events.weight_kg from FLOAT64 to STRING caused the SQL transform signature error, independent of schema version change.
+- **HYP-3** (`REJECTED`, score `0.25`): Pipeline configuration or dependency change altered execution environment (e.g., Python runtime version, library versions) causing implicit type coercion failure in SQL transform, not related to source schema or data type.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (69ms, `SUCCESS`): Retrieved 1 alert(s).

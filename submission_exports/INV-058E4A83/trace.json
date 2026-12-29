@@ -114,7 +114,59 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Tracking API 500 error spike caused by Decimal serialization change in commit e9f0a1b that converts float to Decimal without None handling, causing TypeError on cost_per_kg null values",
+      "failure_class": "app_code",
+      "status": "TESTING",
+      "score": 0.75,
+      "supporting_evidence_ids": [
+        "EV-INV-058E4A83-7",
+        "EV-INV-058E4A83-8",
+        "EV-INV-058E4A83-9",
+        "EV-INV-058E4A83-1"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-058E4A83-2",
+        "EV-INV-058E4A83-10"
+      ]
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Submission evaluation run failures caused by SQL transform SAFE_DIVIDE producing null cost_per_kg values that downstream Tracking API cannot serialize, resulting in 500 errors",
+      "failure_class": "app_code",
+      "status": "PROPOSED",
+      "score": 0.6,
+      "supporting_evidence_ids": [
+        "EV-INV-058E4A83-12",
+        "EV-INV-058E4A83-3",
+        "EV-INV-058E4A83-5"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-058E4A83-7",
+        "EV-INV-058E4A83-8",
+        "EV-INV-058E4A83-9"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "External carrier webhook API degradation causing Tracking API 500 errors due to timeout or malformed response serialization, independent of application code changes",
+      "failure_class": "unknown",
+      "status": "PROPOSED",
+      "score": 0.45,
+      "supporting_evidence_ids": [
+        "EV-INV-058E4A83-8",
+        "EV-INV-058E4A83-9",
+        "EV-INV-058E4A83-1"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-058E4A83-7",
+        "EV-INV-058E4A83-9",
+        "EV-INV-058E4A83-10"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-058E4A83-1",

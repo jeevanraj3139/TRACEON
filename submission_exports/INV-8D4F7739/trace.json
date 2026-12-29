@@ -113,7 +113,57 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Increased batch size in config v43 caused memory exhaustion in ingestion pods, triggering OOMKilled. The config change from batch_size 5000 to 500000 between runs increased data per processing cycle beyond the 2Gi memory limit.",
+      "failure_class": "data_pipeline",
+      "status": "TESTING",
+      "score": 0.75,
+      "supporting_evidence_ids": [
+        "EV-INV-8D4F7739-6",
+        "EV-INV-8D4F7739-9",
+        "EV-INV-8D4F7739-1",
+        "EV-INV-8D4F7739-7"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-8D4F7739-4",
+        "EV-INV-8D4F7739-5"
+      ]
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Upstream source data volume spike caused memory exhaustion. A surge in shipment events volume overwhelmed the ingestion pipeline's processing capacity, causing OOM before the config change could be the primary factor.",
+      "failure_class": "data_pipeline",
+      "status": "PROPOSED",
+      "score": 0.6,
+      "supporting_evidence_ids": [
+        "EV-INV-8D4F7739-3",
+        "EV-INV-8D4F7739-11",
+        "EV-INV-8D4F7739-10"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-8D4F7739-6",
+        "EV-INV-8D4F7739-9"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "GCP platform resource constraint or node-level OOM event affecting ingestion pods, independent of application code or config changes. The pod may have been scheduled on a resource-constrained node or experienced underlying infrastructure memory pressure.",
+      "failure_class": "unknown",
+      "status": "PROPOSED",
+      "score": 0.45,
+      "supporting_evidence_ids": [
+        "EV-INV-8D4F7739-1",
+        "EV-INV-8D4F7739-4",
+        "EV-INV-8D4F7739-5"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-8D4F7739-6",
+        "EV-INV-8D4F7739-7"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-8D4F7739-1",

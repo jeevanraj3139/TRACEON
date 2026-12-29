@@ -115,7 +115,52 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Source data batch contains malformed rows with null shipment_id and negative weight_kg values, which were rejected by sql_transforms NOT NULL constraints during the INSERT INTO ... SELECT operation in run-108-104.",
+      "failure_class": "data_quality",
+      "status": "SUPPORTED",
+      "score": 0.92,
+      "supporting_evidence_ids": [
+        "EV-INV-1115FE4C-4",
+        "EV-INV-1115FE4C-8",
+        "EV-INV-1115FE4C-3",
+        "EV-INV-1115FE4C-1"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "A recent change to the ingestion service formatting or validation logic introduced null shipment_id and negative weight_kg values into the source batch, which were previously filtered or sanitized.",
+      "failure_class": "data_quality",
+      "status": "TESTING",
+      "score": 0.68,
+      "supporting_evidence_ids": [
+        "EV-INV-1115FE4C-10",
+        "EV-INV-1115FE4C-5"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-1115FE4C-11",
+        "EV-INV-1115FE4C-12"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Upstream carrier webhook API returned malformed shipment events (null shipment_id, negative weight_kg) during a batch window, and the ingestion service did not validate or sanitize these fields before persisting to raw.shipments_events.",
+      "failure_class": "unknown",
+      "status": "PROPOSED",
+      "score": 0.45,
+      "supporting_evidence_ids": [
+        "EV-INV-1115FE4C-9",
+        "EV-INV-1115FE4C-8"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-1115FE4C-1",
+        "EV-INV-1115FE4C-4"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-1115FE4C-1",

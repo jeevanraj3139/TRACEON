@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: service_recovery | verification=VERIFIED_REFERENCES | risk=HIGH | tokens=8446
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.75`): GCP BigQuery service outage or transient 503 errors in asia-south1 region causing job submission failures
+- **HYP-2** (`TESTING`, score `0.60`): Quota exhaustion in GCP BigQuery (slots or API calls) preventing job submission in asia-south1
+- **HYP-3** (`PROPOSED`, score `0.40`): Network connectivity issue between ingestion service and GCP BigQuery control plane in asia-south1 region
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (77ms, `SUCCESS`): Retrieved 1 alert(s).

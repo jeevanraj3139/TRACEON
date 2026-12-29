@@ -114,7 +114,48 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "IAM policy revocation for service account sa-dbt-runner removed bigquery.jobs.create permission, causing SQL transform job to fail with 403 Access Denied",
+      "failure_class": "auth_connectivity",
+      "status": "SUPPORTED",
+      "score": 0.95,
+      "supporting_evidence_ids": [
+        "EV-INV-67F7D92D-1",
+        "EV-INV-67F7D92D-6",
+        "EV-INV-67F7D92D-11"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Recent IAM policy sync operation revoked roles/bigquery.jobUser from service account sa-dbt-runner, cascading denial to bigquery.jobs.create for SQL transform pipeline",
+      "failure_class": "auth_connectivity",
+      "status": "SUPPORTED",
+      "score": 0.9,
+      "supporting_evidence_ids": [
+        "EV-INV-67F7D92D-6",
+        "EV-INV-67F7D92D-1",
+        "EV-INV-67F7D92D-3"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "SQL transform job configuration change introduced auth dependency that is incompatible with current service account permissions",
+      "failure_class": "auth_connectivity",
+      "status": "REJECTED",
+      "score": 0.3,
+      "supporting_evidence_ids": [
+        "EV-INV-67F7D92D-10",
+        "EV-INV-67F7D92D-11"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-67F7D92D-11"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-67F7D92D-1",

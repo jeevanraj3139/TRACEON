@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: UNCONFIRMED -> Recommended additional read-only investigation.
 
 ## Hypotheses
+- **HYP-1** (`TESTING`, score `0.65`): Upstream PubSub consumer ack deadline misconfiguration caused message processing failure, leading to dead-letter queue overflow and empty raw.shipments_events partition
+- **HYP-2** (`PROPOSED`, score `0.55`): Upstream raw.shipments_events partition became unavailable or empty, causing PubSub consumer ack deadline timeout and subsequent dead-letter queue overflow
+- **HYP-3** (`PROPOSED`, score `0.30`): External carrier webhook API change or degradation caused upstream shipment event stream disruption, affecting both PubSub ingestion and raw partition availability
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (17ms, `SUCCESS`): Retrieved 1 alert(s).

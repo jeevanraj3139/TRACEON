@@ -16,6 +16,9 @@
 - **DIAGNOSE (cycle 3)** — `COMPLETED` | tools: `get_platform_status, search_pipeline_logs, profile_source_data` | summary: Budget exhausted -> INCONCLUSIVE
 
 ## Hypotheses
+- **HYP-1** (`TESTING`, score `0.40`): Transient carrier webhook API latency spike causing dashboard timeouts despite reported HEALTHY status; p95 latency of 145ms may be insufficient for real-time dashboard rendering under concurrent user load
+- **HYP-2** (`PROPOSED`, score `0.35`): Ingestion service batch processing delay causing downstream dashboard data freshness issues; increased backlog or latency in ingestion service could result in incomplete/late data availability for dashboard rendering
+- **HYP-3** (`PROPOSED`, score `0.30`): User-specific session or permission configuration issue causing incomplete telemetry and dashboard timeout for the affected single user; may involve auth_iam session validation or permission mapping errors
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (20ms, `SUCCESS`): Retrieved 1 alert(s).

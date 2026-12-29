@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: rate_limit_handling | verification=VERIFIED_REFERENCES | risk=LOW | tokens=8761
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.85`): External carrier webhook API rate limiting and 5xx errors caused tracking_api degradation via upstream enrichment failure
+- **HYP-2** (`REJECTED`, score `0.30`): Internal rate limiting or circuit breaker configuration in ingestion_service caused tracking_api degradation independent of carrier webhook API status
+- **HYP-3** (`REJECTED`, score `0.20`): Schema or config change in tracking_api enrichment logic caused it to fail open when carrier_webhook_api returned errors, creating apparent upstream dependency failure
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (16ms, `SUCCESS`): Retrieved 1 alert(s).

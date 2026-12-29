@@ -115,7 +115,49 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "GCP BigQuery service outage or transient 503 errors in asia-south1 region causing job submission failures",
+      "failure_class": "gcp_platform",
+      "status": "SUPPORTED",
+      "score": 0.75,
+      "supporting_evidence_ids": [
+        "EV-INV-8D01D348-1",
+        "EV-INV-8D01D348-6",
+        "EV-INV-8D01D348-3"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Quota exhaustion in GCP BigQuery (slots or API calls) preventing job submission in asia-south1",
+      "failure_class": "gcp_platform",
+      "status": "TESTING",
+      "score": 0.6,
+      "supporting_evidence_ids": [
+        "EV-INV-8D01D348-1",
+        "EV-INV-8D01D348-6",
+        "EV-INV-8D01D348-3"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Network connectivity issue between ingestion service and GCP BigQuery control plane in asia-south1 region",
+      "failure_class": "unknown",
+      "status": "PROPOSED",
+      "score": 0.4,
+      "supporting_evidence_ids": [
+        "EV-INV-8D01D348-1",
+        "EV-INV-8D01D348-6",
+        "EV-INV-8D01D348-11"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-8D01D348-10"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-8D01D348-1",

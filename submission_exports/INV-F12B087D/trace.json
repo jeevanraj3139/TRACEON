@@ -112,7 +112,47 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "The pipeline failure was caused by a code change in commit c7d8e9f that replaced SAFE_DIVIDE with explicit division, causing a division by zero error when weight_kg was 0.0 in source data rows.",
+      "failure_class": "data_pipeline",
+      "status": "SUPPORTED",
+      "score": 0.92,
+      "supporting_evidence_ids": [
+        "EV-INV-F12B087D-7",
+        "EV-INV-F12B087D-8",
+        "EV-INV-F12B087D-12"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-3",
+      "statement": "The pipeline failure originated from an upstream source data quality issue where shipment events with zero weight were ingested, causing the transform to fail when processing those records.",
+      "failure_class": "data_quality",
+      "status": "TESTING",
+      "score": 0.68,
+      "supporting_evidence_ids": [
+        "EV-INV-F12B087D-12",
+        "EV-INV-F12B087D-7",
+        "EV-INV-F12B087D-4"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "The pipeline failure was caused by a configuration change that reduced the tracking API cache TTL from 60 to 45 seconds, causing intermittent API timeouts that cascaded into the pipeline failure.",
+      "failure_class": "data_pipeline",
+      "status": "TESTING",
+      "score": 0.45,
+      "supporting_evidence_ids": [
+        "EV-INV-F12B087D-10",
+        "EV-INV-F12B087D-9",
+        "EV-INV-F12B087D-1"
+      ],
+      "contradicting_evidence_ids": []
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-F12B087D-1",

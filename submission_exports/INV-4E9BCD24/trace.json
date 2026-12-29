@@ -114,7 +114,54 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Service account sa-dbt-runner had its bigquery.jobs.create permission revoked via policy sync, causing the SQL transform job to fail with 403 Access Denied",
+      "failure_class": "auth_connectivity",
+      "status": "SUPPORTED",
+      "score": 0.85,
+      "supporting_evidence_ids": [
+        "EV-INV-4E9BCD24-6",
+        "EV-INV-4E9BCD24-3",
+        "EV-INV-4E9BCD24-1"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-4E9BCD24-4",
+        "EV-INV-4E9BCD24-5"
+      ]
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Service account sa-dbt-runner token expired or became invalid between successful runs and the failed run, resulting in BigQuery access denial",
+      "failure_class": "auth_connectivity",
+      "status": "TESTING",
+      "score": 0.4,
+      "supporting_evidence_ids": [
+        "EV-INV-4E9BCD24-3",
+        "EV-INV-4E9BCD24-1"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-4E9BCD24-6",
+        "EV-INV-4E9BCD24-2"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "BigQuery dataset dw.fact_deliveries underwent schema or permission change that revoked effective access for the service account, independent of IAM policy sync",
+      "failure_class": "unknown",
+      "status": "PROPOSED",
+      "score": 0.3,
+      "supporting_evidence_ids": [
+        "EV-INV-4E9BCD24-6",
+        "EV-INV-4E9BCD24-12"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-4E9BCD24-3",
+        "EV-INV-4E9BCD24-8"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-4E9BCD24-1",

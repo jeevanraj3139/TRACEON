@@ -13,6 +13,9 @@
 - **RECOMMEND (cycle 2)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=9327
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.95`): SQL transform division by zero error caused by zero weight_kg values in raw.shipments_events, introduced in commit c7d8e9f (v43 config). The changed division expression from SAFE_DIVIDE to direct division in sql/transforms.sql caused the pipeline run-114-104 to fail with 'division by zero: 99.0 / 0.0'.
+- **HYP-2** (`REJECTED`, score `0.30`): Config version v43 change to tracking_api.cache_ttl_seconds (reduced from 60s to 45s) caused upstream carrier webhook API timing issues, resulting in incomplete raw.shipments_events data load, which then caused the SQL transform to fail or produce stale data in dw.fact_deliveries.
+- **HYP-3** (`REJECTED`, score `0.20`): Upstream GCP BigQuery platform issue or resource contention during the 09:50-09:52 window caused the SQL transform to fail with division by zero, independent of code or config changes. The timing aligns with potential platform-level degradation.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (23ms, `SUCCESS`): Retrieved 1 alert(s).

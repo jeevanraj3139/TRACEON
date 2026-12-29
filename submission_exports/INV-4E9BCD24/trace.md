@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: permission_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=9228
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.85`): Service account sa-dbt-runner had its bigquery.jobs.create permission revoked via policy sync, causing the SQL transform job to fail with 403 Access Denied
+- **HYP-2** (`TESTING`, score `0.40`): Service account sa-dbt-runner token expired or became invalid between successful runs and the failed run, resulting in BigQuery access denial
+- **HYP-3** (`PROPOSED`, score `0.30`): BigQuery dataset dw.fact_deliveries underwent schema or permission change that revoked effective access for the service account, independent of IAM policy sync
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (202ms, `SUCCESS`): Retrieved 1 alert(s).

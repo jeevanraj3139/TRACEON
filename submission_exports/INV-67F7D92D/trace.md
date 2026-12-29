@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: permission_correction | verification=VERIFIED_REFERENCES | risk=HIGH | tokens=9073
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.95`): IAM policy revocation for service account sa-dbt-runner removed bigquery.jobs.create permission, causing SQL transform job to fail with 403 Access Denied
+- **HYP-3** (`SUPPORTED`, score `0.90`): Recent IAM policy sync operation revoked roles/bigquery.jobUser from service account sa-dbt-runner, cascading denial to bigquery.jobs.create for SQL transform pipeline
+- **HYP-2** (`REJECTED`, score `0.30`): SQL transform job configuration change introduced auth dependency that is incompatible with current service account permissions
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (5ms, `SUCCESS`): Retrieved 1 alert(s).

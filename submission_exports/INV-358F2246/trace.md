@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=8958
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.85`): Division by zero error in SQL transform caused pipeline run-101-104 to fail; commit c7d8e9f changed cost_per_kg calculation from SAFE_DIVIDE to direct division, encountering a row with weight_kg=0.0.
+- **HYP-2** (`TESTING`, score `0.60`): Upstream ingestion service failure or data unavailability caused pipeline run-101-104 to fail with zero rows processed; the division by zero was a secondary effect of empty input.
+- **HYP-3** (`PROPOSED`, score `0.45`): External API dependency change or schema contract drift between commit a1b2c3d and c7d8e9f introduced incompatible data that triggered the division by zero error; the config change (cache_ttl_seconds 60 to 45) may have affected data freshness or caching behavior.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (30ms, `SUCCESS`): Retrieved 1 alert(s).

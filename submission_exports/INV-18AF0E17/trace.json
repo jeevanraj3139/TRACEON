@@ -112,7 +112,51 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "External carrier webhook API rate limiting and 5xx errors caused tracking_api degradation via upstream enrichment failure",
+      "failure_class": "api_dependency",
+      "status": "SUPPORTED",
+      "score": 0.85,
+      "supporting_evidence_ids": [
+        "EV-INV-18AF0E17-1",
+        "EV-INV-18AF0E17-5",
+        "EV-INV-18AF0E17-6"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Internal rate limiting or circuit breaker configuration in ingestion_service caused tracking_api degradation independent of carrier webhook API status",
+      "failure_class": "unknown",
+      "status": "REJECTED",
+      "score": 0.3,
+      "supporting_evidence_ids": [
+        "EV-INV-18AF0E17-5",
+        "EV-INV-18AF0E17-7"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-18AF0E17-6",
+        "EV-INV-18AF0E17-1"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Schema or config change in tracking_api enrichment logic caused it to fail open when carrier_webhook_api returned errors, creating apparent upstream dependency failure",
+      "failure_class": "data_pipeline",
+      "status": "REJECTED",
+      "score": 0.2,
+      "supporting_evidence_ids": [
+        "EV-INV-18AF0E17-4",
+        "EV-INV-18AF0E17-3"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-18AF0E17-5",
+        "EV-INV-18AF0E17-6"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-18AF0E17-1",

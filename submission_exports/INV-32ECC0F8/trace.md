@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=8600
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.85`): Schema version v13 introduced a type contract mismatch in the SQL transform where weight_kg column became STRING instead of FLOAT64, causing the FLOAT64/STRING signature error in the SAFE_DIVIDE operation.
+- **HYP-2** (`TESTING`, score `0.65`): Upstream data quality issue where weight_kg values in raw.shipments_events are now STRING type (e.g., empty strings, nulls, or text labels) that were previously FLOAT64, causing the transform to fail on type coercion.
+- **HYP-3** (`UNRESOLVED`, score `0.40`): Pipeline configuration or dependency change altered the execution order or caching behavior, causing run-116-104 to execute with incompatible SQL transform logic against the existing raw data schema, rather than a pure type mismatch in the data itself.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (6ms, `SUCCESS`): Retrieved 1 alert(s).

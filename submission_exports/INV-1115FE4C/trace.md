@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=10217
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.92`): Source data batch contains malformed rows with null shipment_id and negative weight_kg values, which were rejected by sql_transforms NOT NULL constraints during the INSERT INTO ... SELECT operation in run-108-104.
+- **HYP-2** (`TESTING`, score `0.68`): A recent change to the ingestion service formatting or validation logic introduced null shipment_id and negative weight_kg values into the source batch, which were previously filtered or sanitized.
+- **HYP-3** (`PROPOSED`, score `0.45`): Upstream carrier webhook API returned malformed shipment events (null shipment_id, negative weight_kg) during a batch window, and the ingestion service did not validate or sanitize these fields before persisting to raw.shipments_events.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (14ms, `SUCCESS`): Retrieved 1 alert(s).

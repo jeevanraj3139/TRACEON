@@ -211,7 +211,60 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "carrier_webhook_api is sending increased request volume exceeding baseline, causing elevated ingestion throughput without corresponding error rates or SLA breaches",
+      "failure_class": "api_dependency",
+      "status": "TESTING",
+      "score": 0.45,
+      "supporting_evidence_ids": [
+        "EV-INV-7BF49044-6",
+        "EV-INV-7BF49044-1",
+        "EV-INV-7BF49044-3",
+        "EV-INV-7BF49044-13"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-7BF49044-6",
+        "EV-INV-7BF49044-1"
+      ]
+    },
+    {
+      "id": "HYP-2",
+      "statement": "shipment_events source stream emission rate has increased, feeding higher volume into ingestion_service without triggering errors",
+      "failure_class": "unknown",
+      "status": "TESTING",
+      "score": 0.4,
+      "supporting_evidence_ids": [
+        "EV-INV-7BF49044-3",
+        "EV-INV-7BF49044-14",
+        "EV-INV-7BF49044-7",
+        "EV-INV-7BF49044-12"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-7BF49044-1",
+        "EV-INV-7BF49044-4"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "Internal configuration change in ingestion_service altered throughput calculation or jitter behavior, reporting elevated rates without actual increase in external input",
+      "failure_class": "unknown",
+      "status": "SUPPORTED",
+      "score": 0.3,
+      "supporting_evidence_ids": [
+        "EV-INV-7BF49044-9",
+        "EV-INV-7BF49044-8",
+        "EV-INV-7BF49044-1",
+        "EV-INV-7BF49044-10"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-7BF49044-9",
+        "EV-INV-7BF49044-6",
+        "EV-INV-7BF49044-1"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-7BF49044-1",

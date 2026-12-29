@@ -109,7 +109,57 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Upstream PubSub consumer ack deadline misconfiguration caused message processing failure, leading to dead-letter queue overflow and empty raw.shipments_events partition",
+      "failure_class": "data_pipeline",
+      "status": "TESTING",
+      "score": 0.65,
+      "supporting_evidence_ids": [
+        "EV-INV-749E5000-5",
+        "EV-INV-749E5000-8",
+        "EV-INV-749E5000-9",
+        "EV-INV-749E5000-12"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-749E5000-4",
+        "EV-INV-749E5000-8"
+      ]
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Upstream raw.shipments_events partition became unavailable or empty, causing PubSub consumer ack deadline timeout and subsequent dead-letter queue overflow",
+      "failure_class": "data_pipeline",
+      "status": "PROPOSED",
+      "score": 0.55,
+      "supporting_evidence_ids": [
+        "EV-INV-749E5000-5",
+        "EV-INV-749E5000-8",
+        "EV-INV-749E5000-12",
+        "EV-INV-749E5000-9"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-749E5000-5",
+        "EV-INV-749E5000-4"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "External carrier webhook API change or degradation caused upstream shipment event stream disruption, affecting both PubSub ingestion and raw partition availability",
+      "failure_class": "unknown",
+      "status": "PROPOSED",
+      "score": 0.3,
+      "supporting_evidence_ids": [
+        "EV-INV-749E5000-9"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-749E5000-3",
+        "EV-INV-749E5000-4",
+        "EV-INV-749E5000-7"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-749E5000-1",

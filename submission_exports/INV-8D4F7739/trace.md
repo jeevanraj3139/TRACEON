@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: config_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=8975
 
 ## Hypotheses
+- **HYP-1** (`TESTING`, score `0.75`): Increased batch size in config v43 caused memory exhaustion in ingestion pods, triggering OOMKilled. The config change from batch_size 5000 to 500000 between runs increased data per processing cycle beyond the 2Gi memory limit.
+- **HYP-2** (`PROPOSED`, score `0.60`): Upstream source data volume spike caused memory exhaustion. A surge in shipment events volume overwhelmed the ingestion pipeline's processing capacity, causing OOM before the config change could be the primary factor.
+- **HYP-3** (`PROPOSED`, score `0.45`): GCP platform resource constraint or node-level OOM event affecting ingestion pods, independent of application code or config changes. The pod may have been scheduled on a resource-constrained node or experienced underlying infrastructure memory pressure.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (6ms, `SUCCESS`): Retrieved 1 alert(s).

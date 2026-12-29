@@ -12,6 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: code_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=7494
 
 ## Hypotheses
+- **HYP-1** (`TESTING`, score `0.75`): Tracking API 500 error spike caused by Decimal serialization change in commit e9f0a1b that converts float to Decimal without None handling, causing TypeError on cost_per_kg null values
+- **HYP-2** (`PROPOSED`, score `0.60`): Submission evaluation run failures caused by SQL transform SAFE_DIVIDE producing null cost_per_kg values that downstream Tracking API cannot serialize, resulting in 500 errors
+- **HYP-3** (`PROPOSED`, score `0.45`): External carrier webhook API degradation causing Tracking API 500 errors due to timeout or malformed response serialization, independent of application code changes
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (16ms, `SUCCESS`): Retrieved 1 alert(s).

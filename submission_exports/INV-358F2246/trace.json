@@ -110,7 +110,53 @@
       "error_message": null
     }
   ],
-  "hypotheses": [],
+  "hypotheses": [
+    {
+      "id": "HYP-1",
+      "statement": "Division by zero error in SQL transform caused pipeline run-101-104 to fail; commit c7d8e9f changed cost_per_kg calculation from SAFE_DIVIDE to direct division, encountering a row with weight_kg=0.0.",
+      "failure_class": "data_pipeline",
+      "status": "SUPPORTED",
+      "score": 0.85,
+      "supporting_evidence_ids": [
+        "EV-INV-358F2246-8",
+        "EV-INV-358F2246-7",
+        "EV-INV-358F2246-3"
+      ],
+      "contradicting_evidence_ids": []
+    },
+    {
+      "id": "HYP-2",
+      "statement": "Upstream ingestion service failure or data unavailability caused pipeline run-101-104 to fail with zero rows processed; the division by zero was a secondary effect of empty input.",
+      "failure_class": "data_pipeline",
+      "status": "TESTING",
+      "score": 0.6,
+      "supporting_evidence_ids": [
+        "EV-INV-358F2246-8",
+        "EV-INV-358F2246-10",
+        "EV-INV-358F2246-6"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-358F2246-4",
+        "EV-INV-358F2246-5"
+      ]
+    },
+    {
+      "id": "HYP-3",
+      "statement": "External API dependency change or schema contract drift between commit a1b2c3d and c7d8e9f introduced incompatible data that triggered the division by zero error; the config change (cache_ttl_seconds 60 to 45) may have affected data freshness or caching behavior.",
+      "failure_class": "data_pipeline",
+      "status": "PROPOSED",
+      "score": 0.45,
+      "supporting_evidence_ids": [
+        "EV-INV-358F2246-9",
+        "EV-INV-358F2246-11",
+        "EV-INV-358F2246-6"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-INV-358F2246-12",
+        "EV-INV-358F2246-10"
+      ]
+    }
+  ],
   "tool_calls": [
     {
       "id": "TC-INV-358F2246-1",

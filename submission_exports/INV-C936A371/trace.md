@@ -13,6 +13,9 @@
 - **RECOMMEND (cycle 2)** — `COMPLETED` | tools: `none` | summary: sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=10172
 
 ## Hypotheses
+- **HYP-1** (`SUPPORTED`, score `0.92`): Division by zero error in sql_transform due to rows with weight_kg = 0.0 causing run-101-104 to FAIL, blocking warehouse freshness updates.
+- **HYP-2** (`REJECTED`, score `0.35`): Config change tracking_api.cache_ttl_seconds from 60s to 45s in commit c7d8e9f caused API timeout and pipeline failure, blocking data freshness.
+- **HYP-3** (`REJECTED`, score `0.20`): Upstream carrier webhook API degradation caused incomplete shipment data ingestion, resulting in insufficient rows processed (0 rows in run-101-104) and downstream freshness breach.
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (433ms, `SUCCESS`): Retrieved 1 alert(s).
