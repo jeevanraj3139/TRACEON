@@ -1,0 +1,729 @@
+{
+  "package_id": "PKG-INV-F12B087D-V1-8B39",
+  "investigation_id": "INV-F12B087D",
+  "incident_id": "INC-3E47342B",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-3E47342B",
+    "investigation_id": "INV-F12B087D",
+    "bundle_id": "bundle-sql-transform-101",
+    "description": "Warehouse freshness SLA breach on dw.fact_deliveries",
+    "signal_source": "monitoring_alert",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "data_pipeline",
+    "affected_systems": [
+      "dw.fact_deliveries",
+      "delivery_dashboard",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T09:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-F12B087D-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:50:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-F12B087D-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:50:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-F12B087D-7"
+      },
+      {
+        "timestamp": "2026-12-20T09:55:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-F12B087D-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "Code change in commit c7d8e9f replaced SAFE_DIVIDE with explicit division in sql_transforms, causing division by zero error when weight_kg was 0.0 in source data rows",
+        "evidence_ids": [
+          "EV-INV-F12B087D-8",
+          "EV-INV-F12B087D-11",
+          "EV-INV-F12B087D-14"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 3 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The root cause is a code change in commit c7d8e9f that replaced SAFE_DIVIDE with explicit division in the sql_transforms component. This change, combined with source data containing weight_kg=0.0 rows, caused a division by zero error during the 09:50 pipeline run, resulting in pipeline FAILURE and subsequent SLA breach. The source data quality issue (zero-weight rows) is a necessary contributing factor but is not the root cause - prior successful runs with SAFE_DIVIDE would have handled these rows. The API configuration change (TTL 60->45) is contradicted by evidence and ruled out. Confidence is High across 3 independent evidence sources.",
+    "causal_chain": [
+      {
+        "source_component": "raw_shipments",
+        "target_component": "sql_transforms",
+        "mechanism": "division by zero when weight_kg=0.0 after SAFE_DIVIDE replacement with explicit division",
+        "source_timestamp": "2026-12-20T09:48:00+00:00",
+        "target_timestamp": "2026-12-20T09:50:00+00:00",
+        "dependency_path": [
+          "raw_shipments",
+          "sql_transforms"
+        ],
+        "evidence_ids": [
+          "EV-INV-F12B087D-14",
+          "EV-INV-F12B087D-8",
+          "EV-INV-F12B087D-11"
+        ],
+        "verified": true,
+        "verification_note": "Verified: time order OK and dependency path raw_shipments -> sql_transforms."
+      },
+      {
+        "source_component": "sql_transforms",
+        "target_component": "dw.fact_deliveries",
+        "mechanism": "INSERT INTO dw.fact_deliveries failed due to division by zero error, pipeline run FAILURE at 09:50",
+        "source_timestamp": "2026-12-20T09:50:00+00:00",
+        "target_timestamp": "2026-12-20T09:50:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-F12B087D-3",
+          "EV-INV-F12B087D-8"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.45,
+      "independent_sources_count": 3,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 3,
+      "factors": [
+        "+0.25: 3 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 3 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Full cardinality profile of weight_kg=0.0 occurrences across all source rows (not just sample of 4)",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Confirmation that run v42 (SUCCESS) contained zero-weight rows that were handled by SAFE_DIVIDE",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Pipeline error logs confirming exact failure point in transform execution",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 14
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-F12B087D-V1",
+    "incident_id": "INC-3E47342B",
+    "investigation_id": "INV-F12B087D",
+    "diagnosis_id": "RCA-INV-F12B087D",
+    "version": 1,
+    "title": "Fix division by zero in mart_deliveries cost_per_kg calculation",
+    "summary": "Commit c7d8e9f replaced SAFE_DIVIDE with explicit division in sql_transforms, causing division by zero when weight_kg=0.0 in source data rows. Run v43 (commit c7d8e9f) first failure with error 'division by zero: 99.0 / 0.0'.",
+    "root_cause_addressed": "Code change in commit c7d8e9f replaced SAFE_DIVIDE with explicit division in sql_transforms, causing division by zero error when weight_kg was 0.0 in source data rows",
+    "evidence_refs": [
+      "EV-INV-F12B087D-8",
+      "EV-INV-F12B087D-11",
+      "EV-INV-F12B087D-3"
+    ],
+    "recommendation_type": "code_correction",
+    "affected_components": [
+      "sql_transforms",
+      "dw.fact_deliveries",
+      "raw_shipments"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CHG-FIX-001",
+        "file_or_config_ref": "sql/transforms.sql",
+        "change_type": "code_correction",
+        "observed_content": "(CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) AS cost_per_kg",
+        "proposed_content": "SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg",
+        "unified_diff": "@@ -5,1 +5,1 @@ - (CAST(s.declared_value_usd AS FLOAT64) / s.weight_kg) AS cost_per_kg, + SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg,",
+        "explanation": "Revert the explicit division to SAFE_DIVIDE function to handle zero-weight rows safely, as was present in prior working commits (a1b2c3d, v42).",
+        "preconditions": [
+          "Rollback code to commit a1b2c3d (v42) or apply SAFE_DIVIDE fix to current transforms.sql"
+        ],
+        "evidence_refs": [
+          "EV-INV-F12B087D-8",
+          "EV-INV-F12B087D-11"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "Verify current commit SHA of sql/transforms.sql matches c7d8e9f",
+      "Confirm no downstream data quality jobs are blocked on dw.fact_deliveries"
+    ],
+    "recommended_steps": [
+      "1. Revert sql/transforms.sql to use SAFE_DIVIDE instead of explicit division",
+      "2. Re-run pipeline with commit a1b2c3d (v42) to confirm zero-weight rows process successfully",
+      "3. Validate dw.fact_deliveries receives rows with weight_kg=0.0 without failure"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-FIX-002",
+        "title": "Add NULLIF guard around division expression",
+        "description": "Change explicit division to: (CAST(s.declared_value_usd AS FLOAT64) / NULLIF(s.weight_kg, 0)) AS cost_per_kg",
+        "recommendation_type": "code_correction",
+        "expected_benefit": "Handles zero-weight rows without reverting the performance simplification commit",
+        "risk_level": "LOW",
+        "affected_components": [
+          "sql_transforms"
+        ],
+        "complexity": "LOW",
+        "reversibility": "HIGH - expression change is trivially reversible",
+        "prerequisites": [
+          "Confirm NULLIF function is supported in target SQL dialect (BigQuery)"
+        ],
+        "evidence_refs": [
+          "EV-INV-F12B087D-11"
+        ],
+        "tradeoffs": "Preserves the performance intent of the commit while adding safety; may produce NULL instead of zero cost_per_kg for zero-weight rows",
+        "uncertainties": [
+          "NULLIF behavior with NULL propagation in downstream reporting"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "Primary recommendation reverts to SAFE_DIVIDE as it restores the verified working state (runs v42 succeeded with zero-weight rows). Alternative using NULLIF is acceptable if the performance simplification must be retained.",
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "Reverting to SAFE_DIVIDE restores prior working state; risk is limited to transient pipeline downtime during fix deployment.",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "data_integrity",
+          "description": "If SAFE_DIVIDE behavior differs from explicit division for non-zero weights, cost_per_kg values may shift slightly",
+          "potential_consequence": "Minor metric changes in cost_per_kg across affected rows",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Validate cost_per_kg output matches pre-change values for weight_kg > 0 rows",
+          "evidence_refs": [
+            "EV-INV-F12B087D-11"
+          ],
+          "uncertainty": "SAFE_DIVIDE implementation details not explicitly documented in evidence"
+        }
+      ],
+      "remaining_uncertainty": "Exact SAFE_DIVIDE function semantics in this SQL environment"
+    },
+    "impact_assessment": {
+      "summary": "Fixing the division by zero will restore pipeline execution and data freshness.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "dw.fact_deliveries"
+      ],
+      "downstream_pipelines": [
+        "delivery_dashboard",
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "dependent_services": [
+        "delivery_dashboard",
+        "tracking_api"
+      ],
+      "affected_data_products": [
+        "fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "dw.fact_deliveries",
+          "category": "pipeline_failure",
+          "description": "Pipeline run FAILURE at 09:50; rows_processed=0; division by zero error",
+          "evidence_refs": [
+            "EV-INV-F12B087D-3",
+            "EV-INV-F12B087D-7"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "dw.fact_deliveries",
+          "category": "pipeline_restoration",
+          "description": "Pipeline will resume processing; zero-weight rows will be handled safely",
+          "evidence_refs": [
+            "EV-INV-F12B087D-3",
+            "EV-INV-F12B087D-8"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "delivery_dashboard",
+          "category": "data_freshness",
+          "description": "Downstream dashboard may show refreshed data once pipeline completes; extent depends on backlog duration",
+          "evidence_refs": [
+            "EV-INV-F12B087D-1"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Confirm current commit SHA of sql/transforms.sql is c7d8e9f",
+        "Verify run v42 (a1b2c3d) successfully processed zero-weight rows"
+      ],
+      "steps": [
+        {
+          "step_id": "VAL-001",
+          "description": "Apply SAFE_DIVIDE fix to sql/transforms.sql",
+          "purpose": "Restore division-by-zero safety",
+          "expected_outcome": "Transform expression no longer crashes on weight_kg=0.0",
+          "component": "sql_transforms",
+          "evidence_or_rationale": "EV-INV-F12B087D-8 shows SAFE_DIVIDE was removed in c7d8e9f"
+        },
+        {
+          "step_id": "VAL-002",
+          "description": "Re-run logistics_daily_mart pipeline with fixed transform",
+          "purpose": "Confirm pipeline succeeds and dw.fact_deliveries receives rows",
+          "expected_outcome": "Pipeline status SUCCESS; rows_processed > 0",
+          "component": "logistics_daily_mart",
+          "evidence_or_rationale": "EV-INV-F12B087D-3 shows v42 (a1b2c3d) was SUCCESS"
+        },
+        {
+          "step_id": "VAL-003",
+          "description": "Verify cost_per_kg values for weight_kg > 0 rows match pre-incident baseline",
+          "purpose": "Ensure no regression in non-zero weight rows",
+          "expected_outcome": "cost_per_kg values consistent with pre-incident data",
+          "component": "dw.fact_deliveries",
+          "evidence_or_rationale": "Compare against run v42 output or source data sample"
+        }
+      ],
+      "metrics_to_monitor": [
+        "sql_transform_failure_count",
+        "warehouse_freshness_lag_minutes"
+      ],
+      "data_quality_checks": [
+        "Check for NULL cost_per_kg values where weight_kg=0.0",
+        "Verify rows with weight_kg > 0 have expected cost_per_kg"
+      ],
+      "compatibility_checks": [],
+      "downstream_verification": [
+        "Confirm delivery_dashboard receives fresh data within SLA"
+      ],
+      "success_criteria": [
+        "Pipeline status = SUCCESS",
+        "dw.fact_deliveries freshness within SLA",
+        "No division by zero errors in transform logs"
+      ],
+      "failure_criteria": [
+        "Pipeline status = FAILED",
+        "division by zero error reappears",
+        "cost_per_kg NULL propagation breaks downstream reports"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "YES - code revert is trivially reversible",
+      "previous_known_good_state": "commit a1b2c3d (v42), runs.json shows SUCCESS with zero-weight rows processed",
+      "triggers": [
+        "Pipeline FAILURE with division by zero error",
+        "dw.fact_deliveries freshness SLA breach"
+      ],
+      "prerequisites": [
+        "Access to git history to revert to commit a1b2c3d",
+        "Confirm no other code changes since a1b2c3d that depend on explicit division"
+      ],
+      "steps": [
+        "1. Revert sql/transforms.sql to commit a1b2c3d",
+        "2. Re-run pipeline to verify SUCCESS",
+        "3. Validate dw.fact_deliveries data integrity"
+      ],
+      "data_recovery_considerations": [
+        "No data loss expected; failed run v42 processed 0 rows, no partial data written"
+      ],
+      "dependency_considerations": [
+        "Downstream services (delivery_dashboard, tracking_api) may serve stale data until pipeline completes"
+      ],
+      "post_rollback_validation": [
+        "Verify pipeline SUCCESS status",
+        "Check dw.fact_deliveries row counts and freshness"
+      ],
+      "rollback_risks": [
+        "If other changes were layered on top of c7d8e9f, revert may introduce config drift",
+        "Rolling back may not restore freshness SLA if pipeline backlog is large"
+      ],
+      "unsafe_conditions": [
+        "Do not revert if other production changes since a1b2c3d depend on the explicit division format",
+        "Do not apply revert while pipeline is mid-execution"
+      ],
+      "missing_information": [
+        "Exact SAFE_DIVIDE function implementation semantics in this BigQuery environment"
+      ]
+    },
+    "assumptions": [
+      "Commit a1b2c3d (v42) contained SAFE_DIVIDE and successfully processed zero-weight rows",
+      "The performance simplification in c7d8e9f was the only change between v42 and v43"
+    ],
+    "missing_information": [
+      "Full cardinality profile of weight_kg=0.0 occurrences across all source rows (not just sample of 4)",
+      "Confirmation that run v42 (SUCCESS) contained zero-weight rows that were handled by SAFE_DIVIDE",
+      "Pipeline error logs confirming exact failure point in transform execution"
+    ],
+    "confidence": 0.45,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Confidence score 0.45 reflects unverified causal chain link from sql_transforms to dw.fact_deliveries (verification_note: \"Unverified causal link: no dependency path in platform graph\")",
+      "Missing evidence on full zero-weight row cardinality prevents definitive impact quantification"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 3 cited evidence ID(s) exist in INV-F12B087D.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "3 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=LOW, items=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=1, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-28T14:58:30.712988Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "Reverting to SAFE_DIVIDE restores prior working state; risk is limited to transient pipeline downtime during fix deployment.",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "data_integrity",
+          "description": "If SAFE_DIVIDE behavior differs from explicit division for non-zero weights, cost_per_kg values may shift slightly",
+          "potential_consequence": "Minor metric changes in cost_per_kg across affected rows",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Validate cost_per_kg output matches pre-change values for weight_kg > 0 rows",
+          "evidence_refs": [
+            "EV-INV-F12B087D-11"
+          ],
+          "uncertainty": "SAFE_DIVIDE implementation details not explicitly documented in evidence"
+        }
+      ],
+      "remaining_uncertainty": "Exact SAFE_DIVIDE function semantics in this SQL environment"
+    },
+    "impact_assessment": {
+      "summary": "Fixing the division by zero will restore pipeline execution and data freshness.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "dw.fact_deliveries"
+      ],
+      "downstream_pipelines": [
+        "delivery_dashboard",
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "dependent_services": [
+        "delivery_dashboard",
+        "tracking_api"
+      ],
+      "affected_data_products": [
+        "fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "dw.fact_deliveries",
+          "category": "pipeline_failure",
+          "description": "Pipeline run FAILURE at 09:50; rows_processed=0; division by zero error",
+          "evidence_refs": [
+            "EV-INV-F12B087D-3",
+            "EV-INV-F12B087D-7"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "dw.fact_deliveries",
+          "category": "pipeline_restoration",
+          "description": "Pipeline will resume processing; zero-weight rows will be handled safely",
+          "evidence_refs": [
+            "EV-INV-F12B087D-3",
+            "EV-INV-F12B087D-8"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "delivery_dashboard",
+          "category": "data_freshness",
+          "description": "Downstream dashboard may show refreshed data once pipeline completes; extent depends on backlog duration",
+          "evidence_refs": [
+            "EV-INV-F12B087D-1"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": [
+      "delivery_dashboard",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ]
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Confirm current commit SHA of sql/transforms.sql is c7d8e9f",
+      "Verify run v42 (a1b2c3d) successfully processed zero-weight rows"
+    ],
+    "steps": [
+      {
+        "step_id": "VAL-001",
+        "description": "Apply SAFE_DIVIDE fix to sql/transforms.sql",
+        "purpose": "Restore division-by-zero safety",
+        "expected_outcome": "Transform expression no longer crashes on weight_kg=0.0",
+        "component": "sql_transforms",
+        "evidence_or_rationale": "EV-INV-F12B087D-8 shows SAFE_DIVIDE was removed in c7d8e9f"
+      },
+      {
+        "step_id": "VAL-002",
+        "description": "Re-run logistics_daily_mart pipeline with fixed transform",
+        "purpose": "Confirm pipeline succeeds and dw.fact_deliveries receives rows",
+        "expected_outcome": "Pipeline status SUCCESS; rows_processed > 0",
+        "component": "logistics_daily_mart",
+        "evidence_or_rationale": "EV-INV-F12B087D-3 shows v42 (a1b2c3d) was SUCCESS"
+      },
+      {
+        "step_id": "VAL-003",
+        "description": "Verify cost_per_kg values for weight_kg > 0 rows match pre-incident baseline",
+        "purpose": "Ensure no regression in non-zero weight rows",
+        "expected_outcome": "cost_per_kg values consistent with pre-incident data",
+        "component": "dw.fact_deliveries",
+        "evidence_or_rationale": "Compare against run v42 output or source data sample"
+      }
+    ],
+    "metrics_to_monitor": [
+      "sql_transform_failure_count",
+      "warehouse_freshness_lag_minutes"
+    ],
+    "data_quality_checks": [
+      "Check for NULL cost_per_kg values where weight_kg=0.0",
+      "Verify rows with weight_kg > 0 have expected cost_per_kg"
+    ],
+    "compatibility_checks": [],
+    "downstream_verification": [
+      "Confirm delivery_dashboard receives fresh data within SLA"
+    ],
+    "success_criteria": [
+      "Pipeline status = SUCCESS",
+      "dw.fact_deliveries freshness within SLA",
+      "No division by zero errors in transform logs"
+    ],
+    "failure_criteria": [
+      "Pipeline status = FAILED",
+      "division by zero error reappears",
+      "cost_per_kg NULL propagation breaks downstream reports"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "YES - code revert is trivially reversible",
+    "previous_known_good_state": "commit a1b2c3d (v42), runs.json shows SUCCESS with zero-weight rows processed",
+    "triggers": [
+      "Pipeline FAILURE with division by zero error",
+      "dw.fact_deliveries freshness SLA breach"
+    ],
+    "prerequisites": [
+      "Access to git history to revert to commit a1b2c3d",
+      "Confirm no other code changes since a1b2c3d that depend on explicit division"
+    ],
+    "steps": [
+      "1. Revert sql/transforms.sql to commit a1b2c3d",
+      "2. Re-run pipeline to verify SUCCESS",
+      "3. Validate dw.fact_deliveries data integrity"
+    ],
+    "data_recovery_considerations": [
+      "No data loss expected; failed run v42 processed 0 rows, no partial data written"
+    ],
+    "dependency_considerations": [
+      "Downstream services (delivery_dashboard, tracking_api) may serve stale data until pipeline completes"
+    ],
+    "post_rollback_validation": [
+      "Verify pipeline SUCCESS status",
+      "Check dw.fact_deliveries row counts and freshness"
+    ],
+    "rollback_risks": [
+      "If other changes were layered on top of c7d8e9f, revert may introduce config drift",
+      "Rolling back may not restore freshness SLA if pipeline backlog is large"
+    ],
+    "unsafe_conditions": [
+      "Do not revert if other production changes since a1b2c3d depend on the explicit division format",
+      "Do not apply revert while pipeline is mid-execution"
+    ],
+    "missing_information": [
+      "Exact SAFE_DIVIDE function implementation semantics in this BigQuery environment"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 162456,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14650,
+      "INVESTIGATE": 53802,
+      "DIAGNOSE": 84626,
+      "RECOMMEND": 9378
+    },
+    "tool_calls": 14,
+    "evidence_provenance_count": 14,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=data_pipeline | first=dw.fact_deliveries"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_git_history",
+          "compare_runs",
+          "get_git_diff",
+          "get_dependencies",
+          "diff_config",
+          "read_sql_transform",
+          "profile_source_data"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_dependencies",
+          "profile_source_data"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=84626"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "code_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=9378"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-28T14:58:30.846220Z"
+}

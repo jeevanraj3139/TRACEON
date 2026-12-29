@@ -1,0 +1,494 @@
+{
+  "package_id": "PKG-INV-749E5000-V1-8F0A",
+  "investigation_id": "INV-749E5000",
+  "incident_id": "INC-C1A464FB",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-C1A464FB",
+    "investigation_id": "INV-749E5000",
+    "bundle_id": "bundle-cascading-failure-113",
+    "description": "Multi-service freshness and API degradation",
+    "signal_source": "round2_validation",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "data_pipeline",
+    "affected_systems": [
+      "ingestion_service",
+      "delivery_dashboard",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-749E5000-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:44:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-749E5000-4"
+      },
+      {
+        "timestamp": "2026-12-20T09:44:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-749E5000-8"
+      },
+      {
+        "timestamp": "2026-12-20T09:45:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:45:00+00:00 ERROR [ingestion_service] PubSub consumer ack deadline exceeded; dead-letter queue full",
+        "evidence_id": "EV-INV-749E5000-5"
+      },
+      {
+        "timestamp": "2026-12-20T09:45:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:45:00+00:00 ERROR [ingestion_service] PubSub consumer ack deadline exceeded; dead-letter queue full",
+        "evidence_id": "EV-INV-749E5000-15"
+      },
+      {
+        "timestamp": "2026-12-20T09:55:00+00:00",
+        "component": "metrics",
+        "event": "{",
+        "evidence_id": "EV-INV-749E5000-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:58:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-749E5000-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "UNCONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "Upstream raw.shipments_events partition emptiness causing PubSub consumer ack deadline timeout and dead-letter queue overflow",
+        "evidence_ids": [
+          "EV-INV-749E5000-5",
+          "EV-INV-749E5000-12"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 2 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The incident originated from upstream raw.shipments_events partition emptiness that caused PubSub consumer ack deadline timeout and dead-letter queue overflow at the ingestion_service. Three consecutive successful runs (run-113-101 through run-113-103) established normal operation until run-113-104 failed at 09:44:00+00:00. At 09:45:00+00:00, PubSub consumer ack deadline errors appeared, followed at 09:46:00+00:00 by confirmation that the raw.shipments_events partition was empty. The dead-letter queue filling prevented sql_transforms from processing input rows, causing downstream delivery_dashboard SLA breach at 09:58:00+00:00. While the exact cause of partition emptiness cannot be determined without upstream source logs and partition metadata, the temporal ordering and dependency chain strongly indicate upstream partition availability as the root cause. HYP-1 (ack deadline misconfiguration) is ruled out by config diff and platform status. HYP-3 (carrier webhook API degradation) is ruled out by tracking API baseline. HYP-2 (partition emptiness) remains the leading but unverified hypothesis.",
+    "causal_chain": [
+      {
+        "source_component": "raw.shipments_events",
+        "target_component": "ingestion_service",
+        "mechanism": "Partition emptiness prevented message availability, causing PubSub consumer ack deadline timeout",
+        "source_timestamp": "2026-12-20T09:44:00+00:00",
+        "target_timestamp": "2026-12-20T09:45:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-749E5000-5",
+          "EV-INV-749E5000-12"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      },
+      {
+        "source_component": "ingestion_service",
+        "target_component": "dead_letter_queue",
+        "mechanism": "Ack deadline timeout caused message NACK and routing to dead-letter queue",
+        "source_timestamp": "2026-12-20T09:45:00+00:00",
+        "target_timestamp": "2026-12-20T09:45:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-749E5000-5"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      },
+      {
+        "source_component": "dead_letter_queue",
+        "target_component": "sql_transforms",
+        "mechanism": "Empty raw partition caused downstream transform to receive no input rows",
+        "source_timestamp": "2026-12-20T09:46:00+00:00",
+        "target_timestamp": "2026-12-20T09:46:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-749E5000-5"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.32,
+      "independent_sources_count": 2,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 4,
+      "factors": [
+        "+0.12: 2 evidence source(s)",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 4 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "BigQuery partition status and modification metadata for raw.shipments_events",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "PubSub ack deadline configuration value for ingestion_service subscriber",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Carrier webhook API error rates and status for incident timeframe",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 15
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-749E5000-V1",
+    "incident_id": "INC-C1A464FB",
+    "investigation_id": "INV-749E5000",
+    "diagnosis_id": "RCA-INV-749E5000",
+    "version": 1,
+    "title": "Additional read-only investigation required",
+    "summary": "The diagnosis is uncertain or lacks sufficient verified evidence to safely propose a remediation change.",
+    "root_cause_addressed": "The incident originated from upstream raw.shipments_events partition emptiness that caused PubSub consumer ack deadline timeout and dead-letter queue overflow at the ingestion_service. Three consecutive successful runs (run-113-101 through run-113-103) established normal operation until run-113-104 failed at 09:44:00+00:00. At 09:45:00+00:00, PubSub consumer ack deadline errors appeared, followed at 09:46:00+00:00 by confirmation that the raw.shipments_events partition was empty. The dead-letter queue filling prevented sql_transforms from processing input rows, causing downstream delivery_dashboard SLA breach at 09:58:00+00:00. While the exact cause of partition emptiness cannot be determined without upstream source logs and partition metadata, the temporal ordering and dependency chain strongly indicate upstream partition availability as the root cause. HYP-1 (ack deadline misconfiguration) is ruled out by config diff and platform status. HYP-3 (carrier webhook API degradation) is ruled out by tracking API baseline. HYP-2 (partition emptiness) remains the leading but unverified hypothesis.",
+    "evidence_refs": [],
+    "recommendation_type": "more_investigation",
+    "affected_components": [
+      "ingestion_service"
+    ],
+    "proposed_changes": [],
+    "prerequisites": [],
+    "recommended_steps": [
+      "Collect missing evidence: BigQuery partition status and modification metadata for raw.shipments_events",
+      "Collect missing evidence: Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC",
+      "Collect missing evidence: PubSub ack deadline configuration value for ingestion_service subscriber",
+      "Collect missing evidence: Carrier webhook API error rates and status for incident timeframe"
+    ],
+    "alternatives": [],
+    "selection_rationale": "Speculative remediation without verified root-cause evidence risks masking the fault or introducing regressions.",
+    "risk_assessment": {
+      "overall_risk_level": "UNKNOWN",
+      "rationale": "Risk cannot be reliably bounded until missing evidence is collected.",
+      "risks": [],
+      "remaining_uncertainty": "BigQuery partition status and modification metadata for raw.shipments_events; Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC; PubSub ack deadline configuration value for ingestion_service subscriber; Carrier webhook API error rates and status for incident timeframe"
+    },
+    "impact_assessment": {
+      "summary": "Unknown impact until root cause is confirmed.",
+      "directly_affected_components": [],
+      "downstream_pipelines": [],
+      "dependent_services": [],
+      "affected_data_products": [],
+      "observed_incident_impact": [],
+      "predicted_remediation_impact": [],
+      "unknown_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "unknown",
+          "description": "Missing telemetry prevents determining full blast radius.",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "BigQuery partition status and modification metadata for raw.shipments_events",
+        "Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC",
+        "PubSub ack deadline configuration value for ingestion_service subscriber",
+        "Carrier webhook API error rates and status for incident timeframe"
+      ],
+      "steps": [],
+      "metrics_to_monitor": [],
+      "data_quality_checks": [],
+      "compatibility_checks": [],
+      "downstream_verification": [],
+      "success_criteria": [
+        "Missing logs/telemetry retrieved and root cause verified."
+      ],
+      "failure_criteria": [
+        "Telemetry remains unavailable; escalate to platform owner."
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "unknown",
+      "previous_known_good_state": "Not applicable \u2014 no change proposed.",
+      "triggers": [],
+      "prerequisites": [],
+      "steps": [],
+      "data_recovery_considerations": [],
+      "dependency_considerations": [],
+      "post_rollback_validation": [],
+      "rollback_risks": [],
+      "unsafe_conditions": [],
+      "missing_information": [
+        "BigQuery partition status and modification metadata for raw.shipments_events",
+        "Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC",
+        "PubSub ack deadline configuration value for ingestion_service subscriber",
+        "Carrier webhook API error rates and status for incident timeframe"
+      ]
+    },
+    "assumptions": [],
+    "missing_information": [
+      "BigQuery partition status and modification metadata for raw.shipments_events",
+      "Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC",
+      "PubSub ack deadline configuration value for ingestion_service subscriber",
+      "Carrier webhook API error rates and status for incident timeframe"
+    ],
+    "confidence": 0.32,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "No patch is fabricated when evidence is insufficient."
+    ],
+    "verification": {
+      "status": "PARTIALLY_SUPPORTED",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": false,
+          "detail": "No evidence IDs cited.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "1 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=UNKNOWN, items=0.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=0, Predicted=0.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=0, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=0, steps=0, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-28T11:52:27.934831Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "UNKNOWN",
+      "rationale": "Risk cannot be reliably bounded until missing evidence is collected.",
+      "risks": [],
+      "remaining_uncertainty": "BigQuery partition status and modification metadata for raw.shipments_events; Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC; PubSub ack deadline configuration value for ingestion_service subscriber; Carrier webhook API error rates and status for incident timeframe"
+    },
+    "impact_assessment": {
+      "summary": "Unknown impact until root cause is confirmed.",
+      "directly_affected_components": [],
+      "downstream_pipelines": [],
+      "dependent_services": [],
+      "affected_data_products": [],
+      "observed_incident_impact": [],
+      "predicted_remediation_impact": [],
+      "unknown_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "unknown",
+          "description": "Missing telemetry prevents determining full blast radius.",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": [
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ]
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "BigQuery partition status and modification metadata for raw.shipments_events",
+      "Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC",
+      "PubSub ack deadline configuration value for ingestion_service subscriber",
+      "Carrier webhook API error rates and status for incident timeframe"
+    ],
+    "steps": [],
+    "metrics_to_monitor": [],
+    "data_quality_checks": [],
+    "compatibility_checks": [],
+    "downstream_verification": [],
+    "success_criteria": [
+      "Missing logs/telemetry retrieved and root cause verified."
+    ],
+    "failure_criteria": [
+      "Telemetry remains unavailable; escalate to platform owner."
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "unknown",
+    "previous_known_good_state": "Not applicable \u2014 no change proposed.",
+    "triggers": [],
+    "prerequisites": [],
+    "steps": [],
+    "data_recovery_considerations": [],
+    "dependency_considerations": [],
+    "post_rollback_validation": [],
+    "rollback_risks": [],
+    "unsafe_conditions": [],
+    "missing_information": [
+      "BigQuery partition status and modification metadata for raw.shipments_events",
+      "Upstream source system shipment event delivery logs for 2026-12-20 09:00-10:00 UTC",
+      "PubSub ack deadline configuration value for ingestion_service subscriber",
+      "Carrier webhook API error rates and status for incident timeframe"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 158779,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14935,
+      "INVESTIGATE": 55711,
+      "DIAGNOSE": 88133
+    },
+    "tool_calls": 15,
+    "evidence_provenance_count": 15,
+    "remediation_verification_status": "PARTIALLY_SUPPORTED",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=data_pipeline | first=ingestion_service"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_git_history",
+          "get_git_diff",
+          "compare_runs",
+          "get_dependencies",
+          "diff_config",
+          "read_sql_transform",
+          "profile_source_data"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "profile_source_data",
+          "search_pipeline_logs"
+        ],
+        "output_summary": "Status=INCONCLUSIVE | conf=0.32 | needs_more=False | retries=0 | dedup=0 | diag_tokens=88133"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "UNCONFIRMED -> Recommended additional read-only investigation."
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-28T11:52:28.057162Z"
+}

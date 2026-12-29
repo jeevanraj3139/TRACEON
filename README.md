@@ -18,7 +18,7 @@ TRACEON receives an abnormal signal from a simulated logistics data platform, au
    ```
 2. Start the backend and frontend:
    ```bash
-   docker compose up --build
+   docker compose up -d --build --wait
    ```
 3. Open **http://localhost:5173** (API docs at **http://localhost:8000/docs**).
 
@@ -84,6 +84,13 @@ data/bundles/ (Mounted :ro in Docker)  |  traceon_uploads (Writable Staging)  | 
 
 ---
 
+## 4.2 Investigating Arbitrary Incident Bundles & Adding New Failure Classes
+
+- **Arbitrary / unseen bundles:** Upload any valid `.zip` incident bundle containing `manifest.json` and read-only telemetry files via **Incident Workspace → Upload bundle** (or `POST /api/scenarios/upload`, max 10 MB, symlink & path-traversal checked). Uploaded bundles are stored in the writable `traceon_uploads` staging volume — agents remain strictly read-only against them.
+- **Adding a new failure-class playbook (no orchestration rewrite needed):** Create `backend/app/playbooks/<failure_class>.yaml` following the structure of `backend/app/playbooks/generic.yaml` (domain description, candidate hypotheses, recommended read-only tools, key signals). `load_playbook()` automatically discovers any new YAML playbook by filename and falls back to `generic.yaml` for unfamiliar classes.
+
+---
+
 ## 5. Running Tests & Evaluation
 
 ### Backend Tests (pytest)
@@ -125,7 +132,8 @@ python -c "from pathlib import Path; from evaluation.runner import run_evaluatio
 
 ## 7. Limitations
 
-- **Level 01 Boundary:** Ends at human review; no automated remediation is performed.
+- **Advisory-Only Boundary (Level 01 + Level 02):** Stops at `AWAITING_HUMAN_APPROVAL`; even after `APPROVE` (`APPROVED_NO_EXECUTION`), no automated remediation is executed.
 - **Simulated Platform:** All telemetry, GCP status, IAM events, and git diffs come from a seeded simulator (`SIMULATED` badge in UI).
 - **LLM Determinism:** `LLM_TEMPERATURE=0` reduces variation but does not guarantee identical outputs across live API calls; use Replay Mode for exact reproducibility.
 - **Live API Key Required:** Live investigations and live evaluation require a valid `LLM_API_KEY` in `.env`.
+- **External Service Data Flow:** Only redacted, `<untrusted_data>`-isolated evidence summaries leave the local container to NVIDIA NIM (`https://integrate.api.nvidia.com/v1`). Verify compatibility with hackathon external-service policy before deploying outside local evaluation.

@@ -1,0 +1,1365 @@
+{
+  "investigation_id": "INV-18AF0E17",
+  "incident_id": "INC-A5F29CD2",
+  "bundle_id": "bundle-api-dependency-107",
+  "bundle_hash": "4c8047ab93698929",
+  "state": "AWAITING_HUMAN_APPROVAL",
+  "verdict": "CONFIRMED",
+  "severity": "SEV2",
+  "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "prompt_version": "crewai-v1.0",
+  "replay_mode": false,
+  "budget_usage": {
+    "tool_calls": 14,
+    "llm_calls": 4,
+    "tokens": 154415,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14317,
+      "INVESTIGATE": 51444,
+      "DIAGNOSE": 79893,
+      "RECOMMEND": 8761
+    },
+    "elapsed_seconds": 92.156,
+    "exhausted": false,
+    "exhausted_reason": null
+  },
+  "retries": [],
+  "agents": [
+    {
+      "agent_name": "OBSERVE & DETECT",
+      "cycle": 1,
+      "status": "COMPLETED",
+      "task": "Validate signal, inspect alerts/metrics/runs, classify incident & severity.",
+      "tools_called": [
+        "read_alerts",
+        "query_metrics",
+        "get_run_history",
+        "search_pipeline_logs",
+        "search_application_logs"
+      ],
+      "evidence_discovered": [
+        "EV-INV-18AF0E17-1",
+        "EV-INV-18AF0E17-2",
+        "EV-INV-18AF0E17-3",
+        "EV-INV-18AF0E17-4",
+        "EV-INV-18AF0E17-5"
+      ],
+      "output_summary": "REAL_INCIDENT | SEV2 | domain=api_dependency | first=carrier_webhook_api",
+      "started_at": "2026-12-28T11:45:44.929083+00:00",
+      "completed_at": "2026-12-28T11:45:59.159092+00:00",
+      "error_message": null
+    },
+    {
+      "agent_name": "INVESTIGATE",
+      "cycle": 1,
+      "status": "COMPLETED",
+      "task": "Generate competing hypotheses and dynamically collect evidence.",
+      "tools_called": [
+        "get_api_dependency_stats",
+        "get_dependencies",
+        "get_dependencies",
+        "get_git_history",
+        "get_git_diff",
+        "get_git_diff",
+        "diff_config"
+      ],
+      "evidence_discovered": [
+        "EV-INV-18AF0E17-6",
+        "EV-INV-18AF0E17-7",
+        "EV-INV-18AF0E17-8",
+        "EV-INV-18AF0E17-9",
+        "EV-INV-18AF0E17-10",
+        "EV-INV-18AF0E17-11",
+        "EV-INV-18AF0E17-12"
+      ],
+      "output_summary": "Evaluated 3 hypotheses across 12 evidence items.",
+      "started_at": "2026-12-28T11:45:59.298704+00:00",
+      "completed_at": "2026-12-28T11:46:33.531738+00:00",
+      "error_message": null
+    },
+    {
+      "agent_name": "DIAGNOSE",
+      "cycle": 1,
+      "status": "COMPLETED",
+      "task": "Challenge leading hypothesis, verify evidence & causal chain.",
+      "tools_called": [
+        "get_platform_status",
+        "search_pipeline_logs"
+      ],
+      "evidence_discovered": [
+        "EV-INV-18AF0E17-13",
+        "EV-INV-18AF0E17-14"
+      ],
+      "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=79893",
+      "started_at": "2026-12-28T11:46:33.641490+00:00",
+      "completed_at": "2026-12-28T11:47:17.047696+00:00",
+      "error_message": null
+    },
+    {
+      "agent_name": "RECOMMEND",
+      "cycle": 1,
+      "status": "COMPLETED",
+      "task": "Generate evidence-grounded remediation recommendation, risks, impact, validation, and rollback.",
+      "tools_called": [],
+      "evidence_discovered": [
+        "EV-INV-18AF0E17-1",
+        "EV-INV-18AF0E17-5",
+        "EV-INV-18AF0E17-6"
+      ],
+      "output_summary": "rate_limit_handling | verification=VERIFIED_REFERENCES | risk=LOW | tokens=8761",
+      "started_at": "2026-12-28T11:47:17.304630+00:00",
+      "completed_at": "2026-12-28T11:48:01.126298+00:00",
+      "error_message": null
+    }
+  ],
+  "hypotheses": [],
+  "tool_calls": [
+    {
+      "id": "TC-INV-18AF0E17-1",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 1,
+      "tool_name": "read_alerts",
+      "arguments": {},
+      "reason": "Selected by CrewAI agent 'OBSERVE & DETECT'",
+      "hypothesis_id": null,
+      "result_summary": "Retrieved 1 alert(s).",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-1"
+      ],
+      "duration_ms": 16,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:45:45.766396Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-2",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 2,
+      "tool_name": "query_metrics",
+      "arguments": {
+        "metric_name": "carrier_webhook_api_error_rate"
+      },
+      "reason": "Selected by CrewAI agent 'OBSERVE & DETECT'",
+      "hypothesis_id": null,
+      "result_summary": "Metric 'carrier_webhook_api_error_rate' not found.",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-2"
+      ],
+      "duration_ms": 15,
+      "status": "NO_DATA",
+      "created_at": "2026-12-28T11:45:46.540638Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-3",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 3,
+      "tool_name": "get_run_history",
+      "arguments": {
+        "limit": 30
+      },
+      "reason": "Selected by CrewAI agent 'OBSERVE & DETECT'",
+      "hypothesis_id": null,
+      "result_summary": "Retrieved 3 pipeline run(s).",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-3"
+      ],
+      "duration_ms": 12,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:45:47.454351Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-4",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 4,
+      "tool_name": "search_pipeline_logs",
+      "arguments": {
+        "query": "carrier_webhook_api",
+        "level": "ERROR",
+        "limit": 50
+      },
+      "reason": "Selected by CrewAI agent 'OBSERVE & DETECT'",
+      "hypothesis_id": null,
+      "result_summary": "No matching lines in logs/pipeline.log.",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-4"
+      ],
+      "duration_ms": 23,
+      "status": "NO_DATA",
+      "created_at": "2026-12-28T11:45:50.088519Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-5",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 5,
+      "tool_name": "search_application_logs",
+      "arguments": {
+        "query": "carrier_webhook_api",
+        "level": "ERROR",
+        "limit": 50
+      },
+      "reason": "Selected by CrewAI agent 'OBSERVE & DETECT'",
+      "hypothesis_id": null,
+      "result_summary": "Found 1 matching log line(s) in logs/application.log (returning 1).",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-5"
+      ],
+      "duration_ms": 30,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:45:51.203754Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-6",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 6,
+      "tool_name": "get_api_dependency_stats",
+      "arguments": {},
+      "reason": "Selected by CrewAI agent 'INVESTIGATE'",
+      "hypothesis_id": null,
+      "result_summary": "Retrieved API dependency stats for 2 endpoint(s).",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-6"
+      ],
+      "duration_ms": 12,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:46:00.260964Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-7",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 7,
+      "tool_name": "get_dependencies",
+      "arguments": {
+        "component": "carrier_webhook_api"
+      },
+      "reason": "Selected by CrewAI agent 'INVESTIGATE'",
+      "hypothesis_id": null,
+      "result_summary": "Loaded dependency graph (10 nodes, 11 edges).",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-7"
+      ],
+      "duration_ms": 18,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:46:03.166520Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-8",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 8,
+      "tool_name": "get_dependencies",
+      "arguments": {
+        "component": "tracking_api"
+      },
+      "reason": "Selected by CrewAI agent 'INVESTIGATE'",
+      "hypothesis_id": null,
+      "result_summary": "Loaded dependency graph (10 nodes, 11 edges).",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-8"
+      ],
+      "duration_ms": 11,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:46:04.036504Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-9",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 9,
+      "tool_name": "get_git_history",
+      "arguments": {
+        "limit": 10
+      },
+      "reason": "Selected by CrewAI agent 'INVESTIGATE'",
+      "hypothesis_id": null,
+      "result_summary": "Retrieved 2 recent commit(s).",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-9"
+      ],
+      "duration_ms": 11,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:46:05.143593Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-10",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 10,
+      "tool_name": "get_git_diff",
+      "arguments": {
+        "commit_hash": "b4e5f6a"
+      },
+      "reason": "Selected by CrewAI agent 'INVESTIGATE'",
+      "hypothesis_id": null,
+      "result_summary": "Retrieved git diff for commit b4e5f6a.",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-10"
+      ],
+      "duration_ms": 13,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:46:06.088171Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-11",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 11,
+      "tool_name": "get_git_diff",
+      "arguments": {
+        "commit_hash": "a1b2c3d"
+      },
+      "reason": "Selected by CrewAI agent 'INVESTIGATE'",
+      "hypothesis_id": null,
+      "result_summary": "Retrieved git diff for commit a1b2c3d.",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-11"
+      ],
+      "duration_ms": 15,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:46:07.393853Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-12",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 12,
+      "tool_name": "diff_config",
+      "arguments": {},
+      "reason": "Selected by CrewAI agent 'INVESTIGATE'",
+      "hypothesis_id": null,
+      "result_summary": "No config differences.",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-12"
+      ],
+      "duration_ms": 34,
+      "status": "NO_DATA",
+      "created_at": "2026-12-28T11:46:08.175963Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-13",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 13,
+      "tool_name": "get_platform_status",
+      "arguments": {},
+      "reason": "Selected by CrewAI agent 'DIAGNOSE'",
+      "hypothesis_id": null,
+      "result_summary": "Retrieved simulated GCP platform status.",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-13"
+      ],
+      "duration_ms": 11,
+      "status": "SUCCESS",
+      "created_at": "2026-12-28T11:46:34.370149Z"
+    },
+    {
+      "id": "TC-INV-18AF0E17-14",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 14,
+      "tool_name": "search_pipeline_logs",
+      "arguments": {
+        "query": "carrier_webhook_api",
+        "level": "ERROR",
+        "limit": 20
+      },
+      "reason": "Selected by CrewAI agent 'DIAGNOSE'",
+      "hypothesis_id": null,
+      "result_summary": "No matching lines in logs/pipeline.log.",
+      "evidence_ids": [
+        "EV-INV-18AF0E17-14"
+      ],
+      "duration_ms": 13,
+      "status": "NO_DATA",
+      "created_at": "2026-12-28T11:46:36.960088Z"
+    }
+  ],
+  "evidence_index": [
+    {
+      "id": "EV-INV-18AF0E17-1",
+      "source_type": "alerts",
+      "source_reference": "alerts.json:0-1",
+      "event_timestamp": "2026-12-20T09:56:00+00:00",
+      "content_hash": "0e55076ce52c606c",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-2",
+      "source_type": "metrics",
+      "source_reference": "metrics.json",
+      "event_timestamp": null,
+      "content_hash": "ea9e6c2f71518416",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-3",
+      "source_type": "run_history",
+      "source_reference": "runs.json:0-3",
+      "event_timestamp": "2026-12-20T09:00:00+00:00",
+      "content_hash": "a05d8fc03f46ee31",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-4",
+      "source_type": "pipeline_log",
+      "source_reference": "logs/pipeline.log:L1-L3",
+      "event_timestamp": null,
+      "content_hash": "5575346d5be3830d",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-5",
+      "source_type": "application_log",
+      "source_reference": "logs/application.log:L5-L5",
+      "event_timestamp": "2026-12-20T09:52:00+00:00",
+      "content_hash": "41f9880616646e73",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-6",
+      "source_type": "api_stats",
+      "source_reference": "api_dependency_stats.json",
+      "event_timestamp": null,
+      "content_hash": "b523c7f4b06126e9",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-7",
+      "source_type": "dependencies",
+      "source_reference": "dependencies.json:carrier_webhook_api",
+      "event_timestamp": null,
+      "content_hash": "02d354992f2a54ac",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-8",
+      "source_type": "dependencies",
+      "source_reference": "dependencies.json:tracking_api",
+      "event_timestamp": null,
+      "content_hash": "34563f009f601232",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-9",
+      "source_type": "git_history",
+      "source_reference": "git_history.json:0-2",
+      "event_timestamp": "2026-12-20T08:25:00+00:00",
+      "content_hash": "ebb2d1bea9d18187",
+      "trust_flags": [
+        "REDACTED_PII"
+      ]
+    },
+    {
+      "id": "EV-INV-18AF0E17-10",
+      "source_type": "git_diff",
+      "source_reference": "git_diffs/b4e5f6a.diff:L1-L5",
+      "event_timestamp": null,
+      "content_hash": "617ea0f39cdf768d",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-11",
+      "source_type": "git_diff",
+      "source_reference": "git_diffs/a1b2c3d.diff:L1-L6",
+      "event_timestamp": null,
+      "content_hash": "35d6f11cf7058f99",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-12",
+      "source_type": "config_diff",
+      "source_reference": "configs/previous.yaml..configs/current.yaml",
+      "event_timestamp": null,
+      "content_hash": "2f6c06d869379220",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-13",
+      "source_type": "platform_status",
+      "source_reference": "platform_status.json",
+      "event_timestamp": null,
+      "content_hash": "ee0374c193b6a99e",
+      "trust_flags": []
+    },
+    {
+      "id": "EV-INV-18AF0E17-14",
+      "source_type": "pipeline_log",
+      "source_reference": "logs/pipeline.log:L1-L3",
+      "event_timestamp": null,
+      "content_hash": "5575346d5be3830d",
+      "trust_flags": []
+    }
+  ],
+  "events": [
+    {
+      "id": "TR-INV-18AF0E17-1-663e84",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 1,
+      "event_type": "STATE_CHANGE",
+      "state": "TRIAGE",
+      "message": "Entered OBSERVE & DETECT stage",
+      "payload": {
+        "state": "TRIAGE",
+        "agent_name": "OBSERVE & DETECT"
+      },
+      "timestamp": "2026-12-28T11:45:44.906097Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-2-7f66b4",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 2,
+      "event_type": "AGENT_STATUS",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] Started (cycle 1): Validate signal, inspect alerts/metrics/runs, classify incident & severity.",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "status": "RUNNING",
+        "cycle": 1,
+        "current_task": "Validate signal, inspect alerts/metrics/runs, classify incident & severity."
+      },
+      "timestamp": "2026-12-28T11:45:44.952737Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-3-6688da",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 3,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] Recorded EV-INV-18AF0E17-1 (alerts)",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "evidence_id": "EV-INV-18AF0E17-1",
+        "source_type": "alerts",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:45:45.744304Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-4-188509",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 4,
+      "event_type": "TOOL_CALL",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] #1 read_alerts: Retrieved 1 alert(s).",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "tool_call_id": "TC-INV-18AF0E17-1",
+        "tool_name": "read_alerts",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-1"
+        ]
+      },
+      "timestamp": "2026-12-28T11:45:45.812822Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-5-d45b97",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 5,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] Recorded EV-INV-18AF0E17-2 (metrics)",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "evidence_id": "EV-INV-18AF0E17-2",
+        "source_type": "metrics",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:45:46.517243Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-6-36683c",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 6,
+      "event_type": "TOOL_CALL",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] #2 query_metrics: Metric 'carrier_webhook_api_error_rate' not found.",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "tool_call_id": "TC-INV-18AF0E17-2",
+        "tool_name": "query_metrics",
+        "status": "NO_DATA",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-2"
+        ]
+      },
+      "timestamp": "2026-12-28T11:45:46.587295Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-7-694b67",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 7,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] Recorded EV-INV-18AF0E17-3 (run_history)",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "evidence_id": "EV-INV-18AF0E17-3",
+        "source_type": "run_history",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:45:47.431117Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-8-88e589",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 8,
+      "event_type": "TOOL_CALL",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] #3 get_run_history: Retrieved 3 pipeline run(s).",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "tool_call_id": "TC-INV-18AF0E17-3",
+        "tool_name": "get_run_history",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-3"
+        ]
+      },
+      "timestamp": "2026-12-28T11:45:47.500418Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-9-64f85a",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 9,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] Recorded EV-INV-18AF0E17-4 (pipeline_log)",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "evidence_id": "EV-INV-18AF0E17-4",
+        "source_type": "pipeline_log",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:45:50.066001Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-10-579fac",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 10,
+      "event_type": "TOOL_CALL",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] #4 search_pipeline_logs: No matching lines in logs/pipeline.log.",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "tool_call_id": "TC-INV-18AF0E17-4",
+        "tool_name": "search_pipeline_logs",
+        "status": "NO_DATA",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-4"
+        ]
+      },
+      "timestamp": "2026-12-28T11:45:50.131231Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-11-9e1f7f",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 11,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] Recorded EV-INV-18AF0E17-5 (application_log)",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "evidence_id": "EV-INV-18AF0E17-5",
+        "source_type": "application_log",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:45:51.180468Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-12-a01307",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 12,
+      "event_type": "TOOL_CALL",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] #5 search_application_logs: Found 1 matching log line(s) in logs/application.log (returning 1).",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "tool_call_id": "TC-INV-18AF0E17-5",
+        "tool_name": "search_application_logs",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-5"
+        ]
+      },
+      "timestamp": "2026-12-28T11:45:51.254163Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-13-aab6c0",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 13,
+      "event_type": "AGENT_STATUS",
+      "state": "TRIAGE",
+      "message": "[OBSERVE & DETECT] Completed: REAL_INCIDENT | SEV2 | domain=api_dependency | first=carrier_webhook_api",
+      "payload": {
+        "agent_name": "OBSERVE & DETECT",
+        "status": "COMPLETED",
+        "cycle": 1,
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "evidence_discovered": [
+          "EV-INV-18AF0E17-1",
+          "EV-INV-18AF0E17-2",
+          "EV-INV-18AF0E17-3",
+          "EV-INV-18AF0E17-4",
+          "EV-INV-18AF0E17-5"
+        ]
+      },
+      "timestamp": "2026-12-28T11:45:59.188142Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-14-d5ae6e",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 14,
+      "event_type": "STATE_CHANGE",
+      "state": "TRIAGE",
+      "message": "Routing after OBSERVE & DETECT -> investigate",
+      "payload": {
+        "route": "investigate"
+      },
+      "timestamp": "2026-12-28T11:45:59.219549Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-15-a5d1bb",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 15,
+      "event_type": "STATE_CHANGE",
+      "state": "PLAN",
+      "message": "Entered INVESTIGATE stage (cycle 1)",
+      "payload": {
+        "state": "PLAN",
+        "agent_name": "INVESTIGATE",
+        "cycle": 1
+      },
+      "timestamp": "2026-12-28T11:45:59.273857Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-16-4e96ef",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 16,
+      "event_type": "AGENT_STATUS",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Started (cycle 1): Generate competing hypotheses and dynamically collect evidence.",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "status": "RUNNING",
+        "cycle": 1,
+        "current_task": "Generate competing hypotheses and dynamically collect evidence."
+      },
+      "timestamp": "2026-12-28T11:45:59.321421Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-17-947295",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 17,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Recorded EV-INV-18AF0E17-6 (api_stats)",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "evidence_id": "EV-INV-18AF0E17-6",
+        "source_type": "api_stats",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:00.234556Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-18-8fc365",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 18,
+      "event_type": "TOOL_CALL",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] #6 get_api_dependency_stats: Retrieved API dependency stats for 2 endpoint(s).",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "tool_call_id": "TC-INV-18AF0E17-6",
+        "tool_name": "get_api_dependency_stats",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-6"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:00.311531Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-19-9d668c",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 19,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Recorded EV-INV-18AF0E17-7 (dependencies)",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "evidence_id": "EV-INV-18AF0E17-7",
+        "source_type": "dependencies",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:03.143171Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-20-2e431e",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 20,
+      "event_type": "TOOL_CALL",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] #7 get_dependencies: Loaded dependency graph (10 nodes, 11 edges).",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "tool_call_id": "TC-INV-18AF0E17-7",
+        "tool_name": "get_dependencies",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-7"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:03.213546Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-21-4475bf",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 21,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Recorded EV-INV-18AF0E17-8 (dependencies)",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "evidence_id": "EV-INV-18AF0E17-8",
+        "source_type": "dependencies",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:04.012008Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-22-3ee67e",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 22,
+      "event_type": "TOOL_CALL",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] #8 get_dependencies: Loaded dependency graph (10 nodes, 11 edges).",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "tool_call_id": "TC-INV-18AF0E17-8",
+        "tool_name": "get_dependencies",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-8"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:04.080171Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-23-748859",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 23,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Recorded EV-INV-18AF0E17-9 (git_history)",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "evidence_id": "EV-INV-18AF0E17-9",
+        "source_type": "git_history",
+        "trust_flags": [
+          "REDACTED_PII"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:05.120255Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-24-b86245",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 24,
+      "event_type": "TOOL_CALL",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] #9 get_git_history: Retrieved 2 recent commit(s).",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "tool_call_id": "TC-INV-18AF0E17-9",
+        "tool_name": "get_git_history",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-9"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:05.188220Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-25-b74bf2",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 25,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Recorded EV-INV-18AF0E17-10 (git_diff)",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "evidence_id": "EV-INV-18AF0E17-10",
+        "source_type": "git_diff",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:06.062936Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-26-1e6f56",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 26,
+      "event_type": "TOOL_CALL",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] #10 get_git_diff: Retrieved git diff for commit b4e5f6a.",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "tool_call_id": "TC-INV-18AF0E17-10",
+        "tool_name": "get_git_diff",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-10"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:06.136913Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-27-6400ee",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 27,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Recorded EV-INV-18AF0E17-11 (git_diff)",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "evidence_id": "EV-INV-18AF0E17-11",
+        "source_type": "git_diff",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:07.371610Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-28-ee3e95",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 28,
+      "event_type": "TOOL_CALL",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] #11 get_git_diff: Retrieved git diff for commit a1b2c3d.",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "tool_call_id": "TC-INV-18AF0E17-11",
+        "tool_name": "get_git_diff",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-11"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:07.443516Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-29-3f4971",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 29,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Recorded EV-INV-18AF0E17-12 (config_diff)",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "evidence_id": "EV-INV-18AF0E17-12",
+        "source_type": "config_diff",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:08.151983Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-30-44bd8a",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 30,
+      "event_type": "TOOL_CALL",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] #12 diff_config: No config differences.",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "tool_call_id": "TC-INV-18AF0E17-12",
+        "tool_name": "diff_config",
+        "status": "NO_DATA",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-12"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:08.221199Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-31-cc39a5",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 31,
+      "event_type": "HYPOTHESIS_UPDATE",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] HYP-1 -> SUPPORTED (0.85)",
+      "payload": {
+        "hypothesis_id": "HYP-1",
+        "status": "SUPPORTED",
+        "score": 0.85
+      },
+      "timestamp": "2026-12-28T11:46:33.413644Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-32-24d237",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 32,
+      "event_type": "HYPOTHESIS_UPDATE",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] HYP-2 -> REJECTED (0.30)",
+      "payload": {
+        "hypothesis_id": "HYP-2",
+        "status": "REJECTED",
+        "score": 0.3
+      },
+      "timestamp": "2026-12-28T11:46:33.460425Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-33-38d691",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 33,
+      "event_type": "HYPOTHESIS_UPDATE",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] HYP-3 -> REJECTED (0.20)",
+      "payload": {
+        "hypothesis_id": "HYP-3",
+        "status": "REJECTED",
+        "score": 0.2
+      },
+      "timestamp": "2026-12-28T11:46:33.507007Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-34-f91f32",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 34,
+      "event_type": "AGENT_STATUS",
+      "state": "PLAN",
+      "message": "[INVESTIGATE] Completed: Evaluated 3 hypotheses across 12 evidence items.",
+      "payload": {
+        "agent_name": "INVESTIGATE",
+        "status": "COMPLETED",
+        "cycle": 1,
+        "tools_called": [
+          "get_api_dependency_stats",
+          "get_dependencies",
+          "get_dependencies",
+          "get_git_history",
+          "get_git_diff",
+          "get_git_diff",
+          "diff_config"
+        ],
+        "evidence_discovered": [
+          "EV-INV-18AF0E17-6",
+          "EV-INV-18AF0E17-7",
+          "EV-INV-18AF0E17-8",
+          "EV-INV-18AF0E17-9",
+          "EV-INV-18AF0E17-10",
+          "EV-INV-18AF0E17-11",
+          "EV-INV-18AF0E17-12"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:33.559568Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-35-58fc7b",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 35,
+      "event_type": "STATE_CHANGE",
+      "state": "VERIFY",
+      "message": "Entered DIAGNOSE stage (cycle 1)",
+      "payload": {
+        "state": "VERIFY",
+        "agent_name": "DIAGNOSE",
+        "cycle": 1
+      },
+      "timestamp": "2026-12-28T11:46:33.618760Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-36-229c67",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 36,
+      "event_type": "AGENT_STATUS",
+      "state": "VERIFY",
+      "message": "[DIAGNOSE] Started (cycle 1): Challenge leading hypothesis, verify evidence & causal chain.",
+      "payload": {
+        "agent_name": "DIAGNOSE",
+        "status": "RUNNING",
+        "cycle": 1,
+        "current_task": "Challenge leading hypothesis, verify evidence & causal chain."
+      },
+      "timestamp": "2026-12-28T11:46:33.663674Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-37-d911d1",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 37,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "VERIFY",
+      "message": "[DIAGNOSE] Recorded EV-INV-18AF0E17-13 (platform_status)",
+      "payload": {
+        "agent_name": "DIAGNOSE",
+        "evidence_id": "EV-INV-18AF0E17-13",
+        "source_type": "platform_status",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:34.346655Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-38-9520ba",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 38,
+      "event_type": "TOOL_CALL",
+      "state": "VERIFY",
+      "message": "[DIAGNOSE] #13 get_platform_status: Retrieved simulated GCP platform status.",
+      "payload": {
+        "agent_name": "DIAGNOSE",
+        "tool_call_id": "TC-INV-18AF0E17-13",
+        "tool_name": "get_platform_status",
+        "status": "SUCCESS",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-13"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:34.414453Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-39-96042d",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 39,
+      "event_type": "EVIDENCE_ADDED",
+      "state": "VERIFY",
+      "message": "[DIAGNOSE] Recorded EV-INV-18AF0E17-14 (pipeline_log)",
+      "payload": {
+        "agent_name": "DIAGNOSE",
+        "evidence_id": "EV-INV-18AF0E17-14",
+        "source_type": "pipeline_log",
+        "trust_flags": []
+      },
+      "timestamp": "2026-12-28T11:46:36.933694Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-40-5b4dbc",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 40,
+      "event_type": "TOOL_CALL",
+      "state": "VERIFY",
+      "message": "[DIAGNOSE] #14 search_pipeline_logs: No matching lines in logs/pipeline.log.",
+      "payload": {
+        "agent_name": "DIAGNOSE",
+        "tool_call_id": "TC-INV-18AF0E17-14",
+        "tool_name": "search_pipeline_logs",
+        "status": "NO_DATA",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-14"
+        ]
+      },
+      "timestamp": "2026-12-28T11:46:37.003242Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-41-1c58b1",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 41,
+      "event_type": "AGENT_STATUS",
+      "state": "VERIFY",
+      "message": "[DIAGNOSE] Completed: Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=79893",
+      "payload": {
+        "agent_name": "DIAGNOSE",
+        "status": "COMPLETED",
+        "cycle": 1,
+        "tools_called": [
+          "get_platform_status",
+          "search_pipeline_logs"
+        ],
+        "evidence_discovered": [
+          "EV-INV-18AF0E17-13",
+          "EV-INV-18AF0E17-14"
+        ]
+      },
+      "timestamp": "2026-12-28T11:47:17.075504Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-42-d0538b",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 42,
+      "event_type": "COMPLETED",
+      "state": "AWAITING_HUMAN_REVIEW",
+      "message": "Diagnostic report ready (verdict=CONFIRMED); awaiting human review.",
+      "payload": {
+        "verdict": "CONFIRMED",
+        "state": "AWAITING_HUMAN_REVIEW"
+      },
+      "timestamp": "2026-12-28T11:47:17.189264Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-43-d16ac5",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 43,
+      "event_type": "RECOMMENDATION_STARTED",
+      "state": "RECOMMEND",
+      "message": "[RECOMMEND] Starting Level 02 recommendation (v1)",
+      "payload": {
+        "agent_name": "RECOMMEND",
+        "version": 1
+      },
+      "timestamp": "2026-12-28T11:47:17.283335Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-44-2670a4",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 44,
+      "event_type": "RECOMMENDATION_GENERATED",
+      "state": "RECOMMEND",
+      "message": "[RECOMMEND] Generated REC-INV-18AF0E17-V1: Rate Limit Handling for carrier_webhook_api Enrichment Degradation",
+      "payload": {
+        "recommendation_id": "REC-INV-18AF0E17-V1",
+        "recommendation_type": "rate_limit_handling",
+        "execution_allowed": false
+      },
+      "timestamp": "2026-12-28T11:48:01.077963Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-45-74f2a7",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 45,
+      "event_type": "REMEDIATION_VERIFIED",
+      "state": "RECOMMEND",
+      "message": "[RECOMMEND] Verification status: VERIFIED_REFERENCES",
+      "payload": {
+        "recommendation_id": "REC-INV-18AF0E17-V1",
+        "verification_status": "VERIFIED_REFERENCES"
+      },
+      "timestamp": "2026-12-28T11:48:01.103772Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-46-2f680b",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 46,
+      "event_type": "APPROVAL_PACKAGE_CREATED",
+      "state": "APPROVAL_PACKAGE",
+      "message": "Approval package PKG-INV-18AF0E17-V1-DC36 (v1) created. Proposed changes only \u2014 nothing applied.",
+      "payload": {
+        "package_id": "PKG-INV-18AF0E17-V1-DC36",
+        "version": 1,
+        "changes_applied": false
+      },
+      "timestamp": "2026-12-28T11:48:01.208329Z"
+    },
+    {
+      "id": "TR-INV-18AF0E17-47-4ad806",
+      "investigation_id": "INV-18AF0E17",
+      "sequence": 47,
+      "event_type": "AWAITING_HUMAN_APPROVAL",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "message": "Stopped at human approval gate for PKG-INV-18AF0E17-V1-DC36. TRACEON recommends. Engineers decide. No changes are applied.",
+      "payload": {
+        "package_id": "PKG-INV-18AF0E17-V1-DC36",
+        "execution_allowed": false
+      },
+      "timestamp": "2026-12-28T11:48:01.255159Z"
+    }
+  ],
+  "verification": {
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "External carrier webhook API rate limiting and 5xx errors caused tracking_api degradation via upstream enrichment failure",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-1",
+          "EV-INV-18AF0E17-5",
+          "EV-INV-18AF0E17-6"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 3 stored evidence record(s)."
+        ]
+      }
+    ],
+    "missing_evidence": [
+      {
+        "description": "Exact cause of carrier webhook API 42% error rate - need carrier status or request pattern analysis",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Detailed time correlation between specific 429/5xx responses and tracking_api degradation events",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Whether rate limiting is quota-based or burst-based on the carrier webhook API",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "remediation_verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 5 cited evidence ID(s) exist in INV-18AF0E17.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "6 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=LOW, items=2.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=2, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=4, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    }
+  },
+  "human_reviews": [],
+  "approval_decisions": [],
+  "privacy_note": "No hidden model chain-of-thought or unredacted credentials are included.",
+  "execution_allowed": false,
+  "changes_applied": false
+}

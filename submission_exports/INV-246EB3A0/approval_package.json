@@ -1,0 +1,741 @@
+{
+  "package_id": "PKG-INV-246EB3A0-V1-AC8F",
+  "investigation_id": "INV-246EB3A0",
+  "incident_id": "INC-E3FEEB71",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-E3FEEB71",
+    "investigation_id": "INV-246EB3A0",
+    "bundle_id": "bundle-schema-contract-102",
+    "description": "Downstream schema mismatch on shipments ingestion",
+    "signal_source": "round2_validation",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "schema_contract",
+    "affected_systems": [
+      "mart_deliveries.sql transform"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T09:34:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-246EB3A0-10"
+      },
+      {
+        "timestamp": "2026-12-20T09:35:00+00:00",
+        "component": "schema_diff",
+        "event": "{",
+        "evidence_id": "EV-INV-246EB3A0-7"
+      },
+      {
+        "timestamp": "2026-12-20T09:48:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-246EB3A0-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:48:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-246EB3A0-9"
+      },
+      {
+        "timestamp": "2026-12-20T09:49:00+00:00",
+        "component": "pipeline_log",
+        "event": "L5: 2026-12-20T09:49:00+00:00 ERROR [sql_transforms] Unrecognized name: hub_id at [4:32] in mart_deliveries.sql",
+        "evidence_id": "EV-INV-246EB3A0-4"
+      },
+      {
+        "timestamp": "2026-12-20T09:49:00+00:00",
+        "component": "pipeline_log",
+        "event": "L5: 2026-12-20T09:49:00+00:00 ERROR [sql_transforms] Unrecognized name: hub_id at [4:32] in mart_deliveries.sql",
+        "evidence_id": "EV-INV-246EB3A0-14"
+      },
+      {
+        "timestamp": "2026-12-20T09:56:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-246EB3A0-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "Schema evolution broke column reference: raw.shipments_events table underwent DDL change in commit d1e2f3a that replaced hub_id column with facility_code column in schema version v13, while mart_deliveries.sql transform still references hub_id on line 4.",
+        "evidence_ids": [
+          "EV-INV-246EB3A0-6",
+          "EV-INV-246EB3A0-7",
+          "EV-INV-246EB3A0-11"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 3 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The incident was caused by a schema evolution in raw.shipments_events (commit d1e2f3a) that replaced the hub_id column with facility_code in version v13, while the mart_deliveries.sql transform continued to reference hub_id on line 4. Three consecutive successful runs used schema v12 which still contained hub_id. When the pipeline was run with schema v13, the column resolution failed. The root cause is a schema-transform mismatch, not a code change or pipeline configuration drift.",
+    "causal_chain": [
+      {
+        "source_component": "raw.shipments_events",
+        "target_component": "mart_deliveries.sql transform",
+        "mechanism": "Column hub_id removed from raw.shipments_events schema v13, replaced with facility_code; transform still references hub_id on line 4 causing column resolution failure",
+        "source_timestamp": "2026-12-20T09:35:00+00:00",
+        "target_timestamp": "2026-12-20T09:49:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-246EB3A0-6",
+          "EV-INV-246EB3A0-7",
+          "EV-INV-246EB3A0-11"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.49,
+      "independent_sources_count": 3,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 2,
+      "factors": [
+        "+0.25: 3 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.16: 2 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Exact timing of when mart_deliveries.sql was last updated relative to schema change",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Whether facility_code values are properly populated in raw.shipments_events for the pipeline's time window",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 15
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-246EB3A0-V1",
+    "incident_id": "INC-E3FEEB71",
+    "investigation_id": "INV-246EB3A0",
+    "diagnosis_id": "RCA-INV-246EB3A0",
+    "version": 1,
+    "title": "Fix mart_deliveries.sql column reference after schema evolution",
+    "summary": "Schema v13 replaced hub_id with facility_code in raw.shipments_events; mart_deliveries.sql line 4 still references hub_id causing column resolution failure. Fix requires updating the SQL transform to use facility_code instead of hub_id.",
+    "root_cause_addressed": "Column hub_id removed from raw.shipments_events schema v13, replaced with facility_code; transform still references hub_id on line 4 causing column resolution failure",
+    "evidence_refs": [
+      "EV-INV-246EB3A0-6",
+      "EV-INV-246EB3A0-7",
+      "EV-INV-246EB3A0-8",
+      "EV-INV-246EB3A0-11"
+    ],
+    "recommendation_type": "sql_transform_correction",
+    "affected_components": [
+      "mart_deliveries.sql transform",
+      "raw.shipments_events"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CHG-001",
+        "file_or_config_ref": "sql/transforms.sql:L4",
+        "change_type": "sql_transform_correction",
+        "observed_content": "CONCAT(s.shipment_id, '-', s.hub_id) AS delivery_id",
+        "proposed_content": "CONCAT(s.shipment_id, '-', s.facility_code) AS delivery_id",
+        "unified_diff": "@@ -1 +1 @@\n-CONCAT(s.shipment_id, '-', s.hub_id) AS delivery_id\n+CONCAT(s.shipment_id, '-', s.facility_code) AS delivery_id",
+        "explanation": "Replace hub_id reference with facility_code to match schema v13 column rename. This is the minimal change to restore transform functionality.",
+        "preconditions": [
+          "Schema v13 is active in raw.shipments_events"
+        ],
+        "evidence_refs": [
+          "EV-INV-246EB3A0-8",
+          "EV-INV-246EB3A0-7",
+          "EV-INV-246EB3A0-11"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "Verify schema v13 column facility_code exists and is populated in raw.shipments_events"
+    ],
+    "recommended_steps": [
+      "Update mart_deliveries.sql line 4 to reference s.facility_code instead of s.hub_id",
+      "Re-run the logistics_daily_mart pipeline with schema v13",
+      "Confirm rows_processed > 0 and no column resolution errors"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-001",
+        "title": "Add hub_id column back via view or alias",
+        "description": "Create a view or alias on raw.shipments_events that maps facility_code to hub_id for downstream transforms.",
+        "recommendation_type": "schema_compatibility",
+        "expected_benefit": "Preserves existing transform code without modification; downstream consumers continue to see hub_id.",
+        "risk_level": "LOW",
+        "affected_components": [
+          "raw.shipments_events",
+          "mart_deliveries.sql transform"
+        ],
+        "complexity": "LOW",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "CREATE VIEW or ALTER TABLE permission on raw.shipments_events"
+        ],
+        "evidence_refs": [
+          "EV-INV-246EB3A0-7",
+          "EV-INV-246EB3A0-11"
+        ],
+        "tradeoffs": "Adds indirection layer; facility_code semantics may differ from original hub_id; view maintenance overhead.",
+        "uncertainties": [
+          "Whether facility_code values are properly populated for the pipeline's time window"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "Direct code correction is preferred over view alias because it addresses the root cause (column reference mismatch) with minimal change and no indirection. The view alternative preserves backward compatibility but defers the schema mismatch and adds operational overhead.",
+    "risk_assessment": {
+      "overall_risk_level": "MEDIUM",
+      "rationale": "Change is a single identifier swap in a SQL transform; risk is limited to incorrect results if facility_code values are sparse or semantically different. [Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "data_integrity",
+          "description": "facility_code values may be null or empty for some rows, causing delivery_id concatenation to produce null or truncated values.",
+          "potential_consequence": "Downstream data quality issues in dw.fact_deliveries; invalid delivery IDs propagated to dependent reports.",
+          "likelihood": "MEDIUM",
+          "severity": "MEDIUM",
+          "mitigation": "Post-deployment data quality check: verify facility_code is not null for rows processed in the pipeline window.",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-7"
+          ],
+          "uncertainty": "No evidence yet on facility_code population completeness for the pipeline time window."
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "compatibility",
+          "description": "Other transforms or consumers referencing hub_id from raw.shipments_events will break if they are not also updated.",
+          "potential_consequence": "Cascading failures in other mart pipelines that depend on hub_id from the same source table.",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Audit all transforms referencing s.hub_id from raw.shipments_events; update in parallel if found.",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-12"
+          ],
+          "uncertainty": "Unknown scope of other transforms referencing hub_id."
+        }
+      ],
+      "remaining_uncertainty": "Whether facility_code values are properly populated in raw.shipments_events for the pipeline's time window (listed in missing_evidence)."
+    },
+    "impact_assessment": {
+      "summary": "Transform failure blocks the logistics_daily_mart pipeline; fixing the column reference restores data flow.",
+      "directly_affected_components": [
+        "mart_deliveries.sql transform",
+        "logistics_daily_mart pipeline"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "dw.fact_deliveries",
+        "any dashboards/reports consuming fact_deliveries"
+      ],
+      "affected_data_products": [
+        "fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "logistics_daily_mart pipeline",
+          "category": "pipeline_failure",
+          "description": "Scheduled run failed on 2026-12-20T09:48:00+00:00 with error 'Name hub_id not found inside raw.shipments_events'",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-1",
+            "EV-INV-246EB3A0-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "logistics_daily_mart pipeline",
+          "category": "pipeline_restoration",
+          "description": "Transform correction enables successful pipeline execution; rows_processed should return to pre-failure levels (~150K rows).",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-3",
+            "EV-INV-246EB3A0-9"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "fact_deliveries data product",
+          "category": "data_freshness",
+          "description": "Impact on downstream consumers dependent on the latest fact_deliveries load; duration of data gap unknown until pipeline re-runs successfully.",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-1"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Verify facility_code column exists and has data in raw.shipments_events for the target partition"
+      ],
+      "steps": [
+        {
+          "step_id": "VL-001",
+          "description": "Apply the SQL transform correction to mart_deliveries.sql line 4",
+          "purpose": "Replace hub_id reference with facility_code to match schema v13",
+          "expected_outcome": "Transform compiles without column resolution error",
+          "component": "mart_deliveries.sql",
+          "evidence_or_rationale": "EV-INV-246EB3A0-8 shows current content; EV-INV-246EB3A0-7 confirms schema change"
+        },
+        {
+          "step_id": "VL-002",
+          "description": "Re-run the logistics_daily_mart pipeline",
+          "purpose": "Validate that the transform executes successfully",
+          "expected_outcome": "Pipeline status SUCCESS with rows_processed > 0",
+          "component": "logistics_daily_mart",
+          "evidence_or_rationale": "EV-INV-246EB3A0-9 shows last successful run processed 150530 rows under schema v12"
+        },
+        {
+          "step_id": "VL-003",
+          "description": "Validate fact_deliveries row count and data quality",
+          "purpose": "Confirm no nulls or truncation in delivery_id or other columns affected by the hub_id->facility_code swap",
+          "expected_outcome": "Row count matches expected volume; delivery_id values are valid concatenations",
+          "component": "dw.fact_deliveries",
+          "evidence_or_rationale": "Post-run metrics to verify data integrity"
+        }
+      ],
+      "metrics_to_monitor": [
+        "sql_transform_failure_count",
+        "warehouse_freshness_lag_minutes"
+      ],
+      "data_quality_checks": [
+        "facility_code IS NOT NULL for processed rows",
+        "delivery_id length and format consistency"
+      ],
+      "compatibility_checks": [
+        "No other transforms referencing s.hub_id from raw.shipments_events"
+      ],
+      "downstream_verification": [
+        "Dashboard refresh shows expected data freshness"
+      ],
+      "success_criteria": [
+        "Pipeline status SUCCESS",
+        "rows_processed > 0",
+        "facility_code IS NOT NULL for > 95% of rows"
+      ],
+      "failure_criteria": [
+        "Pipeline status FAILED",
+        "rows_processed = 0",
+        "facility_code IS NULL for > 50% of rows"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "yes",
+      "previous_known_good_state": "mart_deliveries.sql with hub_id reference; schema v12 active; pipeline runs SUCCESS under v12",
+      "triggers": [
+        "Pipeline fails after correction applied",
+        "facility_code data quality issues detected post-deployment"
+      ],
+      "prerequisites": [
+        "Backup of original mart_deliveries.sql content with hub_id reference"
+      ],
+      "steps": [
+        "Restore mart_deliveries.sql line 4 to CONCAT(s.shipment_id, '-', s.hub_id) AS delivery_id",
+        "Revert schema version reference or ensure pipeline runs under schema v12 if possible",
+        "Re-run pipeline to confirm restoration to last known good state"
+      ],
+      "data_recovery_considerations": [
+        "If rollback occurs, ensure any rows processed under schema v13 are accounted for; may need re-ingestion if facility_code values were incorrect."
+      ],
+      "dependency_considerations": [
+        "Other transforms or consumers referencing hub_id from raw.shipments_events may be affected if rollback changes column availability."
+      ],
+      "post_rollback_validation": [
+        "Pipeline runs SUCCESS under schema v12",
+        "rows_processed returns to pre-failure levels"
+      ],
+      "rollback_risks": [
+        "If schema v13 change is also needed elsewhere, rollback alone does not fix underlying naming mismatch.",
+        "Rows processed under v13 may contain facility_code-derived delivery_ids that are inconsistent with hub_id-derived expectations."
+      ],
+      "unsafe_conditions": [
+        "Rollback applied while pipeline is mid-run; may leave dw.fact_deliveries in inconsistent state."
+      ],
+      "missing_information": [
+        "Exact backup procedure for sql/transforms.sql not verified in evidence.",
+        "Whether facility_code values are complete for the pipeline time window."
+      ]
+    },
+    "assumptions": [
+      "Schema v13 is the active version in raw.shipments_events at time of remediation.",
+      "facility_code column exists and has data for the pipeline's time window."
+    ],
+    "missing_information": [
+      "Exact timing of when mart_deliveries.sql was last updated relative to schema change",
+      "Whether facility_code values are properly populated in raw.shipments_events for the pipeline's time window"
+    ],
+    "confidence": 0.49,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Causal chain unverified: no dependency path in platform graph (per EV-INV-246EB3A0-10 causal_chain verified:false).",
+      "Missing evidence on facility_code population completeness prevents full confidence assessment."
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 5 cited evidence ID(s) exist in INV-246EB3A0.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "2 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=MEDIUM, items=2.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=1, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [
+        "Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM."
+      ],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-28T11:43:03.456690Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "MEDIUM",
+      "rationale": "Change is a single identifier swap in a SQL transform; risk is limited to incorrect results if facility_code values are sparse or semantically different. [Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "data_integrity",
+          "description": "facility_code values may be null or empty for some rows, causing delivery_id concatenation to produce null or truncated values.",
+          "potential_consequence": "Downstream data quality issues in dw.fact_deliveries; invalid delivery IDs propagated to dependent reports.",
+          "likelihood": "MEDIUM",
+          "severity": "MEDIUM",
+          "mitigation": "Post-deployment data quality check: verify facility_code is not null for rows processed in the pipeline window.",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-7"
+          ],
+          "uncertainty": "No evidence yet on facility_code population completeness for the pipeline time window."
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "compatibility",
+          "description": "Other transforms or consumers referencing hub_id from raw.shipments_events will break if they are not also updated.",
+          "potential_consequence": "Cascading failures in other mart pipelines that depend on hub_id from the same source table.",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Audit all transforms referencing s.hub_id from raw.shipments_events; update in parallel if found.",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-12"
+          ],
+          "uncertainty": "Unknown scope of other transforms referencing hub_id."
+        }
+      ],
+      "remaining_uncertainty": "Whether facility_code values are properly populated in raw.shipments_events for the pipeline's time window (listed in missing_evidence)."
+    },
+    "impact_assessment": {
+      "summary": "Transform failure blocks the logistics_daily_mart pipeline; fixing the column reference restores data flow.",
+      "directly_affected_components": [
+        "mart_deliveries.sql transform",
+        "logistics_daily_mart pipeline"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "dw.fact_deliveries",
+        "any dashboards/reports consuming fact_deliveries"
+      ],
+      "affected_data_products": [
+        "fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "logistics_daily_mart pipeline",
+          "category": "pipeline_failure",
+          "description": "Scheduled run failed on 2026-12-20T09:48:00+00:00 with error 'Name hub_id not found inside raw.shipments_events'",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-1",
+            "EV-INV-246EB3A0-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "logistics_daily_mart pipeline",
+          "category": "pipeline_restoration",
+          "description": "Transform correction enables successful pipeline execution; rows_processed should return to pre-failure levels (~150K rows).",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-3",
+            "EV-INV-246EB3A0-9"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "fact_deliveries data product",
+          "category": "data_freshness",
+          "description": "Impact on downstream consumers dependent on the latest fact_deliveries load; duration of data gap unknown until pipeline re-runs successfully.",
+          "evidence_refs": [
+            "EV-INV-246EB3A0-1"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": []
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Verify facility_code column exists and has data in raw.shipments_events for the target partition"
+    ],
+    "steps": [
+      {
+        "step_id": "VL-001",
+        "description": "Apply the SQL transform correction to mart_deliveries.sql line 4",
+        "purpose": "Replace hub_id reference with facility_code to match schema v13",
+        "expected_outcome": "Transform compiles without column resolution error",
+        "component": "mart_deliveries.sql",
+        "evidence_or_rationale": "EV-INV-246EB3A0-8 shows current content; EV-INV-246EB3A0-7 confirms schema change"
+      },
+      {
+        "step_id": "VL-002",
+        "description": "Re-run the logistics_daily_mart pipeline",
+        "purpose": "Validate that the transform executes successfully",
+        "expected_outcome": "Pipeline status SUCCESS with rows_processed > 0",
+        "component": "logistics_daily_mart",
+        "evidence_or_rationale": "EV-INV-246EB3A0-9 shows last successful run processed 150530 rows under schema v12"
+      },
+      {
+        "step_id": "VL-003",
+        "description": "Validate fact_deliveries row count and data quality",
+        "purpose": "Confirm no nulls or truncation in delivery_id or other columns affected by the hub_id->facility_code swap",
+        "expected_outcome": "Row count matches expected volume; delivery_id values are valid concatenations",
+        "component": "dw.fact_deliveries",
+        "evidence_or_rationale": "Post-run metrics to verify data integrity"
+      }
+    ],
+    "metrics_to_monitor": [
+      "sql_transform_failure_count",
+      "warehouse_freshness_lag_minutes"
+    ],
+    "data_quality_checks": [
+      "facility_code IS NOT NULL for processed rows",
+      "delivery_id length and format consistency"
+    ],
+    "compatibility_checks": [
+      "No other transforms referencing s.hub_id from raw.shipments_events"
+    ],
+    "downstream_verification": [
+      "Dashboard refresh shows expected data freshness"
+    ],
+    "success_criteria": [
+      "Pipeline status SUCCESS",
+      "rows_processed > 0",
+      "facility_code IS NOT NULL for > 95% of rows"
+    ],
+    "failure_criteria": [
+      "Pipeline status FAILED",
+      "rows_processed = 0",
+      "facility_code IS NULL for > 50% of rows"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "yes",
+    "previous_known_good_state": "mart_deliveries.sql with hub_id reference; schema v12 active; pipeline runs SUCCESS under v12",
+    "triggers": [
+      "Pipeline fails after correction applied",
+      "facility_code data quality issues detected post-deployment"
+    ],
+    "prerequisites": [
+      "Backup of original mart_deliveries.sql content with hub_id reference"
+    ],
+    "steps": [
+      "Restore mart_deliveries.sql line 4 to CONCAT(s.shipment_id, '-', s.hub_id) AS delivery_id",
+      "Revert schema version reference or ensure pipeline runs under schema v12 if possible",
+      "Re-run pipeline to confirm restoration to last known good state"
+    ],
+    "data_recovery_considerations": [
+      "If rollback occurs, ensure any rows processed under schema v13 are accounted for; may need re-ingestion if facility_code values were incorrect."
+    ],
+    "dependency_considerations": [
+      "Other transforms or consumers referencing hub_id from raw.shipments_events may be affected if rollback changes column availability."
+    ],
+    "post_rollback_validation": [
+      "Pipeline runs SUCCESS under schema v12",
+      "rows_processed returns to pre-failure levels"
+    ],
+    "rollback_risks": [
+      "If schema v13 change is also needed elsewhere, rollback alone does not fix underlying naming mismatch.",
+      "Rows processed under v13 may contain facility_code-derived delivery_ids that are inconsistent with hub_id-derived expectations."
+    ],
+    "unsafe_conditions": [
+      "Rollback applied while pipeline is mid-run; may leave dw.fact_deliveries in inconsistent state."
+    ],
+    "missing_information": [
+      "Exact backup procedure for sql/transforms.sql not verified in evidence.",
+      "Whether facility_code values are complete for the pipeline time window."
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 161841,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14609,
+      "INVESTIGATE": 53850,
+      "DIAGNOSE": 84398,
+      "RECOMMEND": 8984
+    },
+    "tool_calls": 15,
+    "evidence_provenance_count": 15,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=schema_contract | first=mart_deliveries.sql transform"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_schema_versions",
+          "diff_schema",
+          "read_sql_transform",
+          "compare_runs",
+          "get_git_history",
+          "get_git_diff",
+          "get_dependencies"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "search_pipeline_logs",
+          "diff_config"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.49 | needs_more=False | retries=0 | dedup=0 | diag_tokens=84398"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=8984"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-28T11:43:03.594061Z"
+}

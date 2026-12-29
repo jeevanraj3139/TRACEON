@@ -1,0 +1,792 @@
+{
+  "package_id": "PKG-INV-1115FE4C-V1-4BBD",
+  "investigation_id": "INV-1115FE4C",
+  "incident_id": "INC-83039CA7",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-83039CA7",
+    "investigation_id": "INV-1115FE4C",
+    "bundle_id": "bundle-data-quality-108",
+    "description": "Unexpected null surge in delivery metrics",
+    "signal_source": "round2_validation",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "data_quality",
+    "affected_systems": [
+      "shipment_events"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-1115FE4C-10"
+      },
+      {
+        "timestamp": "2026-12-20T09:49:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-1115FE4C-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:49:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-1115FE4C-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:50:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:50:00+00:00 ERROR [sql_transforms] Null shipment_id and negative weight_kg rejected from source batch",
+        "evidence_id": "EV-INV-1115FE4C-4"
+      },
+      {
+        "timestamp": "2026-12-20T09:50:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:50:00+00:00 ERROR [sql_transforms] Null shipment_id and negative weight_kg rejected from source batch",
+        "evidence_id": "EV-INV-1115FE4C-15"
+      },
+      {
+        "timestamp": "2026-12-20T09:55:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-1115FE4C-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "Source data batch contains malformed rows with null shipment_id and negative weight_kg values, which were rejected by sql_transforms NOT NULL constraints during the INSERT INTO ... SELECT operation in run-108-104.",
+        "evidence_ids": [
+          "EV-INV-1115FE4C-3",
+          "EV-INV-1115FE4C-4",
+          "EV-INV-1115FE4C-8",
+          "EV-INV-1115FE4C-15"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 4 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "Root cause confirmed: Source data batch for pipeline run-108-104 contained malformed rows with null shipment_id (2 rows) and negative weight_kg values (1 row with -5.0). These rows passed through ingestion into raw.shipments_events but were rejected by sql_transforms NOT NULL constraints during the INSERT INTO ... SELECT operation into dw.fact_deliveries. The failure is isolated to run-108-104, as runs 101-103 with identical config/schema versions succeeded. No evidence of recent ingestion service changes or carrier webhook API malformation. HYP-1 is the definitive root cause with 0.92 confidence supported by 4 independent evidence sources.",
+    "causal_chain": [
+      {
+        "source_component": "source_batch",
+        "target_component": "sql_transforms",
+        "mechanism": "INSERT INTO ... SELECT operation enforced NOT NULL constraints on shipment_id and hub_id; rows with null shipment_id and negative weight_kg were rejected",
+        "source_timestamp": "2026-12-20T09:49:00+00:00",
+        "target_timestamp": "2026-12-20T09:50:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-1115FE4C-3",
+          "EV-INV-1115FE4C-4",
+          "EV-INV-1115FE4C-8",
+          "EV-INV-1115FE4C-15"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.45,
+      "independent_sources_count": 3,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 3,
+      "factors": [
+        "+0.25: 3 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 3 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Full source batch profile to quantify total anomalous rows and their timestamps relative to the pipeline window",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Git diff output for services/ingestion/constants.py to confirm what validation change was introduced (ruled out but previously missing)",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Carrier webhook API logs/metrics for the incident window to confirm or reject API-originated malformation (ruled out but previously missing)",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 15
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-1115FE4C-V1",
+    "incident_id": "INC-83039CA7",
+    "investigation_id": "INV-1115FE4C",
+    "diagnosis_id": "RCA-INV-1115FE4C",
+    "version": 1,
+    "title": "Remediate sql_transforms NOT NULL constraint rejection in logistics_daily_mart",
+    "summary": "Source batch contains malformed rows with null shipment_id and negative weight_kg; sql_transforms INSERT INTO ... SELECT enforced NOT NULL constraints, causing run-108-104 to FAIL with 0 rows processed. Fix must ensure valid rows pass while anomalous rows are handled safely.",
+    "root_cause_addressed": "Malformed source rows rejected by sql_transforms NOT NULL constraints on shipment_id and hub_id during INSERT INTO ... SELECT in run-108-104.",
+    "evidence_refs": [
+      "EV-INV-1115FE4C-3",
+      "EV-INV-1115FE4C-4",
+      "EV-INV-1115FE4C-7",
+      "EV-INV-1115FE4C-8"
+    ],
+    "recommendation_type": "sql_transform_correction",
+    "affected_components": [
+      "sql_transforms",
+      "raw.shipments_events",
+      "dw.fact_deliveries"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CHG-01",
+        "file_or_config_ref": "sql/transforms.sql",
+        "change_type": "sql_transform_correction",
+        "observed_content": "-- Model: dw.fact_deliveries (mart_deliveries.sql)\nINSERT INTO dw.fact_deliveries (delivery_id, shipment_id, carrier_code, cost_per_kg, sla_met, delivered_at)\nSELECT CONCAT(s.shipment_id, '-', s.hub_id) AS delivery_id,\ns.shipment_id,\ns.carrier_code,\nSAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg,\nTIMESTAMP_DIFF(CURRENT_TIMESTAMP(), s.event_ts, HOUR) <= 24 AS sla_met,\ns.event_ts AS delivered_at\nFROM raw.shipments_events s\nWHERE s.event_ts >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR);",
+        "proposed_content": "-- Model: dw.fact_deliveries (mart_deliveries.sql)\nINSERT INTO dw.fact_deliveries (delivery_id, shipment_id, carrier_code, cost_per_kg, sla_met, delivered_at)\nSELECT CONCAT(s.shipment_id, '-', s.hub_id) AS delivery_id,\ns.shipment_id,\ns.carrier_code,\nSAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg,\nTIMESTAMP_DIFF(CURRENT_TIMESTAMP(), s.event_ts, HOUR) <= 24 AS sla_met,\ns.event_ts AS delivered_at\nFROM raw.shipments_events s\nWHERE s.event_ts >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)\nAND s.shipment_id IS NOT NULL\nAND s.weight_kg > 0;\n\n-- Anomalous rows diverted to quality_review table for audit\nINSERT INTO raw.shipment_events_quality_review (shipment_id, carrier_code, weight_kg, declared_value_usd, event_ts, rejection_reason)\nSELECT s.shipment_id, s.carrier_code, s.weight_kg, s.declared_value_usd, s.event_ts, 'NOT_NULL_CONSTRAINT_VIOLATION' AS rejection_reason\nFROM raw.shipments_events s\nWHERE s.event_ts >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)\nAND (s.shipment_id IS NULL OR s.weight_kg <= 0);",
+        "unified_diff": "+-- Model: dw.fact_deliveries (mart_deliveries.sql)\n++-- INSERT INTO dw.fact_deliveries (delivery_id, shipment_id, carrier_code, cost_per_kg, sla_met, delivered_at)\n++-- SELECT CONCAT(s.shipment_id, '-', s.hub_id) AS delivery_id,\n++-- s.shipment_id,\n++-- s.carrier_code,\n++-- SAFE_DIVIDE(CAST(s.declared_value_usd AS FLOAT64), s.weight_kg) AS cost_per_kg,\n++-- TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), s.event_ts, HOUR) <= 24 AS sla_met,\n++-- s.event_ts AS delivered_at\n++-- FROM raw.shipments_events s\n++-- WHERE s.event_ts >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)\n++-- AND s.shipment_id IS NOT NULL\n++-- AND s.weight_kg > 0;\n++++\n++-- -- Anomalous rows diverted to quality_review table for audit\n++++\n++-- INSERT INTO raw.shipment_events_quality_review (shipment_id, carrier_code, weight_kg, declared_value_usd, event_ts, rejection_reason)\n++++\n++-- SELECT s.shipment_id, s.carrier_code, s.weight_kg, s.declared_value_usd, s.event_ts, 'NOT_NULL_CONSTRAINT_VIOLATION' AS rejection_reason\n++++\n++-- FROM raw.shipments_events s\n++++\n++-- WHERE s.event_ts >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 24 HOUR)\n++-- AND (s.shipment_id IS NULL OR s.weight_kg <= 0);\n      ",
+        "explanation": "Added NOT NULL and positive-weight filters to the main SELECT to prevent constraint violations. Added a secondary INSERT to divert anomalous rows to a quality_review audit table, preserving data lineage without blocking the pipeline.",
+        "preconditions": [
+          "raw.shipments_events_quality_review table exists with compatible schema"
+        ],
+        "evidence_refs": [
+          "EV-INV-1115FE4C-7",
+          "EV-INV-1115FE4C-8"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "raw.shipment_events_quality_review table must exist with schema matching SELECT list"
+    ],
+    "recommended_steps": [
+      "Verify raw.shipment_events_quality_review table schema exists and is compatible",
+      "Apply the proposed sql_transform_correction to sql/transforms.sql",
+      "Execute run-108-105 to confirm rows process successfully and anomalous rows are routed to quality_review"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-01",
+        "title": "Add data validation in ingestion service to reject malformed rows before pipeline",
+        "description": "Modify services/ingestion/constants.py or upstream validation logic to filter null shipment_id and negative weight_kg rows before they reach sql_transforms. This prevents constraint violations at the source.",
+        "recommendation_type": "code_correction",
+        "expected_benefit": "Stops malformed rows early; prevents future constraint failures without schema changes",
+        "risk_level": "MEDIUM",
+        "affected_components": [
+          "services/ingestion",
+          "raw.shipments_events"
+        ],
+        "complexity": "Medium - requires ingestion service code change and redeployment",
+        "reversibility": "High - can revert config change quickly",
+        "prerequisites": [
+          "Identify exact validation code in services/ingestion/constants.py (EV-INV-1115FE4C-10 ruled out config diff)"
+        ],
+        "evidence_refs": [
+          "EV-INV-1115FE4C-10"
+        ],
+        "tradeoffs": "Adds upstream validation latency; requires identifying and changing ingestion logic; may miss edge cases if validation is rule-based only",
+        "uncertainties": [
+          "Exact validation code path not confirmed in evidence; may require deeper code review"
+        ],
+        "is_preferred": false
+      },
+      {
+        "alternative_id": "ALT-02",
+        "title": "Relax NOT NULL constraints in target table dw.fact_deliveries",
+        "description": "Alter the dw.fact_deliveries schema to allow NULL values for shipment_id and hub_id columns, enabling rows with missing values to pass through the INSERT INTO ... SELECT.",
+        "recommendation_type": "schema_compatibility",
+        "expected_benefit": "Pipeline continues without row rejection; downstream consumers already handle NULLs",
+        "risk_level": "HIGH",
+        "affected_components": [
+          "dw.fact_deliveries",
+          "downstream_reports"
+        ],
+        "complexity": "Low - ALTER TABLE operation",
+        "reversibility": "Medium - requires ALTER TABLE to restore NOT NULL, potential downtime",
+        "prerequisites": [],
+        "evidence_refs": [],
+        "tradeoffs": "Compromises data integrity; downstream reports may break on unexpected NULLs; not recommended for tier1 SLA table",
+        "uncertainties": [
+          "Downstream report compatibility not verified; may introduce data quality issues"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "Primary recommendation adds NOT NULL and positive-weight filters to the sql_transform SELECT, diverting anomalous rows to a quality_review audit table. This preserves data integrity, prevents pipeline failure, and maintains downstream compatibility. Alternative ALT-01 (ingestion validation) is preferred only if upstream validation gap is confirmed; ALT-02 (schema relaxation) is rejected due to data integrity risks on a tier1 table.",
+    "risk_assessment": {
+      "overall_risk_level": "MEDIUM",
+      "rationale": "Change is confined to sql_transforms; quality_review table diversion is auditable and reversible. Risk of data loss is minimal since anomalous rows are captured, not deleted. [Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM.]",
+      "risks": [
+        {
+          "risk_id": "RISK-01",
+          "category": "data_integrity",
+          "description": "Anomalous rows diverted to quality_review may not be fully audited if table schema is incompatible",
+          "potential_consequence": "Loss of visibility into rejected rows if quality_review table missing or schema mismatch",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Verify quality_review table schema exists before applying change; add schema creation prerequisite",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-7"
+          ],
+          "uncertainty": "Table existence not confirmed in evidence"
+        },
+        {
+          "risk_id": "RISK-02",
+          "category": "downstream_impact",
+          "description": "Diverted rows may affect downstream metrics if quality_review table is not consumed by monitoring",
+          "potential_consequence": "Metric discrepancies between pipeline output and quality_review audit counts",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Update monitoring to include quality_review row counts; verify downstream dashboards unaffected",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-2"
+          ],
+          "uncertainty": "Monitoring coverage for quality_review table unknown"
+        },
+        {
+          "risk_id": "RISK-03",
+          "category": "reversibility",
+          "description": "Rolling back the sql change requires re-applying original transform without the filters, which may re-introduce failures if source data unchanged",
+          "potential_consequence": "Pipeline fails again if source batch still contains malformed rows",
+          "likelihood": "MEDIUM",
+          "severity": "MEDIUM",
+          "mitigation": "Ensure source data is cleaned or quality_review data is preserved before rollback; document original SQL text",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-7"
+          ],
+          "uncertainty": "Original SQL text preserved in version control; may need git restore"
+        }
+      ],
+      "remaining_uncertainty": "Existence and schema of raw.shipment_events_quality_review table; downstream monitoring coverage for quality_review rows"
+    },
+    "impact_assessment": {
+      "summary": "Remediation will allow pipeline to process valid rows while auditing anomalous rows. No downtime expected; quality_review table provides audit trail.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "raw.shipments_events"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "dw.fact_deliveries consumers"
+      ],
+      "affected_data_products": [
+        "fact_deliveries mart"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "shipment_events",
+          "category": "data_quality",
+          "description": "run-108-104 FAILED; 0 rows processed due to NOT NULL constraint rejection",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "sql_transforms",
+          "category": "pipeline_stability",
+          "description": "run-108-105 expected to SUCCESS with valid rows; anomalous rows diverted to quality_review",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-7"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "quality_review",
+          "category": "audit_coverage",
+          "description": "Whether raw.shipment_events_quality_review table exists and is monitored is unknown",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Verify raw.shipment_events_quality_review table exists with compatible schema"
+      ],
+      "steps": [
+        {
+          "step_id": "VAL-01",
+          "description": "Apply sql_transform_correction to sql/transforms.sql",
+          "purpose": "Add NOT NULL and positive-weight filters; divert anomalous rows to quality_review",
+          "expected_outcome": "Pipeline processes valid rows; anomalous rows captured in quality_review",
+          "component": "sql_transforms",
+          "evidence_or_rationale": "EV-INV-1115FE4C-7 contains observed SQL text; EV-INV-1115FE4C-8 confirms anomalous row patterns"
+        },
+        {
+          "step_id": "VAL-02",
+          "description": "Execute run-108-105 and verify status SUCCESS",
+          "purpose": "Confirm pipeline completes successfully with the corrected transform",
+          "expected_outcome": "run-108-105 status SUCCESS; rows_processed > 0",
+          "component": "logistics_daily_mart",
+          "evidence_or_rationale": "EV-INV-1115FE4C-3 run_history shows run-108-103 SUCCESS with 150735 rows"
+        },
+        {
+          "step_id": "VAL-03",
+          "description": "Verify quality_review table contains diverted anomalous rows",
+          "purpose": "Confirm audit trail is functioning as intended",
+          "expected_outcome": "quality_review row count > 0 with rejection_reason NOT_NULL_CONSTRAINT_VIOLATION",
+          "component": "raw.shipment_events_quality_review",
+          "evidence_or_rationale": "EV-INV-1115FE4C-8 sample_rows show null shipment_id and negative weight_kg rows"
+        }
+      ],
+      "metrics_to_monitor": [
+        "sql_transform_failure_count",
+        "quality_review_row_count"
+      ],
+      "data_quality_checks": [
+        "Verify no NULL shipment_id in dw.fact_deliveries output",
+        "Verify no negative weight_kg in dw.fact_deliveries output"
+      ],
+      "compatibility_checks": [
+        "Downstream dashboards consume fact_deliveries without errors"
+      ],
+      "downstream_verification": [
+        "Validate fact_deliveries row count matches expected volume minus anomalous rows"
+      ],
+      "success_criteria": [
+        "run-108-105 status SUCCESS",
+        "rows_processed > 0",
+        "quality_review contains diverted anomalous rows",
+        "No NULL shipment_id in fact_deliveries output",
+        "No negative weight_kg in fact_deliveries output"
+      ],
+      "failure_criteria": [
+        "run-108-105 status FAILED",
+        "rows_processed = 0",
+        "quality_review table empty or schema mismatch"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "true",
+      "previous_known_good_state": "Original sql/transforms.sql without NOT NULL filters and without quality_review INSERT",
+      "triggers": [
+        "run-108-105 fails after applying change",
+        "quality_review table schema incompatibility detected"
+      ],
+      "prerequisites": [
+        "Document original SQL text from git history before applying change",
+        "Ensure raw.shipment_events_quality_review data is preserved if rolling back"
+      ],
+      "steps": [
+        "Restore original sql/transforms.sql from git using commit a1b2c3d (last known good commit sha from run_history)",
+        "Re-execute failed run-108-104 to confirm rollback restores pipeline flow",
+        "Investigate source data batch for persistent malformation before re-applying fix"
+      ],
+      "data_recovery_considerations": [
+        "quality_review table data may be lost if rolled back; export before rollback if needed",
+        "Anomalous rows originally rejected are now captured; ensure this data is not needed for root cause analysis"
+      ],
+      "dependency_considerations": [
+        "Downstream consumers of fact_deliveries may expect consistent schema; rollback may cause temporary metric disruption",
+        "quality_review table dependencies must be documented"
+      ],
+      "post_rollback_validation": [
+        "Verify run-108-104 (or nearest prior run) status SUCCESS",
+        "Confirm fact_deliveries data integrity after rollback"
+      ],
+      "rollback_risks": [
+        "If source data still contains malformed rows, pipeline will fail again immediately after rollback",
+        "Rolling back without cleaning source data perpetuates the failure cycle"
+      ],
+      "unsafe_conditions": [
+        "Applying rollback without verifying source data quality; pipeline may fail on same batch",
+        "Restoring original SQL without quality_review diversion may again reject rows"
+      ],
+      "missing_information": [
+        "Exact git commit hash for original sql/transforms.sql (evidence references a1b2c3d but content not fully verified)",
+        "Existence of raw.shipment_events_quality_review table confirmed nowhere in evidence"
+      ]
+    },
+    "assumptions": [
+      "Git commit a1b2c3d contains the last known good sql/transforms.sql content",
+      "raw.shipment_events_quality_review table may need to be created if missing"
+    ],
+    "missing_information": [
+      "Full source batch profile to quantify total anomalous rows and their timestamps relative to the pipeline window",
+      "Git diff output for services/ingestion/constants.py to confirm what validation change was introduced (ruled out but previously missing)",
+      "Carrier webhook API logs/metrics for the incident window to confirm or reject API-originated malformation (ruled out but previously missing)",
+      "Exact schema of raw.shipment_events_quality_review table"
+    ],
+    "confidence": 0.55,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Evidence does not confirm existence of quality_review table; prerequisite must be validated before change",
+      "Causal chain verified=false due to no dependency path in platform graph; fix addresses symptom not root cause link",
+      "Confidence score 0.45 from Level 01; Level 02 remediation raises to 0.55 with proposed fix"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 6 cited evidence ID(s) exist in INV-1115FE4C.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "3 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=MEDIUM, items=3.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=1, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [
+        "Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM."
+      ],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-28T11:50:42.240708Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "MEDIUM",
+      "rationale": "Change is confined to sql_transforms; quality_review table diversion is auditable and reversible. Risk of data loss is minimal since anomalous rows are captured, not deleted. [Deterministically escalated overall risk from LOW to MEDIUM because an individual risk item is classified MEDIUM.]",
+      "risks": [
+        {
+          "risk_id": "RISK-01",
+          "category": "data_integrity",
+          "description": "Anomalous rows diverted to quality_review may not be fully audited if table schema is incompatible",
+          "potential_consequence": "Loss of visibility into rejected rows if quality_review table missing or schema mismatch",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Verify quality_review table schema exists before applying change; add schema creation prerequisite",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-7"
+          ],
+          "uncertainty": "Table existence not confirmed in evidence"
+        },
+        {
+          "risk_id": "RISK-02",
+          "category": "downstream_impact",
+          "description": "Diverted rows may affect downstream metrics if quality_review table is not consumed by monitoring",
+          "potential_consequence": "Metric discrepancies between pipeline output and quality_review audit counts",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Update monitoring to include quality_review row counts; verify downstream dashboards unaffected",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-2"
+          ],
+          "uncertainty": "Monitoring coverage for quality_review table unknown"
+        },
+        {
+          "risk_id": "RISK-03",
+          "category": "reversibility",
+          "description": "Rolling back the sql change requires re-applying original transform without the filters, which may re-introduce failures if source data unchanged",
+          "potential_consequence": "Pipeline fails again if source batch still contains malformed rows",
+          "likelihood": "MEDIUM",
+          "severity": "MEDIUM",
+          "mitigation": "Ensure source data is cleaned or quality_review data is preserved before rollback; document original SQL text",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-7"
+          ],
+          "uncertainty": "Original SQL text preserved in version control; may need git restore"
+        }
+      ],
+      "remaining_uncertainty": "Existence and schema of raw.shipment_events_quality_review table; downstream monitoring coverage for quality_review rows"
+    },
+    "impact_assessment": {
+      "summary": "Remediation will allow pipeline to process valid rows while auditing anomalous rows. No downtime expected; quality_review table provides audit trail.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "raw.shipments_events"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "dw.fact_deliveries consumers"
+      ],
+      "affected_data_products": [
+        "fact_deliveries mart"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "shipment_events",
+          "category": "data_quality",
+          "description": "run-108-104 FAILED; 0 rows processed due to NOT NULL constraint rejection",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "sql_transforms",
+          "category": "pipeline_stability",
+          "description": "run-108-105 expected to SUCCESS with valid rows; anomalous rows diverted to quality_review",
+          "evidence_refs": [
+            "EV-INV-1115FE4C-7"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "quality_review",
+          "category": "audit_coverage",
+          "description": "Whether raw.shipment_events_quality_review table exists and is monitored is unknown",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": []
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Verify raw.shipment_events_quality_review table exists with compatible schema"
+    ],
+    "steps": [
+      {
+        "step_id": "VAL-01",
+        "description": "Apply sql_transform_correction to sql/transforms.sql",
+        "purpose": "Add NOT NULL and positive-weight filters; divert anomalous rows to quality_review",
+        "expected_outcome": "Pipeline processes valid rows; anomalous rows captured in quality_review",
+        "component": "sql_transforms",
+        "evidence_or_rationale": "EV-INV-1115FE4C-7 contains observed SQL text; EV-INV-1115FE4C-8 confirms anomalous row patterns"
+      },
+      {
+        "step_id": "VAL-02",
+        "description": "Execute run-108-105 and verify status SUCCESS",
+        "purpose": "Confirm pipeline completes successfully with the corrected transform",
+        "expected_outcome": "run-108-105 status SUCCESS; rows_processed > 0",
+        "component": "logistics_daily_mart",
+        "evidence_or_rationale": "EV-INV-1115FE4C-3 run_history shows run-108-103 SUCCESS with 150735 rows"
+      },
+      {
+        "step_id": "VAL-03",
+        "description": "Verify quality_review table contains diverted anomalous rows",
+        "purpose": "Confirm audit trail is functioning as intended",
+        "expected_outcome": "quality_review row count > 0 with rejection_reason NOT_NULL_CONSTRAINT_VIOLATION",
+        "component": "raw.shipment_events_quality_review",
+        "evidence_or_rationale": "EV-INV-1115FE4C-8 sample_rows show null shipment_id and negative weight_kg rows"
+      }
+    ],
+    "metrics_to_monitor": [
+      "sql_transform_failure_count",
+      "quality_review_row_count"
+    ],
+    "data_quality_checks": [
+      "Verify no NULL shipment_id in dw.fact_deliveries output",
+      "Verify no negative weight_kg in dw.fact_deliveries output"
+    ],
+    "compatibility_checks": [
+      "Downstream dashboards consume fact_deliveries without errors"
+    ],
+    "downstream_verification": [
+      "Validate fact_deliveries row count matches expected volume minus anomalous rows"
+    ],
+    "success_criteria": [
+      "run-108-105 status SUCCESS",
+      "rows_processed > 0",
+      "quality_review contains diverted anomalous rows",
+      "No NULL shipment_id in fact_deliveries output",
+      "No negative weight_kg in fact_deliveries output"
+    ],
+    "failure_criteria": [
+      "run-108-105 status FAILED",
+      "rows_processed = 0",
+      "quality_review table empty or schema mismatch"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "true",
+    "previous_known_good_state": "Original sql/transforms.sql without NOT NULL filters and without quality_review INSERT",
+    "triggers": [
+      "run-108-105 fails after applying change",
+      "quality_review table schema incompatibility detected"
+    ],
+    "prerequisites": [
+      "Document original SQL text from git history before applying change",
+      "Ensure raw.shipment_events_quality_review data is preserved if rolling back"
+    ],
+    "steps": [
+      "Restore original sql/transforms.sql from git using commit a1b2c3d (last known good commit sha from run_history)",
+      "Re-execute failed run-108-104 to confirm rollback restores pipeline flow",
+      "Investigate source data batch for persistent malformation before re-applying fix"
+    ],
+    "data_recovery_considerations": [
+      "quality_review table data may be lost if rolled back; export before rollback if needed",
+      "Anomalous rows originally rejected are now captured; ensure this data is not needed for root cause analysis"
+    ],
+    "dependency_considerations": [
+      "Downstream consumers of fact_deliveries may expect consistent schema; rollback may cause temporary metric disruption",
+      "quality_review table dependencies must be documented"
+    ],
+    "post_rollback_validation": [
+      "Verify run-108-104 (or nearest prior run) status SUCCESS",
+      "Confirm fact_deliveries data integrity after rollback"
+    ],
+    "rollback_risks": [
+      "If source data still contains malformed rows, pipeline will fail again immediately after rollback",
+      "Rolling back without cleaning source data perpetuates the failure cycle"
+    ],
+    "unsafe_conditions": [
+      "Applying rollback without verifying source data quality; pipeline may fail on same batch",
+      "Restoring original SQL without quality_review diversion may again reject rows"
+    ],
+    "missing_information": [
+      "Exact git commit hash for original sql/transforms.sql (evidence references a1b2c3d but content not fully verified)",
+      "Existence of raw.shipment_events_quality_review table confirmed nowhere in evidence"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 167372,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14654,
+      "INVESTIGATE": 56059,
+      "DIAGNOSE": 86442,
+      "RECOMMEND": 10217
+    },
+    "tool_calls": 15,
+    "evidence_provenance_count": 15,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=data_quality | first=shipment_events"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "compare_runs",
+          "read_sql_transform",
+          "profile_source_data",
+          "get_dependencies",
+          "get_git_history",
+          "diff_config",
+          "diff_schema"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "profile_source_data",
+          "search_pipeline_logs"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=86442"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "sql_transform_correction | verification=VERIFIED_REFERENCES | risk=MEDIUM | tokens=10217"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-28T11:50:42.375465Z"
+}

@@ -1,0 +1,790 @@
+{
+  "package_id": "PKG-INV-18AF0E17-V1-DC36",
+  "investigation_id": "INV-18AF0E17",
+  "incident_id": "INC-A5F29CD2",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-A5F29CD2",
+    "investigation_id": "INV-18AF0E17",
+    "bundle_id": "bundle-api-dependency-107",
+    "description": "Carrier webhook API error spike",
+    "signal_source": "round2_validation",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "api_dependency",
+    "affected_systems": [
+      "carrier_webhook_api",
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-18AF0E17-9"
+      },
+      {
+        "timestamp": "2026-12-20T09:00:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-18AF0E17-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:52:00+00:00",
+        "component": "application_log",
+        "event": "L5: 2026-12-20T09:52:00+00:00 ERROR [tracking_api] Upstream enrichment degraded due to carrier_webhook_api 5xx/429",
+        "evidence_id": "EV-INV-18AF0E17-5"
+      },
+      {
+        "timestamp": "2026-12-20T09:56:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-18AF0E17-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "External carrier webhook API rate limiting and 5xx errors caused tracking_api degradation via upstream enrichment failure",
+        "evidence_ids": [
+          "EV-INV-18AF0E17-1",
+          "EV-INV-18AF0E17-5",
+          "EV-INV-18AF0E17-6"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 3 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The incident was caused by external carrier webhook API degradation with 42% error rate and 4800ms p95 latency, which propagated to tracking_api via upstream enrichment failure. Application log EV-INV-18AF0E17-5 directly attributes tracking_api degradation to carrier_webhook_api 5xx/429 errors. api_stats EV-INV-18AF0E17-6 confirms carrier_webhook_api DEGRADED status. HYP-2 (ingestion_service configuration) and HYP-3 (tracking_api schema change) were ruled out by evidence showing tracking_api health and explicit upstream attribution. Remaining uncertainty around the exact carrier-side cause prevents 100% confidence, but the dependency chain is well-established.",
+    "causal_chain": [
+      {
+        "source_component": "carrier_webhook_api",
+        "target_component": "tracking_api",
+        "mechanism": "upstream enrichment failure due to 42% error rate and 4800ms p95 latency",
+        "source_timestamp": "2026-12-20T09:52:00+00:00",
+        "target_timestamp": "2026-12-20T09:52:00+00:00",
+        "dependency_path": [
+          "carrier_webhook_api",
+          "ingestion_service",
+          "raw_shipments",
+          "sql_transforms",
+          "warehouse_deliveries",
+          "tracking_api"
+        ],
+        "evidence_ids": [
+          "EV-INV-18AF0E17-1",
+          "EV-INV-18AF0E17-5",
+          "EV-INV-18AF0E17-6"
+        ],
+        "verified": true,
+        "verification_note": "Verified: time order OK and dependency path carrier_webhook_api -> ingestion_service -> raw_shipments -> sql_transforms -> warehouse_deliveries -> tracking_api."
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.45,
+      "independent_sources_count": 3,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 3,
+      "factors": [
+        "+0.25: 3 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 3 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Exact cause of carrier webhook API 42% error rate - need carrier status or request pattern analysis",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Detailed time correlation between specific 429/5xx responses and tracking_api degradation events",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Whether rate limiting is quota-based or burst-based on the carrier webhook API",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 14
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-18AF0E17-V1",
+    "incident_id": "INC-A5F29CD2",
+    "investigation_id": "INV-18AF0E17",
+    "diagnosis_id": "RCA-INV-18AF0E17",
+    "version": 1,
+    "title": "Rate Limit Handling for carrier_webhook_api Enrichment Degradation",
+    "summary": "External carrier webhook API rate limiting (42% error rate, 4800ms p95 latency) caused upstream enrichment failure, degrading tracking_api via dependency path carrier_webhook_api -> ingestion_service -> raw_shipments -> sql_transforms -> warehouse_deliveries -> tracking_api. Missing evidence on root cause of error rate requires rate limit handling remediation.",
+    "root_cause_addressed": "External carrier webhook API rate limiting and 5xx errors causing tracking_api degradation via upstream enrichment failure",
+    "evidence_refs": [
+      "EV-INV-18AF0E17-1",
+      "EV-INV-18AF0E17-5",
+      "EV-INV-18AF0E17-6"
+    ],
+    "recommendation_type": "rate_limit_handling",
+    "affected_components": [
+      "carrier_webhook_api",
+      "tracking_api",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "warehouse_deliveries"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CH-RLH-001",
+        "file_or_config_ref": "services/ingestion/constants.py",
+        "change_type": "code_correction",
+        "observed_content": "DEFAULT_JITTER=0.2",
+        "proposed_content": "DEFAULT_JITTER = 2.0",
+        "unified_diff": "--- a/services/ingestion/constants.py\n+++ b/services/ingestion/constants.py\n@@ -1,2 +1,2 @@\n -DEFAULT_JITTER=0.2\n +DEFAULT_JITTER = 2.0",
+        "explanation": "Increase DEFAULT_JITTER from 0.2s to 2.0s in ingestion_service retry backoff constants to reduce burst pressure on carrier_webhook_api during recovery, aligning with git_diff evidence EV-INV-18AF0E17-10 showing recent constant formatting change.",
+        "preconditions": [
+          "Verify current retry logic in ingestion_service uses DEFAULT_JITTER"
+        ],
+        "evidence_refs": [
+          "EV-INV-18AF0E17-10",
+          "EV-INV-18AF0E17-1"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "Confirm ingestion_service retry mechanism respects DEFAULT_JITTER"
+    ],
+    "recommended_steps": [
+      "Increase DEFAULT_JITTER from 0.2 to 2.0 in services/ingestion/constants.py",
+      "Deploy change with canary rollout to ingestion_service instances",
+      "Monitor carrier_webhook_api error rate and p95 latency for improvement",
+      "Validate tracking_api p95 latency returns to baseline <50ms"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-RLH-001",
+        "title": "Implement exponential backoff with jitter in ingestion_service",
+        "description": "Replace fixed DEFAULT_JITTER with configurable exponential backoff strategy (base=1s, multiplier=2, max=30s) to adaptively throttle retries based on error responses.",
+        "recommendation_type": "code_correction",
+        "expected_benefit": "More resilient retry behavior under varying carrier API conditions; reduces sustained burst traffic.",
+        "risk_level": "LOW",
+        "affected_components": [
+          "ingestion_service"
+        ],
+        "complexity": "MEDIUM",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "Code review and unit test for backoff algorithm"
+        ],
+        "evidence_refs": [
+          "EV-INV-18AF0E17-10"
+        ],
+        "tradeoffs": "Higher implementation complexity but better long-term resilience; requires testing to avoid over-backoff.",
+        "uncertainties": [
+          "No evidence current jitter value caused the incident; changing may have marginal impact if root cause is API-side quota exhaustion"
+        ],
+        "is_preferred": true
+      },
+      {
+        "alternative_id": "ALT-RLH-002",
+        "title": "Add carrier webhook API circuit breaker in ingestion_service",
+        "description": "Introduce circuit breaker pattern to short-circuit calls to carrier_webhook_api after consecutive 5xx/429 errors, directing enrichment fallback path.",
+        "recommendation_type": "code_correction",
+        "expected_benefit": "Prevents cascading degradation to tracking_api; enables graceful degradation with fallback data.",
+        "risk_level": "MEDIUM",
+        "affected_components": [
+          "ingestion_service",
+          "tracking_api"
+        ],
+        "complexity": "HIGH",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "Define fallback enrichment data source",
+          "Configure circuit breaker thresholds"
+        ],
+        "evidence_refs": [
+          "EV-INV-18AF0E17-5"
+        ],
+        "tradeoffs": "Provides protection against future spikes but requires additional code paths and fallback logic; higher complexity.",
+        "uncertainties": [
+          "No evidence carrier API supports graceful degradation; circuit breaker may cause data gaps if fallback unavailable"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "ALT-RLH-001 (exponential backoff with jitter) is preferred as it directly addresses the retry burst pattern contributing to carrier_webhook_api pressure with LOW risk and HIGH reversibility, requiring only a constant change versus the HIGH complexity of a full circuit breaker implementation.",
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "Changing a retry jitter constant in ingestion_service is a low-risk code correction with immediate reversibility. Risk is limited to potential over-slowing of retries if jitter is too high, which is easily adjustable.",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "performance",
+          "description": "Increased jitter may slow enrichment retry latency, potentially delaying tracking_api recovery.",
+          "potential_consequence": "Slower restoration of tracking_api performance if carrier API recovers slowly.",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Monitor tracking_api p95 latency; adjust jitter downward if recovery stalls.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-6"
+          ],
+          "uncertainty": "No baseline for acceptable retry latency under jitter adjustment."
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "data_integrity",
+          "description": "Delayed retries may extend window of missing or stale shipment enrichment data.",
+          "potential_consequence": "Gaps in raw_shipments -> sql_transforms -> warehouse_deliveries pipeline data.",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Validate warehouse_deliveries freshness_lag_minutes after deployment.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-3"
+          ],
+          "uncertainty": "Unknown data staleness tolerance for downstream analytics."
+        }
+      ],
+      "remaining_uncertainty": "Exact contribution of current jitter value (0.2s) to the 42% error rate is unverified; rate limit cause may be quota-based beyond retry control."
+    },
+    "impact_assessment": {
+      "summary": "Rate limit handling remediation targets ingestion_service retry behavior to reduce carrier_webhook_api pressure. Impact is localized to ingestion and tracking APIs.",
+      "directly_affected_components": [
+        "ingestion_service",
+        "tracking_api"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "tracking_api",
+          "category": "degradation",
+          "description": "Upstream enrichment degraded due to carrier_webhook_api 5xx/429 errors.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-5"
+          ],
+          "is_assumption": false
+        },
+        {
+          "component": "warehouse_deliveries",
+          "category": "delay",
+          "description": "sql_transforms enrichment delayed via upstream carrier_webhook_api failures.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-3"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "retry_behavior",
+          "description": "Jitter adjustment may alter retry timing; observed error rate may improve if burst pressure was contributing factor.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-10"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "carrier_webhook_api",
+          "category": "external_factor",
+          "description": "Whether rate limit is quota-based or burst-based; jitter adjustment may not fully resolve 42% error rate if quota exhausted.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-1"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Record current DEFAULT_JITTER value and tracking_api p95 latency baseline"
+      ],
+      "steps": [
+        {
+          "step_id": "STEP-001",
+          "description": "Apply DEFAULT_JITTER change from 0.2 to 2.0 in services/ingestion/constants.py",
+          "purpose": "Reduce burst retry pressure on carrier_webhook_api",
+          "expected_outcome": "Carrier API error rate decreases; tracking_api p95 latency improves",
+          "component": "ingestion_service",
+          "evidence_or_rationale": "EV-INV-18AF0E17-10 shows recent constant change; EV-INV-18AF0E17-6 provides baseline metrics"
+        },
+        {
+          "step_id": "STEP-002",
+          "description": "Deploy change via canary to 10% of ingestion_service instances",
+          "purpose": "Limit exposure; observe carrier API response under adjusted jitter",
+          "expected_outcome": "Error rate trend stabilizes without increasing latency significantly",
+          "component": "ingestion_service",
+          "evidence_or_rationale": "Canary rollout reduces risk of widespread impact"
+        },
+        {
+          "step_id": "STEP-003",
+          "description": "Monitor carrier_webhook_api error_rate_5xx and p95_latency_ms for 30 minutes post-deploy",
+          "purpose": "Validate remediation effectiveness",
+          "expected_outcome": "error_rate_5xx trends toward 0; p95_latency_ms trends toward baseline <500ms",
+          "component": "carrier_webhook_api",
+          "evidence_or_rationale": "EV-INV-18AF0E17-6 provides metric definitions"
+        }
+      ],
+      "metrics_to_monitor": [
+        "carrier_webhook_api_error_rate_5xx",
+        "carrier_webhook_api_p95_latency_ms",
+        "tracking_api_p95_latency_ms"
+      ],
+      "data_quality_checks": [
+        "Validate warehouse_deliveries freshness_lag_minutes remains within acceptable range"
+      ],
+      "compatibility_checks": [
+        "Ensure jitter change does not violate any SLA for ingestion_service retry guarantees"
+      ],
+      "downstream_verification": [
+        "Confirm fact_deliveries pipeline produces expected row counts without enrichment gaps"
+      ],
+      "success_criteria": [
+        "carrier_webhook_api error_rate_5xx decreases from 0.42 toward 0.05",
+        "tracking_api p95_latency_ms returns to <50ms baseline",
+        "warehouse_deliveries freshness_lag_minutes does not increase"
+      ],
+      "failure_criteria": [
+        "carrier_webhook_api error_rate_5xx does not improve after 30 minutes",
+        "tracking_api p95_latency_ms worsens or stays >100ms",
+        "warehouse_deliveries freshness_lag_minutes exceeds threshold"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "HIGH",
+      "previous_known_good_state": "DEFAULT_JITTER=0.2 in services/ingestion/constants.py (commit b4e5f6a, EV-INV-18AF0E17-9)",
+      "triggers": [
+        "tracking_api p95_latency_ms does not improve within 30 minutes",
+        "carrier_webhook_api error_rate_5xx increases or stays at 0.42"
+      ],
+      "prerequisites": [
+        "Backup of current constants.py content before change"
+      ],
+      "steps": [
+        "Revert DEFAULT_JITTER from 2.0 back to 0.2 in services/ingestion/constants.py",
+        "Redeploy ingestion_service with reverted constant",
+        "Monitor tracking_api p95 latency for recovery to baseline",
+        "Validate warehouse_deliveries freshness_lag_minutes returns to pre-change level"
+      ],
+      "data_recovery_considerations": [
+        "No data loss expected; retry timing change does not alter processed data",
+        "Ensure no in-flight retries are lost during revert"
+      ],
+      "dependency_considerations": [
+        "Revert may temporarily increase burst pressure on carrier_webhook_api if error rate remains high",
+        "Coordinate with carrier API team if quota exhaustion is root cause"
+      ],
+      "post_rollback_validation": [
+        "Confirm tracking_api p95_latency_ms returns to <50ms",
+        "Validate warehouse_deliveries pipeline resumes normal freshness"
+      ],
+      "rollback_risks": [
+        "If carrier API quota is exhausted, reverting jitter may not immediately restore tracking_api performance",
+        "Rollback could re-introduce burst pressure if error rate remains elevated"
+      ],
+      "unsafe_conditions": [
+        "Do not revert if carrier API team confirms quota restoration is in progress; jitter change may be complementary to their fix"
+      ],
+      "missing_information": [
+        "Exact carrier API quota limits and burst parameters; whether jitter adjustment alone will resolve the 42% error rate"
+      ]
+    },
+    "assumptions": [
+      "DEFAULT_JITTER in services/ingestion/constants.py influences ingestion_service retry timing",
+      "Increasing jitter will reduce burst retry pressure on carrier_webhook_api",
+      "Carrier API error rate has a burst-component amenable to retry throttling"
+    ],
+    "missing_information": [
+      "Exact cause of carrier webhook API 42% error rate - need carrier status or request pattern analysis",
+      "Detailed time correlation between specific 429/5xx responses and tracking_api degradation events",
+      "Whether rate limiting is quota-based or burst-based on the carrier webhook API"
+    ],
+    "confidence": 0.45,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Limited evidence on root cause of carrier webhook API error rate; remediation is advisory and may not fully resolve if quota-based",
+      "Jitter change impact unverified; actual error rate reduction depends on carrier API behavior"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 5 cited evidence ID(s) exist in INV-18AF0E17.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "6 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=LOW, items=2.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=2, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=4, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-28T11:48:01.043916Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "Changing a retry jitter constant in ingestion_service is a low-risk code correction with immediate reversibility. Risk is limited to potential over-slowing of retries if jitter is too high, which is easily adjustable.",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "performance",
+          "description": "Increased jitter may slow enrichment retry latency, potentially delaying tracking_api recovery.",
+          "potential_consequence": "Slower restoration of tracking_api performance if carrier API recovers slowly.",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Monitor tracking_api p95 latency; adjust jitter downward if recovery stalls.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-6"
+          ],
+          "uncertainty": "No baseline for acceptable retry latency under jitter adjustment."
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "data_integrity",
+          "description": "Delayed retries may extend window of missing or stale shipment enrichment data.",
+          "potential_consequence": "Gaps in raw_shipments -> sql_transforms -> warehouse_deliveries pipeline data.",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Validate warehouse_deliveries freshness_lag_minutes after deployment.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-3"
+          ],
+          "uncertainty": "Unknown data staleness tolerance for downstream analytics."
+        }
+      ],
+      "remaining_uncertainty": "Exact contribution of current jitter value (0.2s) to the 42% error rate is unverified; rate limit cause may be quota-based beyond retry control."
+    },
+    "impact_assessment": {
+      "summary": "Rate limit handling remediation targets ingestion_service retry behavior to reduce carrier_webhook_api pressure. Impact is localized to ingestion and tracking APIs.",
+      "directly_affected_components": [
+        "ingestion_service",
+        "tracking_api"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "tracking_api",
+          "category": "degradation",
+          "description": "Upstream enrichment degraded due to carrier_webhook_api 5xx/429 errors.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-5"
+          ],
+          "is_assumption": false
+        },
+        {
+          "component": "warehouse_deliveries",
+          "category": "delay",
+          "description": "sql_transforms enrichment delayed via upstream carrier_webhook_api failures.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-3"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "retry_behavior",
+          "description": "Jitter adjustment may alter retry timing; observed error rate may improve if burst pressure was contributing factor.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-10"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "carrier_webhook_api",
+          "category": "external_factor",
+          "description": "Whether rate limit is quota-based or burst-based; jitter adjustment may not fully resolve 42% error rate if quota exhausted.",
+          "evidence_refs": [
+            "EV-INV-18AF0E17-1"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": [
+      "carrier_webhook_api",
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ]
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Record current DEFAULT_JITTER value and tracking_api p95 latency baseline"
+    ],
+    "steps": [
+      {
+        "step_id": "STEP-001",
+        "description": "Apply DEFAULT_JITTER change from 0.2 to 2.0 in services/ingestion/constants.py",
+        "purpose": "Reduce burst retry pressure on carrier_webhook_api",
+        "expected_outcome": "Carrier API error rate decreases; tracking_api p95 latency improves",
+        "component": "ingestion_service",
+        "evidence_or_rationale": "EV-INV-18AF0E17-10 shows recent constant change; EV-INV-18AF0E17-6 provides baseline metrics"
+      },
+      {
+        "step_id": "STEP-002",
+        "description": "Deploy change via canary to 10% of ingestion_service instances",
+        "purpose": "Limit exposure; observe carrier API response under adjusted jitter",
+        "expected_outcome": "Error rate trend stabilizes without increasing latency significantly",
+        "component": "ingestion_service",
+        "evidence_or_rationale": "Canary rollout reduces risk of widespread impact"
+      },
+      {
+        "step_id": "STEP-003",
+        "description": "Monitor carrier_webhook_api error_rate_5xx and p95_latency_ms for 30 minutes post-deploy",
+        "purpose": "Validate remediation effectiveness",
+        "expected_outcome": "error_rate_5xx trends toward 0; p95_latency_ms trends toward baseline <500ms",
+        "component": "carrier_webhook_api",
+        "evidence_or_rationale": "EV-INV-18AF0E17-6 provides metric definitions"
+      }
+    ],
+    "metrics_to_monitor": [
+      "carrier_webhook_api_error_rate_5xx",
+      "carrier_webhook_api_p95_latency_ms",
+      "tracking_api_p95_latency_ms"
+    ],
+    "data_quality_checks": [
+      "Validate warehouse_deliveries freshness_lag_minutes remains within acceptable range"
+    ],
+    "compatibility_checks": [
+      "Ensure jitter change does not violate any SLA for ingestion_service retry guarantees"
+    ],
+    "downstream_verification": [
+      "Confirm fact_deliveries pipeline produces expected row counts without enrichment gaps"
+    ],
+    "success_criteria": [
+      "carrier_webhook_api error_rate_5xx decreases from 0.42 toward 0.05",
+      "tracking_api p95_latency_ms returns to <50ms baseline",
+      "warehouse_deliveries freshness_lag_minutes does not increase"
+    ],
+    "failure_criteria": [
+      "carrier_webhook_api error_rate_5xx does not improve after 30 minutes",
+      "tracking_api p95_latency_ms worsens or stays >100ms",
+      "warehouse_deliveries freshness_lag_minutes exceeds threshold"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "HIGH",
+    "previous_known_good_state": "DEFAULT_JITTER=0.2 in services/ingestion/constants.py (commit b4e5f6a, EV-INV-18AF0E17-9)",
+    "triggers": [
+      "tracking_api p95_latency_ms does not improve within 30 minutes",
+      "carrier_webhook_api error_rate_5xx increases or stays at 0.42"
+    ],
+    "prerequisites": [
+      "Backup of current constants.py content before change"
+    ],
+    "steps": [
+      "Revert DEFAULT_JITTER from 2.0 back to 0.2 in services/ingestion/constants.py",
+      "Redeploy ingestion_service with reverted constant",
+      "Monitor tracking_api p95 latency for recovery to baseline",
+      "Validate warehouse_deliveries freshness_lag_minutes returns to pre-change level"
+    ],
+    "data_recovery_considerations": [
+      "No data loss expected; retry timing change does not alter processed data",
+      "Ensure no in-flight retries are lost during revert"
+    ],
+    "dependency_considerations": [
+      "Revert may temporarily increase burst pressure on carrier_webhook_api if error rate remains high",
+      "Coordinate with carrier API team if quota exhaustion is root cause"
+    ],
+    "post_rollback_validation": [
+      "Confirm tracking_api p95_latency_ms returns to <50ms",
+      "Validate warehouse_deliveries pipeline resumes normal freshness"
+    ],
+    "rollback_risks": [
+      "If carrier API quota is exhausted, reverting jitter may not immediately restore tracking_api performance",
+      "Rollback could re-introduce burst pressure if error rate remains elevated"
+    ],
+    "unsafe_conditions": [
+      "Do not revert if carrier API team confirms quota restoration is in progress; jitter change may be complementary to their fix"
+    ],
+    "missing_information": [
+      "Exact carrier API quota limits and burst parameters; whether jitter adjustment alone will resolve the 42% error rate"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 154415,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14317,
+      "INVESTIGATE": 51444,
+      "DIAGNOSE": 79893,
+      "RECOMMEND": 8761
+    },
+    "tool_calls": 14,
+    "evidence_provenance_count": 14,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=api_dependency | first=carrier_webhook_api"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_api_dependency_stats",
+          "get_dependencies",
+          "get_dependencies",
+          "get_git_history",
+          "get_git_diff",
+          "get_git_diff",
+          "diff_config"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "search_pipeline_logs"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=79893"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "rate_limit_handling | verification=VERIFIED_REFERENCES | risk=LOW | tokens=8761"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-28T11:48:01.177865Z"
+}

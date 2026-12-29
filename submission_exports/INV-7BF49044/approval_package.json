@@ -1,0 +1,447 @@
+{
+  "package_id": "PKG-INV-7BF49044-V1-6270",
+  "investigation_id": "INV-7BF49044",
+  "incident_id": "INC-D93F799D",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-D93F799D",
+    "investigation_id": "INV-7BF49044",
+    "bundle_id": "bundle-false-alarm-103",
+    "description": "Elevated ingestion throughput alert",
+    "signal_source": "round2_validation",
+    "severity": "SEV3",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "api_dependency",
+    "affected_systems": [
+      "ingestion_service",
+      "delivery_dashboard",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-7BF49044-8"
+      },
+      {
+        "timestamp": "2026-12-20T09:46:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-7BF49044-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:52:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-7BF49044-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "UNCONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "Investigation budget exhausted before diagnosis could be verified.",
+        "evidence_ids": [],
+        "verified": false,
+        "verification_status": "UNVERIFIED",
+        "verification_notes": [
+          "Claim has no valid evidence citations."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "Budget exhausted; returning INCONCLUSIVE report.",
+    "causal_chain": [],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Insufficient",
+      "score": 0.0,
+      "independent_sources_count": 0,
+      "direct_mechanism_found": false,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 0,
+      "factors": []
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Additional investigation budget or telemetry required.",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 17
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-7BF49044-V1",
+    "incident_id": "INC-D93F799D",
+    "investigation_id": "INV-7BF49044",
+    "diagnosis_id": "RCA-INV-7BF49044",
+    "version": 1,
+    "title": "Additional read-only investigation required",
+    "summary": "The diagnosis is uncertain or lacks sufficient verified evidence to safely propose a remediation change.",
+    "root_cause_addressed": "Budget exhausted; returning INCONCLUSIVE report.",
+    "evidence_refs": [],
+    "recommendation_type": "more_investigation",
+    "affected_components": [
+      "ingestion_service"
+    ],
+    "proposed_changes": [],
+    "prerequisites": [],
+    "recommended_steps": [
+      "Collect missing evidence: Additional investigation budget or telemetry required."
+    ],
+    "alternatives": [],
+    "selection_rationale": "Speculative remediation without verified root-cause evidence risks masking the fault or introducing regressions.",
+    "risk_assessment": {
+      "overall_risk_level": "UNKNOWN",
+      "rationale": "Risk cannot be reliably bounded until missing evidence is collected.",
+      "risks": [],
+      "remaining_uncertainty": "Additional investigation budget or telemetry required."
+    },
+    "impact_assessment": {
+      "summary": "Unknown impact until root cause is confirmed.",
+      "directly_affected_components": [],
+      "downstream_pipelines": [],
+      "dependent_services": [],
+      "affected_data_products": [],
+      "observed_incident_impact": [],
+      "predicted_remediation_impact": [],
+      "unknown_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "unknown",
+          "description": "Missing telemetry prevents determining full blast radius.",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Additional investigation budget or telemetry required."
+      ],
+      "steps": [],
+      "metrics_to_monitor": [],
+      "data_quality_checks": [],
+      "compatibility_checks": [],
+      "downstream_verification": [],
+      "success_criteria": [
+        "Missing logs/telemetry retrieved and root cause verified."
+      ],
+      "failure_criteria": [
+        "Telemetry remains unavailable; escalate to platform owner."
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "unknown",
+      "previous_known_good_state": "Not applicable \u2014 no change proposed.",
+      "triggers": [],
+      "prerequisites": [],
+      "steps": [],
+      "data_recovery_considerations": [],
+      "dependency_considerations": [],
+      "post_rollback_validation": [],
+      "rollback_risks": [],
+      "unsafe_conditions": [],
+      "missing_information": [
+        "Additional investigation budget or telemetry required."
+      ]
+    },
+    "assumptions": [],
+    "missing_information": [
+      "Additional investigation budget or telemetry required."
+    ],
+    "confidence": 0.0,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "No patch is fabricated when evidence is insufficient."
+    ],
+    "verification": {
+      "status": "PARTIALLY_SUPPORTED",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": false,
+          "detail": "No evidence IDs cited.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "1 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=UNKNOWN, items=0.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=0, Predicted=0.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=0, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=0, steps=0, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-28T11:37:57.242153Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "UNKNOWN",
+      "rationale": "Risk cannot be reliably bounded until missing evidence is collected.",
+      "risks": [],
+      "remaining_uncertainty": "Additional investigation budget or telemetry required."
+    },
+    "impact_assessment": {
+      "summary": "Unknown impact until root cause is confirmed.",
+      "directly_affected_components": [],
+      "downstream_pipelines": [],
+      "dependent_services": [],
+      "affected_data_products": [],
+      "observed_incident_impact": [],
+      "predicted_remediation_impact": [],
+      "unknown_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "unknown",
+          "description": "Missing telemetry prevents determining full blast radius.",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": [
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ]
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Additional investigation budget or telemetry required."
+    ],
+    "steps": [],
+    "metrics_to_monitor": [],
+    "data_quality_checks": [],
+    "compatibility_checks": [],
+    "downstream_verification": [],
+    "success_criteria": [
+      "Missing logs/telemetry retrieved and root cause verified."
+    ],
+    "failure_criteria": [
+      "Telemetry remains unavailable; escalate to platform owner."
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "unknown",
+    "previous_known_good_state": "Not applicable \u2014 no change proposed.",
+    "triggers": [],
+    "prerequisites": [],
+    "steps": [],
+    "data_recovery_considerations": [],
+    "dependency_considerations": [],
+    "post_rollback_validation": [],
+    "rollback_risks": [],
+    "unsafe_conditions": [],
+    "missing_information": [
+      "Additional investigation budget or telemetry required."
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 443825,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14478,
+      "INVESTIGATE": 184282,
+      "DIAGNOSE": 245065
+    },
+    "tool_calls": 17,
+    "evidence_provenance_count": 17,
+    "remediation_verification_status": "PARTIALLY_SUPPORTED",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV3 | domain=api_dependency | first=ingestion_service"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_api_dependency_stats",
+          "get_dependencies",
+          "get_git_history",
+          "get_git_diff",
+          "compare_runs",
+          "read_sql_transform",
+          "profile_source_data"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "profile_source_data"
+        ],
+        "output_summary": "Status=INCONCLUSIVE | conf=0.45 | needs_more=True | retries=0 | dedup=0 | diag_tokens=80434"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "UNCONFIRMED -> Recommended additional read-only investigation."
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 2,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_api_dependency_stats",
+          "get_dependencies",
+          "get_git_history",
+          "get_git_diff",
+          "compare_runs",
+          "read_sql_transform",
+          "profile_source_data",
+          "search_past_incidents"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 15 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 2,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "profile_source_data",
+          "search_pipeline_logs",
+          "diff_config"
+        ],
+        "output_summary": "Status=INCONCLUSIVE | conf=0.45 | needs_more=True | retries=0 | dedup=1 | diag_tokens=245065"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 3,
+        "status": "FAILED",
+        "tools_called": [
+          "get_api_dependency_stats",
+          "get_dependencies",
+          "get_git_history",
+          "get_git_diff",
+          "compare_runs",
+          "read_sql_transform",
+          "profile_source_data",
+          "search_past_incidents"
+        ],
+        "output_summary": ""
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 3,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "profile_source_data",
+          "search_pipeline_logs",
+          "diff_config"
+        ],
+        "output_summary": "Budget exhausted -> INCONCLUSIVE"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-28T11:37:57.410124Z"
+}
