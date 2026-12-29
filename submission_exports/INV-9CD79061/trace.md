@@ -12,9 +12,9 @@
 - **RECOMMEND (cycle 1)** — `COMPLETED` | tools: `none` | summary: code_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=10018
 
 ## Hypotheses
-- **HYP-1** (`TESTING`, score `0.75`): Increased batch size in config v43 caused memory exhaustion in ingestion pods, triggering OOMKilled. The config change from batch_size 5000 to 500000 between runs increased data per processing cycle beyond the 2Gi memory limit.
-- **HYP-2** (`PROPOSED`, score `0.60`): Upstream source data volume spike caused memory exhaustion. A surge in shipment events volume overwhelmed the ingestion pipeline's processing capacity, causing OOM before the config change could be the primary factor.
-- **HYP-3** (`PROPOSED`, score `0.45`): GCP platform resource constraint or node-level OOM event affecting ingestion pods, independent of application code or config changes. The pod may have been scheduled on a resource-constrained node or experienced underlying infrastructure memory pressure.
+- **HYP-1** (`SUPPORTED`, score `0.85`): Schema version change from v12 to v13 in run-116-104 introduced incompatible SQL transform logic causing FLOAT64/STRING type mismatch on weight_kg column
+- **HYP-2** (`TESTING`, score `0.60`): Upstream data quality issue: weight_kg column in raw.shipments_events contains STRING values for recent shipments, causing FLOAT64/STRING signature error in SQL transform
+- **HYP-3** (`REJECTED`, score `0.40`): Git commit b4e5f6a introduced a configuration or code change that indirectly affected SQL transform schema handling, despite appearing as a style formatting change in ingestion constants
 
 ## Tool Dispatches
 - **#1 `read_alerts`** (15ms, `SUCCESS`): Retrieved 1 alert(s).

@@ -1,0 +1,336 @@
+{
+  "package_id": "PKG-INV-D5968B6D-V1-E1D1",
+  "investigation_id": "INV-D5968B6D",
+  "incident_id": "INC-30BA1024",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-30BA1024",
+    "investigation_id": "INV-D5968B6D",
+    "bundle_id": "bundle-false-alarm-110",
+    "description": "Submission evaluation run (false_alarm)",
+    "signal_source": "monitoring_alert",
+    "severity": "NONE",
+    "classification": "FALSE_ALARM",
+    "failure_domain": "unknown",
+    "affected_systems": [
+      "ingestion_service"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T09:46:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-D5968B6D-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:52:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-D5968B6D-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "FALSE_ALARM",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "False alarm confirmed: Low - all telemetry sources (pipeline runs, logs, metrics) confirm normal operation despite throughput alert. Alert appears to be a benign load fluctuation.",
+        "evidence_ids": [
+          "EV-INV-D5968B6D-1",
+          "EV-INV-D5968B6D-2",
+          "EV-INV-D5968B6D-3",
+          "EV-INV-D5968B6D-4",
+          "EV-INV-D5968B6D-5"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 5 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "Alert triggered by normal variance / expected load with no underlying fault.",
+    "causal_chain": [],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Medium",
+      "score": 0.65,
+      "independent_sources_count": 5,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 0,
+      "factors": [
+        "+0.25: 5 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [],
+    "evidence_count": 5
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-D5968B6D-V1",
+    "incident_id": "INC-30BA1024",
+    "investigation_id": "INV-D5968B6D",
+    "diagnosis_id": "RCA-INV-D5968B6D",
+    "version": 1,
+    "title": "No remediation required \u2014 confirmed false alarm",
+    "summary": "OBSERVE & DETECT confirmed benign operational variance with no underlying fault. No change is recommended.",
+    "root_cause_addressed": "Alert triggered by normal variance / expected load with no underlying fault.",
+    "evidence_refs": [
+      "EV-INV-D5968B6D-1",
+      "EV-INV-D5968B6D-2",
+      "EV-INV-D5968B6D-3",
+      "EV-INV-D5968B6D-4",
+      "EV-INV-D5968B6D-5"
+    ],
+    "recommendation_type": "no_action",
+    "affected_components": [
+      "ingestion_service"
+    ],
+    "proposed_changes": [],
+    "prerequisites": [],
+    "recommended_steps": [],
+    "alternatives": [],
+    "selection_rationale": "Applying changes to a healthy system adds unnecessary operational risk.",
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "No changes are proposed. Continuing to monitor alert thresholds carries minimal risk.",
+      "risks": [],
+      "remaining_uncertainty": ""
+    },
+    "impact_assessment": {
+      "summary": "No service impact expected from taking no action.",
+      "directly_affected_components": [],
+      "downstream_pipelines": [],
+      "dependent_services": [],
+      "affected_data_products": [],
+      "observed_incident_impact": [],
+      "predicted_remediation_impact": [],
+      "unknown_impact": []
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Confirm no new error spikes since alert evaluation."
+      ],
+      "steps": [],
+      "metrics_to_monitor": [],
+      "data_quality_checks": [],
+      "compatibility_checks": [],
+      "downstream_verification": [],
+      "success_criteria": [
+        "Metrics remain within normal operational range."
+      ],
+      "failure_criteria": [
+        "Recurring SLA breach or error log spike."
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "yes",
+      "previous_known_good_state": "Current healthy state; no change proposed.",
+      "triggers": [
+        "Not applicable \u2014 no change applied."
+      ],
+      "prerequisites": [],
+      "steps": [],
+      "data_recovery_considerations": [],
+      "dependency_considerations": [],
+      "post_rollback_validation": [],
+      "rollback_risks": [],
+      "unsafe_conditions": [],
+      "missing_information": []
+    },
+    "assumptions": [],
+    "missing_information": [],
+    "confidence": 0.65,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Optional threshold tuning should be reviewed separately by the owning team."
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 5 cited evidence ID(s) exist in INV-D5968B6D.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "1 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=LOW, items=0.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=0, Predicted=0.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=0, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=1, steps=0, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-29T16:58:05.756293Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "No changes are proposed. Continuing to monitor alert thresholds carries minimal risk.",
+      "risks": [],
+      "remaining_uncertainty": ""
+    },
+    "impact_assessment": {
+      "summary": "No service impact expected from taking no action.",
+      "directly_affected_components": [],
+      "downstream_pipelines": [],
+      "dependent_services": [],
+      "affected_data_products": [],
+      "observed_incident_impact": [],
+      "predicted_remediation_impact": [],
+      "unknown_impact": []
+    },
+    "blast_radius": []
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Confirm no new error spikes since alert evaluation."
+    ],
+    "steps": [],
+    "metrics_to_monitor": [],
+    "data_quality_checks": [],
+    "compatibility_checks": [],
+    "downstream_verification": [],
+    "success_criteria": [
+      "Metrics remain within normal operational range."
+    ],
+    "failure_criteria": [
+      "Recurring SLA breach or error log spike."
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "yes",
+    "previous_known_good_state": "Current healthy state; no change proposed.",
+    "triggers": [
+      "Not applicable \u2014 no change applied."
+    ],
+    "prerequisites": [],
+    "steps": [],
+    "data_recovery_considerations": [],
+    "dependency_considerations": [],
+    "post_rollback_validation": [],
+    "rollback_risks": [],
+    "unsafe_conditions": [],
+    "missing_information": []
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 14589,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14589
+    },
+    "tool_calls": 5,
+    "evidence_provenance_count": 5,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "FALSE_ALARM | NONE | domain=unknown | first=ingestion_service"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "FALSE_ALARM -> No remediation action recommended."
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-29T16:58:05.865627Z"
+}

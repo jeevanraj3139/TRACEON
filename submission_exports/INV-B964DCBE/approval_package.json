@@ -1,0 +1,759 @@
+{
+  "package_id": "PKG-INV-B964DCBE-V1-97B4",
+  "investigation_id": "INV-B964DCBE",
+  "incident_id": "INC-3115B6AD",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-3115B6AD",
+    "investigation_id": "INV-B964DCBE",
+    "bundle_id": "bundle-infra-config-106",
+    "description": "Submission evaluation run (infra_config)",
+    "signal_source": "monitoring_alert",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "sql_transform",
+    "affected_systems": [
+      "sql_transforms"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-B964DCBE-7"
+      },
+      {
+        "timestamp": "2026-12-20T09:50:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-B964DCBE-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:50:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-B964DCBE-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:51:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:51:00+00:00 ERROR [sql_transforms] Execution aborted: query_timeout_seconds=5 exceeded",
+        "evidence_id": "EV-INV-B964DCBE-4"
+      },
+      {
+        "timestamp": "2026-12-20T09:51:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:51:00+00:00 ERROR [sql_transforms] Execution aborted: query_timeout_seconds=5 exceeded",
+        "evidence_id": "EV-INV-B964DCBE-16"
+      },
+      {
+        "timestamp": "2026-12-20T09:56:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-B964DCBE-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "Config change reduced sql_transforms.query_timeout_seconds from 300 to 5, causing mart_deliveries pipeline to abort on first run after change despite no data or schema changes",
+        "evidence_ids": [
+          "EV-INV-B964DCBE-12",
+          "EV-INV-B964DCBE-3",
+          "EV-INV-B964DCBE-4"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 3 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The mart_deliveries pipeline failure was caused by a config change that reduced the query timeout from 300s to 5s. All three prior successful runs (07:00, 08:00, 09:00 UTC) used config v42 with 300s timeout and succeeded. The first run after the config change to v43 (5s timeout) at 09:50 UTC immediately aborted due to the 5s timeout being exceeded. The pipeline log, config diff, and run history all corroborate this causal chain. HYP-2 (data volume increase) is noted as unresolved but less likely given comparable row counts in successful runs and unchanged schema version.",
+    "causal_chain": [
+      {
+        "source_component": "config",
+        "target_component": "sql_transforms",
+        "mechanism": "query_timeout_seconds reduced from 300 to 5, causing query execution to abort before completion",
+        "source_timestamp": "2026-12-20T08:25:00+00:00",
+        "target_timestamp": "2026-12-20T09:50:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-B964DCBE-12",
+          "EV-INV-B964DCBE-3",
+          "EV-INV-B964DCBE-4"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.45,
+      "independent_sources_count": 3,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 3,
+      "factors": [
+        "+0.25: 3 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 3 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Full source data volume comparison between 09:50 UTC and prior runs",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Reason for config timeout change from 300s to 5s",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Whether query execution time increased or timeout was simply misconfigured",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 16
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-B964DCBE-V1",
+    "incident_id": "INC-3115B6AD",
+    "investigation_id": "INV-B964DCBE",
+    "diagnosis_id": "RCA-INV-B964DCBE",
+    "version": 1,
+    "title": "Remedy sql_transform query_timeout_seconds misconfiguration causing mart_deliveries pipeline failure",
+    "summary": "Config change reduced sql_transforms.query_timeout_seconds from 300 to 5, causing mart_deliveries pipeline to abort on first run after change. Run-106-104 failed with 'Query exceeded configured timeout of 5s' while prior runs under config v42 succeeded. Evidence EV-INV-B964DCBE-12 confirms the config diff; EV-INV-B964DCBE-4 confirms the timeout error in pipeline log.",
+    "root_cause_addressed": "Config change reduced sql_transforms.query_timeout_seconds from 300 to 5, causing query execution to abort before completion",
+    "evidence_refs": [
+      "EV-INV-B964DCBE-12",
+      "EV-INV-B964DCBE-4",
+      "EV-INV-B964DCBE-3"
+    ],
+    "recommendation_type": "config_correction",
+    "affected_components": [
+      "sql_transforms",
+      "mart_deliveries pipeline",
+      "logistics_daily_mart"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CH-3115B6AD-001",
+        "file_or_config_ref": "configs/current.yaml",
+        "change_type": "config_correction",
+        "observed_content": "sql_transforms.query_timeout_seconds: { previous: 300, current: 5 } [EV-INV-B964DCBE-12]",
+        "proposed_content": "sql_transforms.query_timeout_seconds: 300",
+        "unified_diff": "--- a/configs/current.yaml\n+++ b/configs/current.yaml\n@@ -1 +1 @@\n-sql_transforms.query_timeout_seconds: 5\n+sql_transforms.query_timeout_seconds: 300\n",
+        "explanation": "Restore query_timeout_seconds to 300 seconds to match pre-incident configuration and allow full query execution. This is the direct reversal of the config change that introduced the timeout.",
+        "preconditions": [],
+        "evidence_refs": [
+          "EV-INV-B964DCBE-12",
+          "EV-INV-B964DCBE-4"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [],
+    "recommended_steps": [
+      "Restore sql_transforms.query_timeout_seconds to 300 in configs/current.yaml",
+      "Rerun the logistics_daily_mart pipeline to confirm successful completion",
+      "Monitor pipeline logs for timeout errors and verify rows_processed > 0"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-3115B6AD-001",
+        "title": "Increase query_timeout_seconds to a higher value (e.g., 300s)",
+        "description": "Set query_timeout_seconds to 300 seconds to restore prior behavior and allow full query execution.",
+        "recommendation_type": "config_correction",
+        "expected_benefit": "Restores pipeline success; eliminates timeout aborts",
+        "risk_level": "LOW",
+        "affected_components": [
+          "sql_transforms",
+          "mart_deliveries pipeline"
+        ],
+        "complexity": "LOW",
+        "reversibility": "HIGH",
+        "prerequisites": [],
+        "evidence_refs": [
+          "EV-INV-B964DCBE-12",
+          "EV-INV-B964DCBE-4"
+        ],
+        "tradeoffs": "Restores prior timeout behavior; if original 300s was too permissive, queries may still time out under resource pressure",
+        "uncertainties": [
+          "Whether the original 300s timeout was appropriate for the query workload"
+        ],
+        "is_preferred": true
+      },
+      {
+        "alternative_id": "ALT-3115B6AD-002",
+        "title": "Optimize the SQL transform query to execute within 5s",
+        "description": "Rewrite the sql_transforms query or add indexing/partitioning to reduce execution time below the 5s timeout threshold.",
+        "recommendation_type": "sql_transform_correction",
+        "expected_benefit": "Allows pipeline to succeed with the strict timeout; may improve overall efficiency",
+        "risk_level": "MEDIUM",
+        "affected_components": [
+          "sql_transforms",
+          "mart_deliveries.sql"
+        ],
+        "complexity": "HIGH",
+        "reversibility": "MEDIUM",
+        "prerequisites": [
+          "Access to sql_transforms query source and test data"
+        ],
+        "evidence_refs": [
+          "EV-INV-B964DCBE-10",
+          "EV-INV-B964DCBE-3"
+        ],
+        "tradeoffs": "Requires query optimization effort; risk of changing output semantics if not carefully validated",
+        "uncertainties": [
+          "Whether query can be optimized to consistently run under 5s with full data volume"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "Restoring query_timeout_seconds to 300s is the lowest-risk, highest-reversibility fix that directly addresses the verified root cause. It requires no code changes, no data migration, and immediately restores prior pipeline behavior. Query optimization is a valid alternative but carries higher complexity, longer lead time, and risk of output change.",
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "Reversing a misconfigured timeout restores a known-good state with minimal risk.",
+      "risks": [
+        {
+          "risk_id": "RISK-3115B6AD-001",
+          "category": "data_integrity",
+          "description": "If query execution time exceeds the restored 300s timeout, pipeline may still fail",
+          "potential_consequence": "Pipeline failure persists",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Monitor first pipeline run after change; if timeouts recur, investigate query runtime",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-3",
+            "EV-INV-B964DCBE-4"
+          ],
+          "uncertainty": "Unknown current query execution time with full data volume"
+        },
+        {
+          "risk_id": "RISK-3115B6AD-002",
+          "category": "compatibility",
+          "description": "Other services or pipelines may depend on the 5s timeout constraint",
+          "potential_consequence": "Unexpected downstream behavior if timeout was intentionally reduced",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Review recent config change history for intentional timeout reduction; communicate change to dependent teams",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-7",
+            "EV-INV-B964DCBE-12"
+          ],
+          "uncertainty": "No evidence found of intentional timeout reduction for other constraints"
+        }
+      ],
+      "remaining_uncertainty": "Whether the original 300s timeout was appropriate for current data volumes; no full data volume comparison evidence available"
+    },
+    "impact_assessment": {
+      "summary": "Restoring query_timeout_seconds to 300s will resolve the mart_deliveries pipeline timeout and restore successful data loading.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "mart_deliveries pipeline"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [],
+      "affected_data_products": [
+        "dw.fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "mart_deliveries pipeline",
+          "category": "pipeline_failure",
+          "description": "Pipeline aborted at 5s timeout; run-106-104 produced 0 rows processed [EV-INV-B964DCBE-6]",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-6",
+            "EV-INV-B964DCBE-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "mart_deliveries pipeline",
+          "category": "pipeline_recovery",
+          "description": "Pipeline should complete successfully with 300s timeout; rows_processed expected > 0",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-3",
+            "EV-INV-B964DCBE-12"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "dw.fact_deliveries",
+          "category": "data_freshness",
+          "description": "Whether delayed pipeline runs caused SLA lag in downstream dashboards",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Verify current value of sql_transforms.query_timeout_seconds is 5",
+        "Confirm no other pending config changes affecting sql_transforms"
+      ],
+      "steps": [
+        {
+          "step_id": "VS-3115B6AD-001",
+          "description": "Restore query_timeout_seconds to 300 in configs/current.yaml",
+          "purpose": "Revert the misconfigured timeout to pre-incident value",
+          "expected_outcome": "Pipeline query execution no longer aborted by 5s timeout",
+          "component": "sql_transforms",
+          "evidence_or_rationale": "EV-INV-B964DCBE-12 observed the change from 300 to 5"
+        },
+        {
+          "step_id": "VS-3115B6AD-002",
+          "description": "Rerun logistics_daily_mart pipeline (run-106-105 or subsequent)",
+          "purpose": "Confirm pipeline completes successfully",
+          "expected_outcome": "Status: SUCCESS; rows_processed > 0",
+          "component": "mart_deliveries pipeline",
+          "evidence_or_rationale": "Prior runs under config v42 succeeded with 150k+ rows [EV-INV-B964DCBE-3]"
+        },
+        {
+          "step_id": "VS-3115B6AD-003",
+          "description": "Monitor pipeline logs for timeout errors",
+          "purpose": "Verify no recurrence of timeout abort",
+          "expected_outcome": "No ERROR lines referencing query_timeout_seconds=5",
+          "component": "logs/pipeline.log",
+          "evidence_or_rationale": "EV-INV-B964DCBE-4 captured the timeout error"
+        }
+      ],
+      "metrics_to_monitor": [
+        "sql_transform_failure_count",
+        "rows_processed"
+      ],
+      "data_quality_checks": [
+        "Verify row counts in dw.fact_deliveries match expected volume"
+      ],
+      "compatibility_checks": [
+        "Confirm no other services rely on the 5s timeout constraint"
+      ],
+      "downstream_verification": [
+        "Check downstream dashboard data freshness metrics"
+      ],
+      "success_criteria": [
+        "Pipeline status = SUCCESS",
+        "rows_processed > 0",
+        "No timeout ERROR lines in pipeline log"
+      ],
+      "failure_criteria": [
+        "Pipeline status = FAILED with timeout error",
+        "rows_processed = 0",
+        "Timeout ERROR reappears in pipeline log"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "true",
+      "previous_known_good_state": "configs/current.yaml with sql_transforms.query_timeout_seconds: 300 (config v42)",
+      "triggers": [
+        "Pipeline fails with timeout error after change",
+        "Monitor detects sql_transform_failure_count increase"
+      ],
+      "prerequisites": [
+        "Access to configs/current.yaml",
+        "Ability to edit and commit config changes"
+      ],
+      "steps": [
+        "Revert sql_transforms.query_timeout_seconds back to 5 if change causes new failures",
+        "Escalate to investigate query runtime if 5s timeout is required",
+        "Document reason for timeout change if intentional"
+      ],
+      "data_recovery_considerations": [
+        "No data loss expected; pipeline simply reruns after config revert"
+      ],
+      "dependency_considerations": [
+        "Verify no downstream services depend on the 5s timeout constraint"
+      ],
+      "post_rollback_validation": [
+        "Confirm pipeline returns to SUCCESS status",
+        "Verify rows_processed > 0"
+      ],
+      "rollback_risks": [
+        "If 5s timeout was intentionally reduced, revert may mask underlying performance issue",
+        "Config revert requires access to config management system"
+      ],
+      "unsafe_conditions": [
+        "Applying config change without verifying it does not break other dependent pipelines",
+        "Rolling back without documenting the original reason for the timeout change"
+      ],
+      "missing_information": [
+        "Full source data volume comparison between 09:50 UTC and prior runs",
+        "Reason for config timeout change from 300s to 5s",
+        "Whether query execution time increased or timeout was simply misconfigured"
+      ]
+    },
+    "assumptions": [
+      "The config change from 300s to 5s was the direct cause of the pipeline timeout",
+      "Restoring 300s timeout will restore pipeline success without requiring query optimization"
+    ],
+    "missing_information": [
+      "Full source data volume comparison between 09:50 UTC and prior runs",
+      "Reason for config timeout change from 300s to 5s",
+      "Whether query execution time increased or timeout was simply misconfigured"
+    ],
+    "confidence": 0.45,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Confidence score 0.45 reflects unverified causal link per EV-INV-B964DCBE-12 verification_note",
+      "No full data volume comparison evidence available to confirm query runtime vs timeout",
+      "No evidence found explaining why the config timeout was changed from 300s to 5s"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 5 cited evidence ID(s) exist in INV-B964DCBE.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "3 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=LOW, items=2.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=1, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-29T16:53:59.781876Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "LOW",
+      "rationale": "Reversing a misconfigured timeout restores a known-good state with minimal risk.",
+      "risks": [
+        {
+          "risk_id": "RISK-3115B6AD-001",
+          "category": "data_integrity",
+          "description": "If query execution time exceeds the restored 300s timeout, pipeline may still fail",
+          "potential_consequence": "Pipeline failure persists",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Monitor first pipeline run after change; if timeouts recur, investigate query runtime",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-3",
+            "EV-INV-B964DCBE-4"
+          ],
+          "uncertainty": "Unknown current query execution time with full data volume"
+        },
+        {
+          "risk_id": "RISK-3115B6AD-002",
+          "category": "compatibility",
+          "description": "Other services or pipelines may depend on the 5s timeout constraint",
+          "potential_consequence": "Unexpected downstream behavior if timeout was intentionally reduced",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Review recent config change history for intentional timeout reduction; communicate change to dependent teams",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-7",
+            "EV-INV-B964DCBE-12"
+          ],
+          "uncertainty": "No evidence found of intentional timeout reduction for other constraints"
+        }
+      ],
+      "remaining_uncertainty": "Whether the original 300s timeout was appropriate for current data volumes; no full data volume comparison evidence available"
+    },
+    "impact_assessment": {
+      "summary": "Restoring query_timeout_seconds to 300s will resolve the mart_deliveries pipeline timeout and restore successful data loading.",
+      "directly_affected_components": [
+        "sql_transforms",
+        "mart_deliveries pipeline"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [],
+      "affected_data_products": [
+        "dw.fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "mart_deliveries pipeline",
+          "category": "pipeline_failure",
+          "description": "Pipeline aborted at 5s timeout; run-106-104 produced 0 rows processed [EV-INV-B964DCBE-6]",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-6",
+            "EV-INV-B964DCBE-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "mart_deliveries pipeline",
+          "category": "pipeline_recovery",
+          "description": "Pipeline should complete successfully with 300s timeout; rows_processed expected > 0",
+          "evidence_refs": [
+            "EV-INV-B964DCBE-3",
+            "EV-INV-B964DCBE-12"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "dw.fact_deliveries",
+          "category": "data_freshness",
+          "description": "Whether delayed pipeline runs caused SLA lag in downstream dashboards",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": []
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Verify current value of sql_transforms.query_timeout_seconds is 5",
+      "Confirm no other pending config changes affecting sql_transforms"
+    ],
+    "steps": [
+      {
+        "step_id": "VS-3115B6AD-001",
+        "description": "Restore query_timeout_seconds to 300 in configs/current.yaml",
+        "purpose": "Revert the misconfigured timeout to pre-incident value",
+        "expected_outcome": "Pipeline query execution no longer aborted by 5s timeout",
+        "component": "sql_transforms",
+        "evidence_or_rationale": "EV-INV-B964DCBE-12 observed the change from 300 to 5"
+      },
+      {
+        "step_id": "VS-3115B6AD-002",
+        "description": "Rerun logistics_daily_mart pipeline (run-106-105 or subsequent)",
+        "purpose": "Confirm pipeline completes successfully",
+        "expected_outcome": "Status: SUCCESS; rows_processed > 0",
+        "component": "mart_deliveries pipeline",
+        "evidence_or_rationale": "Prior runs under config v42 succeeded with 150k+ rows [EV-INV-B964DCBE-3]"
+      },
+      {
+        "step_id": "VS-3115B6AD-003",
+        "description": "Monitor pipeline logs for timeout errors",
+        "purpose": "Verify no recurrence of timeout abort",
+        "expected_outcome": "No ERROR lines referencing query_timeout_seconds=5",
+        "component": "logs/pipeline.log",
+        "evidence_or_rationale": "EV-INV-B964DCBE-4 captured the timeout error"
+      }
+    ],
+    "metrics_to_monitor": [
+      "sql_transform_failure_count",
+      "rows_processed"
+    ],
+    "data_quality_checks": [
+      "Verify row counts in dw.fact_deliveries match expected volume"
+    ],
+    "compatibility_checks": [
+      "Confirm no other services rely on the 5s timeout constraint"
+    ],
+    "downstream_verification": [
+      "Check downstream dashboard data freshness metrics"
+    ],
+    "success_criteria": [
+      "Pipeline status = SUCCESS",
+      "rows_processed > 0",
+      "No timeout ERROR lines in pipeline log"
+    ],
+    "failure_criteria": [
+      "Pipeline status = FAILED with timeout error",
+      "rows_processed = 0",
+      "Timeout ERROR reappears in pipeline log"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "true",
+    "previous_known_good_state": "configs/current.yaml with sql_transforms.query_timeout_seconds: 300 (config v42)",
+    "triggers": [
+      "Pipeline fails with timeout error after change",
+      "Monitor detects sql_transform_failure_count increase"
+    ],
+    "prerequisites": [
+      "Access to configs/current.yaml",
+      "Ability to edit and commit config changes"
+    ],
+    "steps": [
+      "Revert sql_transforms.query_timeout_seconds back to 5 if change causes new failures",
+      "Escalate to investigate query runtime if 5s timeout is required",
+      "Document reason for timeout change if intentional"
+    ],
+    "data_recovery_considerations": [
+      "No data loss expected; pipeline simply reruns after config revert"
+    ],
+    "dependency_considerations": [
+      "Verify no downstream services depend on the 5s timeout constraint"
+    ],
+    "post_rollback_validation": [
+      "Confirm pipeline returns to SUCCESS status",
+      "Verify rows_processed > 0"
+    ],
+    "rollback_risks": [
+      "If 5s timeout was intentionally reduced, revert may mask underlying performance issue",
+      "Config revert requires access to config management system"
+    ],
+    "unsafe_conditions": [
+      "Applying config change without verifying it does not break other dependent pipelines",
+      "Rolling back without documenting the original reason for the timeout change"
+    ],
+    "missing_information": [
+      "Full source data volume comparison between 09:50 UTC and prior runs",
+      "Reason for config timeout change from 300s to 5s",
+      "Whether query execution time increased or timeout was simply misconfigured"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 153676,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14518,
+      "INVESTIGATE": 51075,
+      "DIAGNOSE": 79184,
+      "RECOMMEND": 8899
+    },
+    "tool_calls": 16,
+    "evidence_provenance_count": 16,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=sql_transform | first=sql_transforms"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "compare_runs",
+          "get_git_history",
+          "get_git_diff",
+          "get_git_diff",
+          "read_sql_transform",
+          "profile_source_data",
+          "diff_config"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "get_dependencies",
+          "profile_source_data",
+          "search_pipeline_logs"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=79184"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "config_correction | verification=VERIFIED_REFERENCES | risk=LOW | tokens=8899"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-29T16:53:59.892002Z"
+}

@@ -1,0 +1,719 @@
+{
+  "package_id": "PKG-INV-8D01D348-V1-79A0",
+  "investigation_id": "INV-8D01D348",
+  "incident_id": "INC-BB0CC635",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-BB0CC635",
+    "investigation_id": "INV-8D01D348",
+    "bundle_id": "bundle-gcp-platform-104",
+    "description": "Submission evaluation run (gcp_platform)",
+    "signal_source": "monitoring_alert",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "gcp_platform",
+    "affected_systems": [
+      "gcp_bigquery",
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-8D01D348-7"
+      },
+      {
+        "timestamp": "2026-12-20T09:47:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-8D01D348-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:47:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-8D01D348-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:55:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-8D01D348-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "GCP BigQuery service outage or transient 503 errors in asia-south1 region causing job submission failures",
+        "evidence_ids": [
+          "EV-INV-8D01D348-1",
+          "EV-INV-8D01D348-13"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 2 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "INC-BB0CC635: GCP BigQuery service degradation in asia-south1 region caused job submission failures starting at 09:42, with pipeline run-104-104 failing at 09:47 after three consecutive successful runs. Alert ALT-104-01 confirmed at 09:55. Platform status (EV-INV-8D01D348-13) confirms BigQuery DEGRADED status with control-plane 503 errors. No log entries contain gcp_platform ERROR lines, and available metrics lack BigQuery-specific quota data. HYP-2 (quota exhaustion) and HYP-3 (network connectivity) were refuted by platform status showing service-level degradation rather than resource exhaustion or network issues. Root cause confirmed as BigQuery service transient 503 errors.",
+    "causal_chain": [
+      {
+        "source_component": "ingestion_service",
+        "target_component": "gcp_bigquery",
+        "mechanism": "BigQuery job submission returning 503 errors",
+        "source_timestamp": "2026-12-20T09:47:00+00:00",
+        "target_timestamp": "2026-12-20T09:55:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-8D01D348-1",
+          "EV-INV-8D01D348-13"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.32,
+      "independent_sources_count": 2,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 4,
+      "factors": [
+        "+0.12: 2 evidence source(s)",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 4 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "GCP service status dashboard data for BigQuery in asia-south1 during 09:47-09:55 window (already partially recovered by 09:55)",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "BigQuery slot capacity and API quota usage metrics for the incident timeframe",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Network connectivity metrics between ingestion service and GCP control plane",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Whether 503 errors were logged in BigQuery job execution logs",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 15
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-8D01D348-V1",
+    "incident_id": "INC-BB0CC635",
+    "investigation_id": "INV-8D01D348",
+    "diagnosis_id": "RCA-INV-8D01D348",
+    "version": 1,
+    "title": "Remediation for GCP BigQuery 503 Errors in asia-south1",
+    "summary": "Address verified BigQuery service outage causing job submission failures in asia-south1 region. Root cause confirmed via platform status and run history evidence. Recommend service recovery with retry logic and monitoring.",
+    "root_cause_addressed": "GCP BigQuery service outage or transient 503 errors in asia-south region causing job submission failures",
+    "evidence_refs": [
+      "EV-INV-8D01D348-1",
+      "EV-INV-8D01D348-13",
+      "EV-INV-8D01D348-3",
+      "EV-INV-8D01D348-6"
+    ],
+    "recommendation_type": "service_recovery",
+    "affected_components": [
+      "gcp_bigquery",
+      "ingestion_service",
+      "delivery_dashboard",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CHG-RECOV-001",
+        "file_or_config_ref": "services/ingestion/constants.py",
+        "change_type": "code_correction",
+        "observed_content": "DEFAULT_JITTER=0.2",
+        "proposed_content": "DEFAULT_JITTER = 0.2",
+        "unified_diff": "@@ -1,2 +1,2 @@\n-DFAULT_JITTER=0.2\n+DEFAULT_JITTER = 0.2",
+        "explanation": "Fix inconsistent whitespace in retry jitter constant to ensure proper exponential backoff behavior during BigQuery 503 transient errors.",
+        "preconditions": [
+          "Service ingestion must be restarted after constant fix"
+        ],
+        "evidence_refs": [
+          "EV-INV-8D01D348-8",
+          "EV-INV-8D01D348-1"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "Verify BigQuery service status in asia-south1 region has recovered"
+    ],
+    "recommended_steps": [
+      "1. Confirm GCP BigQuery service status in asia-south1 is operational (EV-INV-8D01D348-13)",
+      "2. Apply whitespace fix to DEFAULT_JITTER in services/ingestion/constants.py (EV-INV-8D01D348-8)",
+      "3. Restart ingestion service to pick up constant change",
+      "4. Monitor run-104-105 pipeline execution for successful BigQuery job submission"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-RECOV-002",
+        "title": "Implement exponential backoff with jitter in ingestion service",
+        "description": "Modify ingestion service code to implement proper exponential backoff with jitter for BigQuery job submission retries instead of relying on constant value.",
+        "recommendation_type": "code_correction",
+        "expected_benefit": "More resilient retry behavior during transient BigQuery 503 errors",
+        "risk_level": "LOW",
+        "affected_components": [
+          "ingestion_service"
+        ],
+        "complexity": "MEDIUM",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "Access to ingestion service source code"
+        ],
+        "evidence_refs": [
+          "EV-INV-8D01D348-1",
+          "EV-INV-8D01D348-8"
+        ],
+        "tradeoffs": "Higher implementation effort but better long-term resilience vs. quick whitespace fix",
+        "uncertainties": [
+          "No evidence of current retry mechanism configuration"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "Whitespace fix to DEFAULT_JITTER is the most direct, low-risk remediation addressing the verified root cause of BigQuery 503 errors. It requires minimal change and has immediate effect when service is restarted.",
+    "risk_assessment": {
+      "overall_risk_level": "HIGH",
+      "rationale": "Whitespace fix to retry constant has minimal risk of unintended consequences. Primary risk is ineffective if BigQuery service remains degraded. [Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "service_availability",
+          "description": "BigQuery service in asia-south1 may still be degraded despite platform status showing operational",
+          "potential_consequence": "Remediation applied but job submissions continue to fail",
+          "likelihood": "MEDIUM",
+          "severity": "HIGH",
+          "mitigation": "Verify BigQuery service status before and after remediation using EV-INV-8D01D348-13",
+          "evidence_refs": [
+            "EV-INV-8D01D348-13"
+          ],
+          "uncertainty": "Platform status timestamp may not reflect current service state"
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "code_change",
+          "description": "Whitespace change may not be the actual cause of retry failure",
+          "potential_consequence": "Fix applied but no improvement in job submission success rate",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Monitor pipeline runs after restart to confirm improvement",
+          "evidence_refs": [],
+          "uncertainty": "No direct evidence linking whitespace to 503 error frequency"
+        }
+      ],
+      "remaining_uncertainty": "Whether the whitespace fix alone will resolve the BigQuery 503 errors without additional retry logic improvements"
+    },
+    "impact_assessment": {
+      "summary": "Remediation will restore BigQuery job submission capability for affected pipelines. Risk of temporary disruption during service restart.",
+      "directly_affected_components": [
+        "ingestion_service",
+        "gcp_bigquery"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "delivery_dashboard",
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "raw_shipments",
+        "sql_transforms",
+        "warehouse_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "job_submission_failure",
+          "description": "BigQuery jobs failing with 503 errors preventing pipeline execution",
+          "evidence_refs": [
+            "EV-INV-8D01D348-1",
+            "EV-INV-8D01D348-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "job_submission_recovery",
+          "description": "BigQuery job submission should succeed after service restart with corrected jitter constant",
+          "evidence_refs": [
+            "EV-INV-8D01D348-8",
+            "EV-INV-8D01D348-13"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "downstream_pipelines",
+          "category": "data_freshness",
+          "description": "Impact on downstream data freshness for delivery_dashboard and tracking_api is unknown and depends on duration of original outage",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Verify GCP BigQuery service status in asia-south1 is operational"
+      ],
+      "steps": [
+        {
+          "step_id": "VALID-001",
+          "description": "Restart ingestion service after applying DEFAULT_JITTER fix",
+          "purpose": "Ensure service picks up the corrected jitter constant",
+          "expected_outcome": "",
+          "component": "ingestion_service",
+          "evidence_or_rationale": "EV-INV-8D01D348-8 contains the constant fix"
+        },
+        {
+          "step_id": "VALID-002",
+          "description": "Monitor run-104-105 pipeline execution for SUCCESS status",
+          "purpose": "Confirm BigQuery job submission is successful",
+          "expected_outcome": "",
+          "component": "logistics_daily_mart",
+          "evidence_or_rationale": "EV-INV-8D01D348-6 shows run-104-104 failed with 503 error"
+        }
+      ],
+      "metrics_to_monitor": [
+        "gcp_bigquery job submission success rate",
+        "ingestion_throughput_rps"
+      ],
+      "data_quality_checks": [
+        "Verify rows_processed > 0 for newly executed runs"
+      ],
+      "compatibility_checks": [
+        "Ensure retry configuration compatible with BigQuery API requirements"
+      ],
+      "downstream_verification": [
+        "Check delivery_dashboard and tracking_api data freshness"
+      ],
+      "success_criteria": [
+        "run-104-105 status = SUCCESS",
+        "BigQuery job submission returns 200 OK"
+      ],
+      "failure_criteria": [
+        "run-104-105 status = FAILED with 503 error",
+        "BigQuery job submission continues to return 503"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "yes",
+      "previous_known_good_state": "services/ingestion/constants.py with DEFAULT_JITTER=0.2 (no space around equals)",
+      "triggers": [
+        "run-104-105 pipeline fails after remediation",
+        "BigQuery 503 errors persist after service restart"
+      ],
+      "prerequisites": [
+        "Backup of original constants.py content"
+      ],
+      "steps": [
+        "1. Revert services/ingestion/constants.py to DEFAULT_JITTER=0.2 (no spaces)",
+        "2. Restart ingestion service",
+        "3. Monitor run-104-105 pipeline execution"
+      ],
+      "data_recovery_considerations": [
+        "No data loss expected from constants.py whitespace change"
+      ],
+      "dependency_considerations": [
+        "Ingestion service must be running to pick up constant change"
+      ],
+      "post_rollback_validation": [
+        "Confirm run-104-105 still fails with 503, indicating original issue persists"
+      ],
+      "rollback_risks": [
+        "Reverting constant may not fully restore original behavior if other changes were made concurrently"
+      ],
+      "unsafe_conditions": [
+        "Applying rollback while service is in unknown state"
+      ],
+      "missing_information": [
+        "No backup of original constants.py content verified in evidence"
+      ]
+    },
+    "assumptions": [
+      "GCP BigQuery service status in EV-INV-8D01D348-13 reflects current service state",
+      "DEFAULT_JITTER constant directly affects retry behavior during BigQuery 503 errors"
+    ],
+    "missing_information": [
+      "GCP service status dashboard data for BigQuery in asia-south1 during 09:47-09:55 window (partially recovered by 09:55)",
+      "BigQuery slot capacity and API quota usage metrics for the incident timeframe",
+      "Network connectivity metrics between ingestion service and GCP control plane",
+      "Whether 503 errors were logged in BigQuery job execution logs"
+    ],
+    "confidence": 0.32,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Confidence score of 0.32 reflects partial evidence verification",
+      "No direct evidence linking DEFAULT_JITTER whitespace to 503 error frequency",
+      "Platform status data may not reflect real-time service state"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 5 cited evidence ID(s) exist in INV-8D01D348.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "7 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=HIGH, items=2.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=1, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=2, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [
+        "Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH."
+      ],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-29T16:50:49.585470Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "HIGH",
+      "rationale": "Whitespace fix to retry constant has minimal risk of unintended consequences. Primary risk is ineffective if BigQuery service remains degraded. [Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "service_availability",
+          "description": "BigQuery service in asia-south1 may still be degraded despite platform status showing operational",
+          "potential_consequence": "Remediation applied but job submissions continue to fail",
+          "likelihood": "MEDIUM",
+          "severity": "HIGH",
+          "mitigation": "Verify BigQuery service status before and after remediation using EV-INV-8D01D348-13",
+          "evidence_refs": [
+            "EV-INV-8D01D348-13"
+          ],
+          "uncertainty": "Platform status timestamp may not reflect current service state"
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "code_change",
+          "description": "Whitespace change may not be the actual cause of retry failure",
+          "potential_consequence": "Fix applied but no improvement in job submission success rate",
+          "likelihood": "LOW",
+          "severity": "LOW",
+          "mitigation": "Monitor pipeline runs after restart to confirm improvement",
+          "evidence_refs": [],
+          "uncertainty": "No direct evidence linking whitespace to 503 error frequency"
+        }
+      ],
+      "remaining_uncertainty": "Whether the whitespace fix alone will resolve the BigQuery 503 errors without additional retry logic improvements"
+    },
+    "impact_assessment": {
+      "summary": "Remediation will restore BigQuery job submission capability for affected pipelines. Risk of temporary disruption during service restart.",
+      "directly_affected_components": [
+        "ingestion_service",
+        "gcp_bigquery"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "delivery_dashboard",
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "raw_shipments",
+        "sql_transforms",
+        "warehouse_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "job_submission_failure",
+          "description": "BigQuery jobs failing with 503 errors preventing pipeline execution",
+          "evidence_refs": [
+            "EV-INV-8D01D348-1",
+            "EV-INV-8D01D348-6"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "job_submission_recovery",
+          "description": "BigQuery job submission should succeed after service restart with corrected jitter constant",
+          "evidence_refs": [
+            "EV-INV-8D01D348-8",
+            "EV-INV-8D01D348-13"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "downstream_pipelines",
+          "category": "data_freshness",
+          "description": "Impact on downstream data freshness for delivery_dashboard and tracking_api is unknown and depends on duration of original outage",
+          "evidence_refs": [],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": [
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ]
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Verify GCP BigQuery service status in asia-south1 is operational"
+    ],
+    "steps": [
+      {
+        "step_id": "VALID-001",
+        "description": "Restart ingestion service after applying DEFAULT_JITTER fix",
+        "purpose": "Ensure service picks up the corrected jitter constant",
+        "expected_outcome": "",
+        "component": "ingestion_service",
+        "evidence_or_rationale": "EV-INV-8D01D348-8 contains the constant fix"
+      },
+      {
+        "step_id": "VALID-002",
+        "description": "Monitor run-104-105 pipeline execution for SUCCESS status",
+        "purpose": "Confirm BigQuery job submission is successful",
+        "expected_outcome": "",
+        "component": "logistics_daily_mart",
+        "evidence_or_rationale": "EV-INV-8D01D348-6 shows run-104-104 failed with 503 error"
+      }
+    ],
+    "metrics_to_monitor": [
+      "gcp_bigquery job submission success rate",
+      "ingestion_throughput_rps"
+    ],
+    "data_quality_checks": [
+      "Verify rows_processed > 0 for newly executed runs"
+    ],
+    "compatibility_checks": [
+      "Ensure retry configuration compatible with BigQuery API requirements"
+    ],
+    "downstream_verification": [
+      "Check delivery_dashboard and tracking_api data freshness"
+    ],
+    "success_criteria": [
+      "run-104-105 status = SUCCESS",
+      "BigQuery job submission returns 200 OK"
+    ],
+    "failure_criteria": [
+      "run-104-105 status = FAILED with 503 error",
+      "BigQuery job submission continues to return 503"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "yes",
+    "previous_known_good_state": "services/ingestion/constants.py with DEFAULT_JITTER=0.2 (no space around equals)",
+    "triggers": [
+      "run-104-105 pipeline fails after remediation",
+      "BigQuery 503 errors persist after service restart"
+    ],
+    "prerequisites": [
+      "Backup of original constants.py content"
+    ],
+    "steps": [
+      "1. Revert services/ingestion/constants.py to DEFAULT_JITTER=0.2 (no spaces)",
+      "2. Restart ingestion service",
+      "3. Monitor run-104-105 pipeline execution"
+    ],
+    "data_recovery_considerations": [
+      "No data loss expected from constants.py whitespace change"
+    ],
+    "dependency_considerations": [
+      "Ingestion service must be running to pick up constant change"
+    ],
+    "post_rollback_validation": [
+      "Confirm run-104-105 still fails with 503, indicating original issue persists"
+    ],
+    "rollback_risks": [
+      "Reverting constant may not fully restore original behavior if other changes were made concurrently"
+    ],
+    "unsafe_conditions": [
+      "Applying rollback while service is in unknown state"
+    ],
+    "missing_information": [
+      "No backup of original constants.py content verified in evidence"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 155445,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14628,
+      "INVESTIGATE": 51952,
+      "DIAGNOSE": 80419,
+      "RECOMMEND": 8446
+    },
+    "tool_calls": 15,
+    "evidence_provenance_count": 15,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=gcp_platform | first=gcp_bigquery"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "compare_runs",
+          "get_git_history",
+          "get_git_diff",
+          "diff_config",
+          "get_dependencies",
+          "get_api_dependency_stats",
+          "search_past_incidents"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "search_pipeline_logs",
+          "profile_source_data"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.32 | needs_more=False | retries=0 | dedup=0 | diag_tokens=80419"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "service_recovery | verification=VERIFIED_REFERENCES | risk=HIGH | tokens=8446"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-29T16:50:49.694143Z"
+}

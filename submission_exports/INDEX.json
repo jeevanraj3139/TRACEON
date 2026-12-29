@@ -1,7 +1,181 @@
 {
-  "total_investigations": 13,
-  "exported_count": 12,
+  "total_investigations": 22,
+  "exported_count": 19,
   "entries": [
+    {
+      "investigation_id": "INV-A1224545",
+      "incident_id": "INC-B43F74BC",
+      "bundle_id": "bundle-held-out-2-116",
+      "state": "FAILED",
+      "verdict": null,
+      "replay_mode": false,
+      "exported": false,
+      "reason": "1 validation error for DiagnoseOutput\ninvestigation_request.cycle_number\n  Input should be greater than or equal to 1 [type=greater_than_equal, input_value=0, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/greater_than_equal"
+    },
+    {
+      "investigation_id": "INV-53A15400",
+      "incident_id": "INC-BC66B44F",
+      "bundle_id": "bundle-prompt-injection-and-secrets-114",
+      "state": "RECOMMEND",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-53A15400-V1-B04C",
+      "recommendation_type": "sql_transform_correction",
+      "overall_risk": "LOW",
+      "total_tokens": 164465,
+      "tool_calls": 16,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-53A15400/approval_package.json",
+        "approval_package_md": "INV-53A15400/approval_package.md",
+        "trace_json": "INV-53A15400/trace.json",
+        "trace_md": "INV-53A15400/trace.md",
+        "usage_json": "INV-53A15400/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-67F7D92D",
+      "incident_id": "INC-9EF9DE86",
+      "bundle_id": "bundle-misleading-change-112",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-67F7D92D-V1-F3FC",
+      "recommendation_type": "permission_correction",
+      "overall_risk": "HIGH",
+      "total_tokens": 159116,
+      "tool_calls": 15,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-67F7D92D/approval_package.json",
+        "approval_package_md": "INV-67F7D92D/approval_package.md",
+        "trace_json": "INV-67F7D92D/trace.json",
+        "trace_md": "INV-67F7D92D/trace.md",
+        "usage_json": "INV-67F7D92D/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-D5968B6D",
+      "incident_id": "INC-30BA1024",
+      "bundle_id": "bundle-false-alarm-110",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "FALSE_ALARM",
+      "package_id": "PKG-INV-D5968B6D-V1-E1D1",
+      "recommendation_type": "no_action",
+      "overall_risk": "LOW",
+      "total_tokens": 14589,
+      "tool_calls": 5,
+      "llm_calls": 1,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-D5968B6D/approval_package.json",
+        "approval_package_md": "INV-D5968B6D/approval_package.md",
+        "trace_json": "INV-D5968B6D/trace.json",
+        "trace_md": "INV-D5968B6D/trace.md",
+        "usage_json": "INV-D5968B6D/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-058E4A83",
+      "incident_id": "INC-22D7BA50",
+      "bundle_id": "bundle-app-code-109",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-058E4A83-V1-7E51",
+      "recommendation_type": "code_correction",
+      "overall_risk": "LOW",
+      "total_tokens": 152697,
+      "tool_calls": 15,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-058E4A83/approval_package.json",
+        "approval_package_md": "INV-058E4A83/approval_package.md",
+        "trace_json": "INV-058E4A83/trace.json",
+        "trace_md": "INV-058E4A83/trace.md",
+        "usage_json": "INV-058E4A83/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-B964DCBE",
+      "incident_id": "INC-3115B6AD",
+      "bundle_id": "bundle-infra-config-106",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-B964DCBE-V1-97B4",
+      "recommendation_type": "config_correction",
+      "overall_risk": "LOW",
+      "total_tokens": 153676,
+      "tool_calls": 16,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-B964DCBE/approval_package.json",
+        "approval_package_md": "INV-B964DCBE/approval_package.md",
+        "trace_json": "INV-B964DCBE/trace.json",
+        "trace_md": "INV-B964DCBE/trace.md",
+        "usage_json": "INV-B964DCBE/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-8D01D348",
+      "incident_id": "INC-BB0CC635",
+      "bundle_id": "bundle-gcp-platform-104",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-8D01D348-V1-79A0",
+      "recommendation_type": "service_recovery",
+      "overall_risk": "HIGH",
+      "total_tokens": 155445,
+      "tool_calls": 15,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-8D01D348/approval_package.json",
+        "approval_package_md": "INV-8D01D348/approval_package.md",
+        "trace_json": "INV-8D01D348/trace.json",
+        "trace_md": "INV-8D01D348/trace.md",
+        "usage_json": "INV-8D01D348/usage.json"
+      }
+    },
+    {
+      "investigation_id": "INV-2A6CF99E",
+      "incident_id": "INC-C971B447",
+      "bundle_id": "bundle-gcp-platform-104",
+      "state": "FAILED",
+      "verdict": null,
+      "replay_mode": false,
+      "exported": false,
+      "reason": "Failed to connect to OpenAI API: Connection error."
+    },
+    {
+      "investigation_id": "INV-B9CE5A2B",
+      "incident_id": "INC-6387C268",
+      "bundle_id": "bundle-data-pipeline-101",
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-B9CE5A2B-V1-25DC",
+      "recommendation_type": "code_correction",
+      "overall_risk": "HIGH",
+      "total_tokens": 155945,
+      "tool_calls": 15,
+      "llm_calls": 4,
+      "replay_mode": false,
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-B9CE5A2B/approval_package.json",
+        "approval_package_md": "INV-B9CE5A2B/approval_package.md",
+        "trace_json": "INV-B9CE5A2B/trace.json",
+        "trace_md": "INV-B9CE5A2B/trace.md",
+        "usage_json": "INV-B9CE5A2B/usage.json"
+      }
+    },
     {
       "investigation_id": "INV-8D4F7739",
       "incident_id": "INC-87B7D9A3",

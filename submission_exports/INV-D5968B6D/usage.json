@@ -1,0 +1,31 @@
+{
+  "investigation_id": "INV-D5968B6D",
+  "incident_id": "INC-30BA1024",
+  "bundle_id": "bundle-false-alarm-110",
+  "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "prompt_version": "crewai-v1.0",
+  "config_hash": "1802dee637bb",
+  "replay_mode": false,
+  "budget_config": {
+    "max_tool_calls": 18,
+    "max_llm_calls": 28,
+    "max_tokens": 300000,
+    "diagnose_reserve_tokens": 60000,
+    "recommend_reserve_tokens": 40000,
+    "max_seconds": 300
+  },
+  "budget_usage": {
+    "tool_calls": 5,
+    "llm_calls": 1,
+    "tokens": 14589,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14589
+    },
+    "elapsed_seconds": 35.552,
+    "exhausted": false,
+    "exhausted_reason": null
+  },
+  "retries": [],
+  "execution_allowed": false,
+  "changes_applied": false
+}

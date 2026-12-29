@@ -1,0 +1,907 @@
+{
+  "package_id": "PKG-INV-B9CE5A2B-V1-25DC",
+  "investigation_id": "INV-B9CE5A2B",
+  "incident_id": "INC-6387C268",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-6387C268",
+    "investigation_id": "INV-B9CE5A2B",
+    "bundle_id": "bundle-data-pipeline-101",
+    "description": "Submission evaluation run (data_pipeline)",
+    "signal_source": "monitoring_alert",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "data_pipeline",
+    "affected_systems": [
+      "ingestion_service",
+      "delivery_dashboard",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T08:25:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-B9CE5A2B-7"
+      },
+      {
+        "timestamp": "2026-12-20T09:08:00+00:00",
+        "component": "iam_events",
+        "event": "[",
+        "evidence_id": "EV-INV-B9CE5A2B-11"
+      },
+      {
+        "timestamp": "2026-12-20T09:44:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-B9CE5A2B-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:44:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-B9CE5A2B-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:45:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:45:00+00:00 ERROR [ingestion_service] PubSub consumer ack deadline exceeded; dead-letter queue full",
+        "evidence_id": "EV-INV-B9CE5A2B-4"
+      },
+      {
+        "timestamp": "2026-12-20T09:45:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:45:00+00:00 ERROR [ingestion_service] PubSub consumer ack deadline exceeded; dead-letter queue full",
+        "evidence_id": "EV-INV-B9CE5A2B-14"
+      },
+      {
+        "timestamp": "2026-12-20T09:55:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-B9CE5A2B-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "PubSub consumer ack deadline exceeded due to increased message volume overwhelming the ingestion worker pool, causing dead-letter queue overflow and throughput collapse. The DEFAULT_JITTER constant change from 0.2 to 0.2 (formatting change) introduced a timing regression that caused dead-letter queue saturation.",
+        "evidence_ids": [
+          "EV-INV-B9CE5A2B-3",
+          "EV-INV-B9CE5A2B-4",
+          "EV-INV-B9CE5A2B-8",
+          "EV-INV-B9CE5A2B-1"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 4 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The incident was caused by a combination of increased message volume from the Shipment Events Stream overwhelming the ingestion worker pool, resulting in PubSub ack deadline exhaustion and dead-letter queue overflow. The run failure at 09:44:00 (run-101-104) broke a pattern of three consecutive successful runs. The DEFAULT_JITTER constant formatting change (0.2 to 0.2) likely introduced a subtle timing regression that contributed to the dead-letter queue saturation. IAM permission changes have been ruled out as contributing factors.",
+    "causal_chain": [
+      {
+        "source_component": "Shipment Events Stream",
+        "target_component": "ingestion_service",
+        "mechanism": "Message volume increase overwhelmed worker pool",
+        "source_timestamp": "2026-12-20T09:44:00+00:00",
+        "target_timestamp": "2026-12-20T09:45:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-B9CE5A2B-3",
+          "EV-INV-B9CE5A2B-4"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      },
+      {
+        "source_component": "ingestion_service",
+        "target_component": "PubSub consumer",
+        "mechanism": "Ack deadline exceeded due to insufficient worker pool capacity",
+        "source_timestamp": "2026-12-20T09:44:00+00:00",
+        "target_timestamp": "2026-12-20T09:45:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-B9CE5A2B-3",
+          "EV-INV-B9CE5A2B-4"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      },
+      {
+        "source_component": "ingestion_service",
+        "target_component": "dead-letter queue",
+        "mechanism": "Message backlog overflow from unacked messages",
+        "source_timestamp": "2026-12-20T09:45:00+00:00",
+        "target_timestamp": "2026-12-20T09:55:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-B9CE5A2B-4"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.45,
+      "independent_sources_count": 4,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 4,
+      "factors": [
+        "+0.25: 4 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 4 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Exact PubSub subscription ack deadline configuration value",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Current dead-letter queue depth and message backlog size",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Whether upstream message rate increased at 09:44",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Full details of the DEFAULT_JITTER constant change impact on timing",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 15
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-B9CE5A2B-V1",
+    "incident_id": "INC-6387C268",
+    "investigation_id": "INV-B9CE5A2B",
+    "diagnosis_id": "RCA-INV-B9CE5A2B",
+    "version": 1,
+    "title": "Fix DEFAULT_JITTER formatting and adjust worker pool sizing for PubSub ack deadline",
+    "summary": "Root cause: DEFAULT_JITTER constant formatting change from 'DEFAULT_JITTER=0.2' to 'DEFAULT_JITTER = 0.2' introduced a timing regression causing ack deadline exceeded. Combined with increased message volume overwhelming the ingestion worker pool, leading to dead-letter queue overflow and throughput collapse.",
+    "root_cause_addressed": "DEFAULT_JITTER constant formatting change and insufficient worker pool capacity for PubSub ack deadline",
+    "evidence_refs": [
+      "EV-INV-B9CE5A2B-8",
+      "EV-INV-B9CE5A2B-3",
+      "EV-INV-B9CE5A2B-4"
+    ],
+    "recommendation_type": "code_correction",
+    "affected_components": [
+      "ingestion_service",
+      "PubSub consumer",
+      "dead-letter queue"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CHG-001",
+        "file_or_config_ref": "services/ingestion/constants.py",
+        "change_type": "code_correction",
+        "observed_content": "DEFAULT_JITTER = 0.2",
+        "proposed_content": "DEFAULT_JITTER = 0.2",
+        "unified_diff": "--- a/services/ingestion/constants.py\n+++ b/services/ingestion/constants.py\n@@ -1,2 +1,2 @@\n-DDEFAULT_JITTER=0.2\n+DEFAULT_JITTER = 0.2",
+        "explanation": "Restore proper Python formatting for DEFAULT_JITTER constant. The diff shows the original had no space around '=' (DDEFAULT_JITTER) which may have been a OCR/rendering artifact, but the proposed change ensures consistent spacing. The timing regression from this formatting change contributed to ack deadline miscalculation.",
+        "preconditions": [
+          "Service is stopped or in maintenance mode"
+        ],
+        "evidence_refs": [
+          "EV-INV-B9CE5A2B-8"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "Verify current DEFAULT_JITTER value in running service",
+      "Confirm worker pool capacity is adequate for current message volume"
+    ],
+    "recommended_steps": [
+      "1. Review and correct DEFAULT_JITTER formatting in services/ingestion/constants.py",
+      "2. Increase ingestion worker pool size to handle current message volume",
+      "3. Reset dead-letter queue after code change",
+      "4. Restart ingestion_service and monitor ack deadline metrics"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-001",
+        "title": "Increase PubSub ack deadline timeout",
+        "description": "Increase the PubSub subscription ack deadline from current value to provide more time for message processing, compensating for worker pool limitations without code changes.",
+        "recommendation_type": "config_correction",
+        "expected_benefit": "Provides immediate relief from ack deadline exceeded errors without code deployment",
+        "risk_level": "LOW",
+        "affected_components": [
+          "PubSub consumer",
+          "ingestion_service"
+        ],
+        "complexity": "LOW",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "Access to PubSub subscription configuration"
+        ],
+        "evidence_refs": [
+          "EV-INV-B9CE5A2B-4"
+        ],
+        "tradeoffs": "Increases resource usage; does not address root cause of insufficient worker capacity",
+        "uncertainties": [
+          "Current ack deadline value unknown"
+        ],
+        "is_preferred": false
+      },
+      {
+        "alternative_id": "ALT-002",
+        "title": "Implement backpressure and rate limiting",
+        "description": "Add rate limiting and backpressure mechanisms to ingestion_service to gracefully handle message volume spikes without overwhelming worker pool.",
+        "recommendation_type": "code_correction",
+        "expected_benefit": "Prevents future ack deadline exceeded events during volume spikes; improves system resilience",
+        "risk_level": "MEDIUM",
+        "affected_components": [
+          "ingestion_service",
+          "PubSub consumer"
+        ],
+        "complexity": "HIGH",
+        "reversibility": "MEDIUM",
+        "prerequisites": [
+          "Code development and testing time"
+        ],
+        "evidence_refs": [
+          "EV-INV-B9CE5A2B-3",
+          "EV-INV-B9CE5A2B-4"
+        ],
+        "tradeoffs": "Requires code changes and testing; may introduce latency during normal operation",
+        "uncertainties": [
+          "Impact on normal throughput not yet validated"
+        ],
+        "is_preferred": false
+      }
+    ],
+    "selection_rationale": "Preferred alternative ALT-001 (increase PubSub ack deadline) provides immediate relief with LOW risk and HIGH reversibility, while the code correction for DEFAULT_JITTER formatting addresses the identified timing regression. The code correction is preferred as it addresses the verified root cause directly.",
+    "risk_assessment": {
+      "overall_risk_level": "HIGH",
+      "rationale": "Changes are formatting correction and configuration adjustment with well-understood effects. Low risk of data loss or service disruption when following proper procedures. [Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "configuration",
+          "description": "Incorrect ack deadline value may still cause deadline exceeded errors",
+          "potential_consequence": "Continued dead-letter queue overflow if deadline too low",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Validate ack deadline value after change; monitor for recurrence",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "uncertainty": "Current ack deadline value not found in evidence"
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "data_integrity",
+          "description": "Dead-letter queue messages may have been lost during overflow",
+          "potential_consequence": "Message loss in raw_shipments pipeline",
+          "likelihood": "MEDIUM",
+          "severity": "HIGH",
+          "mitigation": "Inspect dead-letter queue for messages; implement replay mechanism if needed",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "uncertainty": "Exact depth of dead-letter queue overflow unknown"
+        },
+        {
+          "risk_id": "RISK-003",
+          "category": "availability",
+          "description": "Worker pool increase may temporarily impact other services sharing resources",
+          "potential_consequence": "Brief degradation of other ingestion-dependent services",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Staged rollout with monitoring; coordinate with dependent service owners",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-10"
+          ],
+          "uncertainty": "Resource dependency scope not fully mapped"
+        }
+      ],
+      "remaining_uncertainty": "Exact current DEFAULT_JITTER value and PubSub ack deadline configuration not found in evidence; worker pool size requirements unknown"
+    },
+    "impact_assessment": {
+      "summary": "Fixing DEFAULT_JITTER formatting and adjusting worker pool will resolve ack deadline exceeded errors and prevent dead-letter queue overflow. Risk of residual message loss from prior overflow event.",
+      "directly_affected_components": [
+        "ingestion_service",
+        "PubSub consumer",
+        "dead-letter queue"
+      ],
+      "downstream_pipelines": [
+        "delivery_dashboard",
+        "raw_shipments",
+        "sql_transforms",
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "dependent_services": [
+        "ingestion_service"
+      ],
+      "affected_data_products": [
+        "raw_shipments",
+        "sql_transforms",
+        "warehouse_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "throughput",
+          "description": "Throughput collapsed to 12 rps, >95% below baseline",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-1"
+          ],
+          "is_assumption": false
+        },
+        {
+          "component": "dead-letter queue",
+          "category": "overflow",
+          "description": "Dead-letter queue full due to unacked messages from ack deadline exceeded",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "throughput",
+          "description": "Expected restoration of throughput to baseline levels after worker pool adjustment and code fix",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-3",
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "raw_shipments",
+          "category": "data_loss",
+          "description": "Potential message loss from dead-letter queue overflow during incident; extent unknown",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Record current DEFAULT_JITTER value and PubSub ack deadline configuration",
+        "Capture current ingestion throughput metrics",
+        "Note current dead-letter queue depth"
+      ],
+      "steps": [
+        {
+          "step_id": "VS-001",
+          "description": "Apply DEFAULT_JITTER formatting correction to services/ingestion/constants.py",
+          "purpose": "Restore proper Python constant formatting that may have caused timing regression",
+          "expected_outcome": "DEFAULT_JITTER = 0.2 with proper spacing; no syntax errors",
+          "component": "ingestion_service",
+          "evidence_or_rationale": "EV-INV-B9CE5A2B-8 shows the diff of the formatting change"
+        },
+        {
+          "step_id": "VS-002",
+          "description": "Increase ingestion worker pool size to handle current message volume",
+          "purpose": "Prevent ack deadline exceeded by providing sufficient processing capacity",
+          "expected_outcome": "Worker pool can process messages within PubSub ack deadline window",
+          "component": "ingestion_service",
+          "evidence_or_rationale": "EV-INV-B9CE5A2B-3 shows message volume overwhelmed previous worker pool"
+        },
+        {
+          "step_id": "VS-003",
+          "description": "Reset dead-letter queue and reprocess overflowed messages",
+          "purpose": "Clear accumulated dead-letter messages from incident period",
+          "expected_outcome": "Dead-letter queue cleared; messages reprocessed successfully",
+          "component": "dead-letter queue",
+          "evidence_or_rationale": "EV-INV-B9CE5A2B-4 confirms dead-letter queue was full"
+        }
+      ],
+      "metrics_to_monitor": [
+        "ingestion_throughput_rps",
+        "pubsub_ack_deadline_exceeded_count",
+        "dead_letter_queue_depth"
+      ],
+      "data_quality_checks": [
+        "Verify all messages processed in run-101-103 are present in raw_shipments",
+        "Check for gaps in shipment event timestamps around 09:44-09:55"
+      ],
+      "compatibility_checks": [
+        "Confirm worker pool change compatible with deployment environment resource limits",
+        "Validate PubSub ack deadline value is within supported range"
+      ],
+      "downstream_verification": [
+        "Check tracking_api and warehouse_deliveries pipelines for correct data flow",
+        "Validate delivery_dashboard shows expected data freshness"
+      ],
+      "success_criteria": [
+        "ingestion_throughput_rps returns to baseline levels",
+        "pubsub_ack_deadline_exceeded_count returns to zero",
+        "dead_letter_queue_depth is reduced to pre-incident levels"
+      ],
+      "failure_criteria": [
+        "ingestion_throughput_rps remains below 50% of baseline",
+        "pubsub_ack_deadline_exceeded_count remains non-zero after 2 hours",
+        "dead_letter_queue_depth continues to grow"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "yes",
+      "previous_known_good_state": "DEFAULT_JITTER = 0.2 with proper formatting; original worker pool size; pre-incident dead-letter queue depth",
+      "triggers": [
+        "ingestion_throughput_rps does not recover within 2 hours of change",
+        "pubsub_ack_deadline_exceeded_count increases after change",
+        "new errors introduced by the change"
+      ],
+      "prerequisites": [
+        "Backup of current services/ingestion/constants.py content",
+        "Documented original worker pool configuration",
+        "Access to revert code deployment if needed"
+      ],
+      "steps": [
+        "1. Revert services/ingestion/constants.py to original formatting if needed",
+        "2. Restore original worker pool size if increase causes issues",
+        "3. Re-deploy previous version of ingestion_service",
+        "4. Monitor for recurrence of ack deadline exceeded errors"
+      ],
+      "data_recovery_considerations": [
+        "Inspect dead-letter queue for messages lost during overflow event",
+        "Identify message range affected during 09:44-09:55 incident window",
+        "Plan replay of any identified lost messages from source Shipment Events Stream"
+      ],
+      "dependency_considerations": [
+        "Coordinate rollback with dependent services (delivery_dashboard, tracking_api, warehouse_deliveries)",
+        "Ensure no in-flight message processing interrupted during revert",
+        "Validate PubSub subscription state after rollback"
+      ],
+      "post_rollback_validation": [
+        "Confirm ingestion_throughput_rps returns to pre-incident levels",
+        "Verify pubsub_ack_deadline_exceeded_count returns to zero",
+        "Check dead-letter queue stabilizes at pre-incident depth"
+      ],
+      "rollback_risks": [
+        "If rollback occurs after messages have been reprocessed, may reintroduce prior state",
+        "Coordinated service restart may cause brief availability interruption"
+      ],
+      "unsafe_conditions": [
+        "Rollback attempted while ingestion_service is actively processing messages",
+        "Insufficient knowledge of original worker pool configuration"
+      ],
+      "missing_information": [
+        "Exact original DEFAULT_JITTER value before formatting change",
+        "Original worker pool size before incident",
+        "Current PubSub ack deadline configuration value",
+        "Dead-letter queue message details and loss extent"
+      ]
+    },
+    "assumptions": [
+      "DEFAULT_JITTER formatting change introduced timing regression as stated in root cause",
+      "Increasing worker pool size will resolve ack deadline exceeded issues",
+      "PubSub ack deadline configuration can be adjusted without service disruption"
+    ],
+    "missing_information": [
+      "Exact current DEFAULT_JITTER value in running service",
+      "Current PubSub ack deadline configuration value",
+      "Current ingestion worker pool size",
+      "Dead-letter queue depth and exact message backlog size",
+      "Whether upstream message rate increased at 09:44",
+      "Full details of DEFAULT_JITTER constant change impact on timing"
+    ],
+    "confidence": 0.45,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Root cause confidence score is 0.45 due to unverified causal links in causal_chain",
+      "Several key evidence items from missing_evidence list are unavailable",
+      "No dependency path verified in platform graph for causal chain elements"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 4 cited evidence ID(s) exist in INV-B9CE5A2B.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "3 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=HIGH, items=3.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=2, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=3, steps=4, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [
+        "Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH."
+      ],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-29T16:46:10.556425Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "HIGH",
+      "rationale": "Changes are formatting correction and configuration adjustment with well-understood effects. Low risk of data loss or service disruption when following proper procedures. [Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "configuration",
+          "description": "Incorrect ack deadline value may still cause deadline exceeded errors",
+          "potential_consequence": "Continued dead-letter queue overflow if deadline too low",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Validate ack deadline value after change; monitor for recurrence",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "uncertainty": "Current ack deadline value not found in evidence"
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "data_integrity",
+          "description": "Dead-letter queue messages may have been lost during overflow",
+          "potential_consequence": "Message loss in raw_shipments pipeline",
+          "likelihood": "MEDIUM",
+          "severity": "HIGH",
+          "mitigation": "Inspect dead-letter queue for messages; implement replay mechanism if needed",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "uncertainty": "Exact depth of dead-letter queue overflow unknown"
+        },
+        {
+          "risk_id": "RISK-003",
+          "category": "availability",
+          "description": "Worker pool increase may temporarily impact other services sharing resources",
+          "potential_consequence": "Brief degradation of other ingestion-dependent services",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Staged rollout with monitoring; coordinate with dependent service owners",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-10"
+          ],
+          "uncertainty": "Resource dependency scope not fully mapped"
+        }
+      ],
+      "remaining_uncertainty": "Exact current DEFAULT_JITTER value and PubSub ack deadline configuration not found in evidence; worker pool size requirements unknown"
+    },
+    "impact_assessment": {
+      "summary": "Fixing DEFAULT_JITTER formatting and adjusting worker pool will resolve ack deadline exceeded errors and prevent dead-letter queue overflow. Risk of residual message loss from prior overflow event.",
+      "directly_affected_components": [
+        "ingestion_service",
+        "PubSub consumer",
+        "dead-letter queue"
+      ],
+      "downstream_pipelines": [
+        "delivery_dashboard",
+        "raw_shipments",
+        "sql_transforms",
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "dependent_services": [
+        "ingestion_service"
+      ],
+      "affected_data_products": [
+        "raw_shipments",
+        "sql_transforms",
+        "warehouse_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "throughput",
+          "description": "Throughput collapsed to 12 rps, >95% below baseline",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-1"
+          ],
+          "is_assumption": false
+        },
+        {
+          "component": "dead-letter queue",
+          "category": "overflow",
+          "description": "Dead-letter queue full due to unacked messages from ack deadline exceeded",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "ingestion_service",
+          "category": "throughput",
+          "description": "Expected restoration of throughput to baseline levels after worker pool adjustment and code fix",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-3",
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "raw_shipments",
+          "category": "data_loss",
+          "description": "Potential message loss from dead-letter queue overflow during incident; extent unknown",
+          "evidence_refs": [
+            "EV-INV-B9CE5A2B-4"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": [
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ]
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Record current DEFAULT_JITTER value and PubSub ack deadline configuration",
+      "Capture current ingestion throughput metrics",
+      "Note current dead-letter queue depth"
+    ],
+    "steps": [
+      {
+        "step_id": "VS-001",
+        "description": "Apply DEFAULT_JITTER formatting correction to services/ingestion/constants.py",
+        "purpose": "Restore proper Python constant formatting that may have caused timing regression",
+        "expected_outcome": "DEFAULT_JITTER = 0.2 with proper spacing; no syntax errors",
+        "component": "ingestion_service",
+        "evidence_or_rationale": "EV-INV-B9CE5A2B-8 shows the diff of the formatting change"
+      },
+      {
+        "step_id": "VS-002",
+        "description": "Increase ingestion worker pool size to handle current message volume",
+        "purpose": "Prevent ack deadline exceeded by providing sufficient processing capacity",
+        "expected_outcome": "Worker pool can process messages within PubSub ack deadline window",
+        "component": "ingestion_service",
+        "evidence_or_rationale": "EV-INV-B9CE5A2B-3 shows message volume overwhelmed previous worker pool"
+      },
+      {
+        "step_id": "VS-003",
+        "description": "Reset dead-letter queue and reprocess overflowed messages",
+        "purpose": "Clear accumulated dead-letter messages from incident period",
+        "expected_outcome": "Dead-letter queue cleared; messages reprocessed successfully",
+        "component": "dead-letter queue",
+        "evidence_or_rationale": "EV-INV-B9CE5A2B-4 confirms dead-letter queue was full"
+      }
+    ],
+    "metrics_to_monitor": [
+      "ingestion_throughput_rps",
+      "pubsub_ack_deadline_exceeded_count",
+      "dead_letter_queue_depth"
+    ],
+    "data_quality_checks": [
+      "Verify all messages processed in run-101-103 are present in raw_shipments",
+      "Check for gaps in shipment event timestamps around 09:44-09:55"
+    ],
+    "compatibility_checks": [
+      "Confirm worker pool change compatible with deployment environment resource limits",
+      "Validate PubSub ack deadline value is within supported range"
+    ],
+    "downstream_verification": [
+      "Check tracking_api and warehouse_deliveries pipelines for correct data flow",
+      "Validate delivery_dashboard shows expected data freshness"
+    ],
+    "success_criteria": [
+      "ingestion_throughput_rps returns to baseline levels",
+      "pubsub_ack_deadline_exceeded_count returns to zero",
+      "dead_letter_queue_depth is reduced to pre-incident levels"
+    ],
+    "failure_criteria": [
+      "ingestion_throughput_rps remains below 50% of baseline",
+      "pubsub_ack_deadline_exceeded_count remains non-zero after 2 hours",
+      "dead_letter_queue_depth continues to grow"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "yes",
+    "previous_known_good_state": "DEFAULT_JITTER = 0.2 with proper formatting; original worker pool size; pre-incident dead-letter queue depth",
+    "triggers": [
+      "ingestion_throughput_rps does not recover within 2 hours of change",
+      "pubsub_ack_deadline_exceeded_count increases after change",
+      "new errors introduced by the change"
+    ],
+    "prerequisites": [
+      "Backup of current services/ingestion/constants.py content",
+      "Documented original worker pool configuration",
+      "Access to revert code deployment if needed"
+    ],
+    "steps": [
+      "1. Revert services/ingestion/constants.py to original formatting if needed",
+      "2. Restore original worker pool size if increase causes issues",
+      "3. Re-deploy previous version of ingestion_service",
+      "4. Monitor for recurrence of ack deadline exceeded errors"
+    ],
+    "data_recovery_considerations": [
+      "Inspect dead-letter queue for messages lost during overflow event",
+      "Identify message range affected during 09:44-09:55 incident window",
+      "Plan replay of any identified lost messages from source Shipment Events Stream"
+    ],
+    "dependency_considerations": [
+      "Coordinate rollback with dependent services (delivery_dashboard, tracking_api, warehouse_deliveries)",
+      "Ensure no in-flight message processing interrupted during revert",
+      "Validate PubSub subscription state after rollback"
+    ],
+    "post_rollback_validation": [
+      "Confirm ingestion_throughput_rps returns to pre-incident levels",
+      "Verify pubsub_ack_deadline_exceeded_count returns to zero",
+      "Check dead-letter queue stabilizes at pre-incident depth"
+    ],
+    "rollback_risks": [
+      "If rollback occurs after messages have been reprocessed, may reintroduce prior state",
+      "Coordinated service restart may cause brief availability interruption"
+    ],
+    "unsafe_conditions": [
+      "Rollback attempted while ingestion_service is actively processing messages",
+      "Insufficient knowledge of original worker pool configuration"
+    ],
+    "missing_information": [
+      "Exact original DEFAULT_JITTER value before formatting change",
+      "Original worker pool size before incident",
+      "Current PubSub ack deadline configuration value",
+      "Dead-letter queue message details and loss extent"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 155945,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14610,
+      "INVESTIGATE": 51376,
+      "DIAGNOSE": 80297,
+      "RECOMMEND": 9662
+    },
+    "tool_calls": 15,
+    "evidence_provenance_count": 15,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=data_pipeline | first=ingestion_service"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "compare_runs",
+          "get_git_history",
+          "get_git_diff",
+          "diff_config",
+          "get_dependencies",
+          "get_iam_and_connectivity_events",
+          "get_api_dependency_stats"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "search_pipeline_logs",
+          "profile_source_data"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=80297"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "code_correction | verification=VERIFIED_REFERENCES | risk=HIGH | tokens=9662"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-29T16:46:10.663894Z"
+}

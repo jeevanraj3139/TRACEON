@@ -1,0 +1,763 @@
+{
+  "package_id": "PKG-INV-67F7D92D-V1-F3FC",
+  "investigation_id": "INV-67F7D92D",
+  "incident_id": "INC-9EF9DE86",
+  "version": 1,
+  "status": "AWAITING_HUMAN_APPROVAL",
+  "incident_summary": {
+    "incident_id": "INC-9EF9DE86",
+    "investigation_id": "INV-67F7D92D",
+    "bundle_id": "bundle-misleading-change-112",
+    "description": "Submission evaluation run (misleading_change)",
+    "signal_source": "monitoring_alert",
+    "severity": "SEV2",
+    "classification": "REAL_INCIDENT",
+    "failure_domain": "auth_connectivity",
+    "affected_systems": [
+      "auth_iam",
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ],
+    "timeline": [
+      {
+        "timestamp": "2026-12-20T09:40:00+00:00",
+        "component": "iam_events",
+        "event": "[",
+        "evidence_id": "EV-INV-67F7D92D-6"
+      },
+      {
+        "timestamp": "2026-12-20T09:42:00+00:00",
+        "component": "git_history",
+        "event": "[",
+        "evidence_id": "EV-INV-67F7D92D-7"
+      },
+      {
+        "timestamp": "2026-12-20T09:44:00+00:00",
+        "component": "run_history",
+        "event": "[",
+        "evidence_id": "EV-INV-67F7D92D-3"
+      },
+      {
+        "timestamp": "2026-12-20T09:44:00+00:00",
+        "component": "run_compare",
+        "event": "{",
+        "evidence_id": "EV-INV-67F7D92D-11"
+      },
+      {
+        "timestamp": "2026-12-20T09:45:00+00:00",
+        "component": "pipeline_log",
+        "event": "L4: 2026-12-20T09:45:00+00:00 ERROR [sql_transforms] 403 IAM permission denied for sa-dbt-runner",
+        "evidence_id": "EV-INV-67F7D92D-15"
+      },
+      {
+        "timestamp": "2026-12-20T09:55:00+00:00",
+        "component": "alerts",
+        "event": "[",
+        "evidence_id": "EV-INV-67F7D92D-1"
+      }
+    ]
+  },
+  "root_cause_analysis": {
+    "verdict": "CONFIRMED",
+    "root_causes": [
+      {
+        "id": "CLM-1",
+        "statement": "IAM policy revocation for service account sa-dbt-runner removed bigquery.jobs.create permission, causing SQL transform job to fail with 403 Access Denied",
+        "evidence_ids": [
+          "EV-INV-67F7D92D-1",
+          "EV-INV-67F7D92D-3",
+          "EV-INV-67F7D92D-6"
+        ],
+        "verified": true,
+        "verification_status": "VERIFIED",
+        "verification_notes": [
+          "Verified against 3 stored evidence record(s)."
+        ]
+      }
+    ],
+    "symptom_vs_actual_cause": "The incident was caused by an IAM policy revocation that removed the bigquery.jobs.create permission from service account sa-dbt-runner. This prevented the SQL transform job from creating BigQuery jobs, resulting in a 403 Access Denied error. The timeline shows the policy revocation occurred before 08:30, the last successful run was at 09:00, and the first failure occurred at 09:44. Multiple evidence streams (alert, run history, IAM events, pipeline logs) consistently point to this IAM policy change as the root cause. Hypothesis HYP-2 (config change) was ruled out by run history showing identical config version v42 succeeded in prior runs.",
+    "causal_chain": [
+      {
+        "source_component": "auth_iam",
+        "target_component": "sql_transform",
+        "mechanism": "Service account sa-dbt-runner denied bigquery.jobs.create permission",
+        "source_timestamp": "2026-12-20T08:30:00+00:00",
+        "target_timestamp": "2026-12-20T09:44:00+00:00",
+        "dependency_path": [],
+        "evidence_ids": [
+          "EV-INV-67F7D92D-1",
+          "EV-INV-67F7D92D-3",
+          "EV-INV-67F7D92D-6"
+        ],
+        "verified": false,
+        "verification_note": "Unverified causal link: no dependency path in platform graph"
+      }
+    ],
+    "confidence": {
+      "note": "Heuristic score based on evidence coverage and verification checks, not a calibrated probability.",
+      "level": "Low",
+      "score": 0.45,
+      "independent_sources_count": 3,
+      "direct_mechanism_found": true,
+      "contradictions_count": 0,
+      "alternatives_ruled_out": 0,
+      "refutation_checks_survived": 0,
+      "missing_data_penalties": 3,
+      "factors": [
+        "+0.25: 3 independent evidence sources",
+        "+0.25: Verified causal mechanism and claim citations",
+        "-0.20: 3 missing evidence item(s)"
+      ]
+    },
+    "competing_hypotheses": [],
+    "missing_evidence": [
+      {
+        "description": "Exact timestamp of IAM policy sync operation that caused the revocation",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Whether service account sa-dbt-runner is shared across other services beyond auth_iam and sql_transform",
+        "how_to_obtain": "Collect missing telemetry manually."
+      },
+      {
+        "description": "Full IAM policy binding audit for all service accounts in the pipeline",
+        "how_to_obtain": "Collect missing telemetry manually."
+      }
+    ],
+    "evidence_count": 15
+  },
+  "recommendation": {
+    "recommendation_id": "REC-INV-67F7D92D-V1",
+    "incident_id": "INC-9EF9DE86",
+    "investigation_id": "INV-67F7D92D",
+    "diagnosis_id": "RCA-INV-67F7D92D",
+    "version": 1,
+    "title": "IAM Policy Permission Restoration for sa-dbt-runner",
+    "summary": "Restore bigquery.jobs.create permission for service account sa-dbt-runner revoked by policy sync at 2026-12-20T09:40:00+00:00, causing SQL transform job failure with 403 Access Denied.",
+    "root_cause_addressed": "IAM policy revocation for service account sa-dbt-runner removed bigquery.jobs.create permission, causing SQL transform job to fail with 403 Access Denied",
+    "evidence_refs": [
+      "EV-INV-67F7D92D-6",
+      "EV-INV-67F7D92D-10",
+      "EV-INV-67F7D92D-11"
+    ],
+    "recommendation_type": "permission_correction",
+    "affected_components": [
+      "auth_iam",
+      "sql_transform",
+      "sql_transforms"
+    ],
+    "proposed_changes": [
+      {
+        "change_id": "CHG-001",
+        "file_or_config_ref": "iam_policy_sa-dbt-runner",
+        "change_type": "permission_grant",
+        "observed_content": "roles/bigquery.jobUser revoked by policy sync",
+        "proposed_content": "roles/bigquery.jobUser + bigquery.jobs.create",
+        "unified_diff": "PROPOSED CHANGE \u2014 NOT APPLIED\n--- a/iam_policy_sa-dbt-runner\n+++ b/iam_policy_sa-dbt-runner\n@@ -1 +1,2 @@\n-roles/bigquery.jobUser\n+roles/bigquery.jobUser\n+roles/bigquery.jobs.create\n",
+        "explanation": "Grant bigquery.jobs.create permission to sa-dbt-runner to restore SQL transform job functionality. The revocation was caused by policy sync at 2026-12-20T09:40:00+00:00 per EV-INV-67F7D92D-6.",
+        "preconditions": [
+          "IAM policy edit window available",
+          "sa-dbt-runner scope limited to sql_transform pipeline"
+        ],
+        "evidence_refs": [
+          "EV-INV-67F7D92D-6",
+          "EV-INV-67F7D92D-11"
+        ],
+        "is_conceptual": false,
+        "applied": false
+      }
+    ],
+    "prerequisites": [
+      "Verify sa-dbt-runner is not shared across services beyond auth_iam and sql_transform",
+      "Confirm policy sync mechanism to prevent future revocation"
+    ],
+    "recommended_steps": [
+      "1. Edit IAM policy for sa-dbt-runner to re-add bigquery.jobs.create",
+      "2. Trigger test run of logistics_daily_mart pipeline (run-112-105)",
+      "3. Validate dw.fact_deliveries write succeeds without 403 error"
+    ],
+    "alternatives": [
+      {
+        "alternative_id": "ALT-PERM-001",
+        "title": "Assign bigquery.admin role instead",
+        "description": "Assign bigquery.admin role to sa-dbt-runner instead of individual permissions for broader access.",
+        "recommendation_type": "permission_correction",
+        "expected_benefit": "Simpler single-role assignment; avoids granular permission management.",
+        "risk_level": "MEDIUM",
+        "affected_components": [
+          "auth_iam",
+          "sql_transform"
+        ],
+        "complexity": "LOW",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "Verify sa-dbt-runner does not need admin scope for other functions"
+        ],
+        "evidence_refs": [
+          "EV-INV-67F7D92D-6"
+        ],
+        "tradeoffs": "GRANTING bigquery.admin provides excessive privileges beyond bigquery.jobs.create; violates least-privilege principle; may enable unintended operations on datasets beyond dw.fact_deliveries.",
+        "uncertainties": [
+          "Whether sa-dbt-runner is shared across services beyond auth_iam and sql_transform"
+        ],
+        "is_preferred": false
+      },
+      {
+        "alternative_id": "ALT-PERM-002",
+        "title": "Investigate policy sync mechanism and prevent future revocation",
+        "description": "Root out the policy sync mechanism that revoked bigquery.jobs.create at 2026-12-20T09:40:00+00:00 and configure it to preserve required permissions.",
+        "recommendation_type": "more_investigation",
+        "expected_benefit": "Permanent fix; prevents recurrence of permission revocation; addresses root systemic cause.",
+        "risk_level": "LOW",
+        "affected_components": [
+          "auth_iam",
+          "delivery_dashboard",
+          "ingestion_service"
+        ],
+        "complexity": "HIGH",
+        "reversibility": "HIGH",
+        "prerequisites": [
+          "Identify policy sync source and schedule",
+          "Understand policy lifecycle management process"
+        ],
+        "evidence_refs": [
+          "EV-INV-67F7D92D-6",
+          "EV-INV-67F7D92D-7"
+        ],
+        "tradeoffs": "Requires investigation of opaque policy sync mechanism; may uncover broader permission governance issues; time-intensive before immediate fix.",
+        "uncertainties": [
+          "Exact timestamp of IAM policy sync operation that caused the revocation",
+          "Whether service account sa-dbt-runner is shared across other services beyond auth_iam and sql_transform"
+        ],
+        "is_preferred": true
+      }
+    ],
+    "selection_rationale": "Preferred alternative ALT-PERM-002 investigates the policy sync mechanism to prevent future revocations, while immediate permission restoration via ALT-PERM-001 (bigquery.jobs.create grant) addresses the active failure. Both are needed: immediate fix first, then systemic investigation.",
+    "risk_assessment": {
+      "overall_risk_level": "HIGH",
+      "rationale": "Permission restoration grants least-privilege access; alternative role assignment carries excess privileges; investigation is read-only until policy changes applied. [Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "permissions",
+          "description": "Granting bigquery.jobs.create may enable job creation beyond intended scope if sa-dbt-runner is shared.",
+          "potential_consequence": "Unauthorized job creation in BigQuery if sa-dbt-runner has broader scope.",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Verify sa-dbt-runner scope is limited to sql_transform pipeline; monitor job creation events post-fix.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-6"
+          ],
+          "uncertainty": "Whether sa-dbt-runner is shared across services beyond auth_iam and sql_transform"
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "policy_sync",
+          "description": "Policy sync may revoke the restored permission again.",
+          "potential_consequence": "Recurring 403 errors if policy sync mechanism is not addressed.",
+          "likelihood": "MEDIUM",
+          "severity": "HIGH",
+          "mitigation": "Investigate policy sync mechanism (ALT-PERM-002); add permission protection if possible.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-6",
+            "EV-INV-67F7D92D-7"
+          ],
+          "uncertainty": "Exact timestamp of IAM policy sync operation that caused the revocation"
+        }
+      ],
+      "remaining_uncertainty": "Whether sa-dbt-runner is shared across services beyond auth_iam and sql_transform; exact policy sync mechanism and schedule"
+    },
+    "impact_assessment": {
+      "summary": "Restoring bigquery.jobs.create permission resolves the 403 Access Denied error for SQL transform jobs.",
+      "directly_affected_components": [
+        "auth_iam",
+        "sql_transform",
+        "sql_transforms"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "dw.fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "sql_transform",
+          "category": "permission_denied",
+          "description": "SQL transform job failed with 403 Access Denied for sa-dbt-runner; pipeline run-112-104 failed with 0 rows processed.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-11",
+            "EV-INV-67F7D92D-15"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "sql_transform",
+          "category": "permission_restored",
+          "description": "logistics_daily_mart pipeline resumes successful runs; dw.fact_deliveries populated; downstream tracking_api and warehouse_deliveries receive data.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-11"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "auth_iam",
+          "category": "policy_sync_unknown",
+          "description": "Impact of policy sync mechanism on other service accounts and future permission stability is unknown.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-6"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "validation_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "pre_change_checks": [
+        "Verify sa-dbt-runner scope is limited to sql_transform pipeline",
+        "Confirm IAM policy edit window available"
+      ],
+      "steps": [
+        {
+          "step_id": "VALIDATE-001",
+          "description": "Run logistics_daily_mart pipeline test job",
+          "purpose": "Confirm bigquery.jobs.create permission is effective",
+          "expected_outcome": "Pipeline run succeeds; dw.fact_deliveries written; no 403 error",
+          "component": "sql_transform",
+          "evidence_or_rationale": "run-112-104 pattern: successful run produces rows_processed > 0"
+        }
+      ],
+      "metrics_to_monitor": [
+        "sql_transform_failure_count",
+        "tracking_api_error_rate"
+      ],
+      "data_quality_checks": [
+        "dw.fact_deliveries row count matches expected volume",
+        "schema compatibility of new data"
+      ],
+      "compatibility_checks": [
+        "Verify no other service accounts are impacted by policy sync changes"
+      ],
+      "downstream_verification": [
+        "Confirm tracking_api receives dw.fact_deliveries updates",
+        "Confirm warehouse_deliveries dashboard reflects new data"
+      ],
+      "success_criteria": [
+        "logistics_daily_mart pipeline run succeeds with rows_processed > 0",
+        "No 403 Access Denied errors in sql_transform logs",
+        "dw.fact_deliveries populated within expected SLA"
+      ],
+      "failure_criteria": [
+        "Pipeline run fails with 403 Access Denied",
+        "dw.fact_deliveries remains empty",
+        "sql_transform_failure_count increments"
+      ]
+    },
+    "rollback_plan": {
+      "status": "PROPOSED_NOT_EXECUTED",
+      "executed": false,
+      "reversible": "true",
+      "previous_known_good_state": "IAM policy with roles/bigquery.jobUser only (before bigquery.jobs.create addition)",
+      "triggers": [
+        "sql_transform job fails with 403 Access Denied after fix",
+        "dw.fact_deliveries data corruption detected"
+      ],
+      "prerequisites": [
+        "Snapshot current IAM policy state before modification",
+        "Identify rollback window for policy revert"
+      ],
+      "steps": [
+        "1. Revert IAM policy to previous state (roles/bigquery.jobUser only)",
+        "2. Trigger re-run of failed pipeline runs to confirm recurrence",
+        "3. Validate root cause re-emerges (403 Access Denied)"
+      ],
+      "data_recovery_considerations": [
+        "No data loss expected; pipeline reprocesses on permission restore"
+      ],
+      "dependency_considerations": [
+        "Verify no other services depend on sa-dbt-runner having bigquery.jobs.create beyond sql_transform"
+      ],
+      "post_rollback_validation": [
+        "Confirm 403 Access Denied returns after policy revert",
+        "Validate pipeline run-112-104 fails as before"
+      ],
+      "rollback_risks": [
+        "If policy sync mechanism is active, reverted permission may be revoked again immediately",
+        "Downstream pipelines may have processed partial data during the fix window"
+      ],
+      "unsafe_conditions": [
+        "Rollback without understanding policy sync mechanism may leave system in unstable state",
+        "Reverting permission without addressing root cause may cause repeated outages"
+      ],
+      "missing_information": [
+        "Exact timestamp of IAM policy sync operation that caused the revocation",
+        "Whether service account sa-dbt-runner is shared across other services beyond auth_iam and sql_transform",
+        "Full IAM policy binding audit for all service accounts in the pipeline"
+      ]
+    },
+    "assumptions": [
+      "sa-dbt-runner is primarily used by sql_transform pipeline",
+      "IAM policy edit can be performed without broader service disruption"
+    ],
+    "missing_information": [
+      "Exact timestamp of IAM policy sync operation that caused the revocation",
+      "Whether service account sa-dbt-runner is shared across other services beyond auth_iam and sql_transform",
+      "Full IAM policy binding audit for all service accounts in the pipeline"
+    ],
+    "confidence": 0.45,
+    "confidence_note": "Heuristic grounding score based on evidence verification, not a production success probability.",
+    "limitations": [
+      "Confidence score 0.45 reflects unverified causal link: no dependency path in platform graph",
+      "Missing evidence on policy sync mechanism and service account sharing limits remediation certainty"
+    ],
+    "verification": {
+      "status": "VERIFIED_REFERENCES",
+      "checks": [
+        {
+          "check_name": "evidence_ids_valid",
+          "passed": true,
+          "detail": "All 4 cited evidence ID(s) exist in INV-67F7D92D.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_files_grounded",
+          "passed": true,
+          "detail": "All referenced files exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "referenced_commits_grounded",
+          "passed": true,
+          "detail": "All referenced commits exist in retrieved evidence.",
+          "deterministic": true
+        },
+        {
+          "check_name": "addresses_diagnosed_root_cause",
+          "passed": true,
+          "detail": "Root cause linkage present.",
+          "deterministic": true
+        },
+        {
+          "check_name": "affected_components_listed",
+          "passed": true,
+          "detail": "3 affected component(s) listed.",
+          "deterministic": true
+        },
+        {
+          "check_name": "risk_assessment_present",
+          "passed": true,
+          "detail": "Overall risk=HIGH, items=2.",
+          "deterministic": true
+        },
+        {
+          "check_name": "impact_assessment_present",
+          "passed": true,
+          "detail": "Observed=1, Predicted=1.",
+          "deterministic": true
+        },
+        {
+          "check_name": "validation_plan_present_not_executed",
+          "passed": true,
+          "detail": "Validation steps=1, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "rollback_plan_present_not_executed",
+          "passed": true,
+          "detail": "Rollback triggers=2, steps=3, executed=False.",
+          "deterministic": true
+        },
+        {
+          "check_name": "execution_disabled",
+          "passed": true,
+          "detail": "execution_allowed=False and applied=False on all proposed changes.",
+          "deterministic": true
+        },
+        {
+          "check_name": "secrets_and_pii_redacted",
+          "passed": true,
+          "detail": "No unredacted secrets/PII detected.",
+          "deterministic": true
+        }
+      ],
+      "invalid_evidence_refs": [],
+      "invalid_file_refs": [],
+      "invalid_commit_refs": [],
+      "warnings": [
+        "Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH."
+      ],
+      "note": "Deterministic verification confirms reference grounding and structural completeness, not that the recommended change has been tested or executed in production."
+    },
+    "execution_allowed": false,
+    "created_at": "2026-12-29T17:03:26.947817Z"
+  },
+  "risk_and_impact": {
+    "risk_assessment": {
+      "overall_risk_level": "HIGH",
+      "rationale": "Permission restoration grants least-privilege access; alternative role assignment carries excess privileges; investigation is read-only until policy changes applied. [Deterministically escalated overall risk from LOW to HIGH because an individual risk item is classified HIGH.]",
+      "risks": [
+        {
+          "risk_id": "RISK-001",
+          "category": "permissions",
+          "description": "Granting bigquery.jobs.create may enable job creation beyond intended scope if sa-dbt-runner is shared.",
+          "potential_consequence": "Unauthorized job creation in BigQuery if sa-dbt-runner has broader scope.",
+          "likelihood": "LOW",
+          "severity": "MEDIUM",
+          "mitigation": "Verify sa-dbt-runner scope is limited to sql_transform pipeline; monitor job creation events post-fix.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-6"
+          ],
+          "uncertainty": "Whether sa-dbt-runner is shared across services beyond auth_iam and sql_transform"
+        },
+        {
+          "risk_id": "RISK-002",
+          "category": "policy_sync",
+          "description": "Policy sync may revoke the restored permission again.",
+          "potential_consequence": "Recurring 403 errors if policy sync mechanism is not addressed.",
+          "likelihood": "MEDIUM",
+          "severity": "HIGH",
+          "mitigation": "Investigate policy sync mechanism (ALT-PERM-002); add permission protection if possible.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-6",
+            "EV-INV-67F7D92D-7"
+          ],
+          "uncertainty": "Exact timestamp of IAM policy sync operation that caused the revocation"
+        }
+      ],
+      "remaining_uncertainty": "Whether sa-dbt-runner is shared across services beyond auth_iam and sql_transform; exact policy sync mechanism and schedule"
+    },
+    "impact_assessment": {
+      "summary": "Restoring bigquery.jobs.create permission resolves the 403 Access Denied error for SQL transform jobs.",
+      "directly_affected_components": [
+        "auth_iam",
+        "sql_transform",
+        "sql_transforms"
+      ],
+      "downstream_pipelines": [
+        "logistics_daily_mart"
+      ],
+      "dependent_services": [
+        "tracking_api",
+        "warehouse_deliveries"
+      ],
+      "affected_data_products": [
+        "dw.fact_deliveries"
+      ],
+      "observed_incident_impact": [
+        {
+          "component": "sql_transform",
+          "category": "permission_denied",
+          "description": "SQL transform job failed with 403 Access Denied for sa-dbt-runner; pipeline run-112-104 failed with 0 rows processed.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-11",
+            "EV-INV-67F7D92D-15"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "predicted_remediation_impact": [
+        {
+          "component": "sql_transform",
+          "category": "permission_restored",
+          "description": "logistics_daily_mart pipeline resumes successful runs; dw.fact_deliveries populated; downstream tracking_api and warehouse_deliveries receive data.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-11"
+          ],
+          "is_assumption": false
+        }
+      ],
+      "unknown_impact": [
+        {
+          "component": "auth_iam",
+          "category": "policy_sync_unknown",
+          "description": "Impact of policy sync mechanism on other service accounts and future permission stability is unknown.",
+          "evidence_refs": [
+            "EV-INV-67F7D92D-6"
+          ],
+          "is_assumption": false
+        }
+      ]
+    },
+    "blast_radius": [
+      "auth_iam",
+      "delivery_dashboard",
+      "ingestion_service",
+      "raw_shipments",
+      "sql_transforms",
+      "tracking_api",
+      "warehouse_deliveries"
+    ]
+  },
+  "validation_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "pre_change_checks": [
+      "Verify sa-dbt-runner scope is limited to sql_transform pipeline",
+      "Confirm IAM policy edit window available"
+    ],
+    "steps": [
+      {
+        "step_id": "VALIDATE-001",
+        "description": "Run logistics_daily_mart pipeline test job",
+        "purpose": "Confirm bigquery.jobs.create permission is effective",
+        "expected_outcome": "Pipeline run succeeds; dw.fact_deliveries written; no 403 error",
+        "component": "sql_transform",
+        "evidence_or_rationale": "run-112-104 pattern: successful run produces rows_processed > 0"
+      }
+    ],
+    "metrics_to_monitor": [
+      "sql_transform_failure_count",
+      "tracking_api_error_rate"
+    ],
+    "data_quality_checks": [
+      "dw.fact_deliveries row count matches expected volume",
+      "schema compatibility of new data"
+    ],
+    "compatibility_checks": [
+      "Verify no other service accounts are impacted by policy sync changes"
+    ],
+    "downstream_verification": [
+      "Confirm tracking_api receives dw.fact_deliveries updates",
+      "Confirm warehouse_deliveries dashboard reflects new data"
+    ],
+    "success_criteria": [
+      "logistics_daily_mart pipeline run succeeds with rows_processed > 0",
+      "No 403 Access Denied errors in sql_transform logs",
+      "dw.fact_deliveries populated within expected SLA"
+    ],
+    "failure_criteria": [
+      "Pipeline run fails with 403 Access Denied",
+      "dw.fact_deliveries remains empty",
+      "sql_transform_failure_count increments"
+    ]
+  },
+  "rollback_plan": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "executed": false,
+    "reversible": "true",
+    "previous_known_good_state": "IAM policy with roles/bigquery.jobUser only (before bigquery.jobs.create addition)",
+    "triggers": [
+      "sql_transform job fails with 403 Access Denied after fix",
+      "dw.fact_deliveries data corruption detected"
+    ],
+    "prerequisites": [
+      "Snapshot current IAM policy state before modification",
+      "Identify rollback window for policy revert"
+    ],
+    "steps": [
+      "1. Revert IAM policy to previous state (roles/bigquery.jobUser only)",
+      "2. Trigger re-run of failed pipeline runs to confirm recurrence",
+      "3. Validate root cause re-emerges (403 Access Denied)"
+    ],
+    "data_recovery_considerations": [
+      "No data loss expected; pipeline reprocesses on permission restore"
+    ],
+    "dependency_considerations": [
+      "Verify no other services depend on sa-dbt-runner having bigquery.jobs.create beyond sql_transform"
+    ],
+    "post_rollback_validation": [
+      "Confirm 403 Access Denied returns after policy revert",
+      "Validate pipeline run-112-104 fails as before"
+    ],
+    "rollback_risks": [
+      "If policy sync mechanism is active, reverted permission may be revoked again immediately",
+      "Downstream pipelines may have processed partial data during the fix window"
+    ],
+    "unsafe_conditions": [
+      "Rollback without understanding policy sync mechanism may leave system in unstable state",
+      "Reverting permission without addressing root cause may cause repeated outages"
+    ],
+    "missing_information": [
+      "Exact timestamp of IAM policy sync operation that caused the revocation",
+      "Whether service account sa-dbt-runner is shared across other services beyond auth_iam and sql_transform",
+      "Full IAM policy binding audit for all service accounts in the pipeline"
+    ]
+  },
+  "safety_and_audit": {
+    "read_only_confirmed": true,
+    "changes_applied": false,
+    "execution_allowed": false,
+    "approval_gate_enforced": true,
+    "model_name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "prompt_version": "crewai-v1.0",
+    "config_hash": "1802dee637bb",
+    "replay_mode": false,
+    "tokens_used": 159116,
+    "stage_tokens": {
+      "OBSERVE & DETECT": 14663,
+      "INVESTIGATE": 52993,
+      "DIAGNOSE": 82387,
+      "RECOMMEND": 9073
+    },
+    "tool_calls": 15,
+    "evidence_provenance_count": 15,
+    "remediation_verification_status": "VERIFIED_REFERENCES",
+    "agents_executed": [
+      {
+        "agent_name": "OBSERVE & DETECT",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "read_alerts",
+          "query_metrics",
+          "get_run_history",
+          "search_pipeline_logs",
+          "search_application_logs"
+        ],
+        "output_summary": "REAL_INCIDENT | SEV2 | domain=auth_connectivity | first=auth_iam"
+      },
+      {
+        "agent_name": "INVESTIGATE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_iam_and_connectivity_events",
+          "get_git_history",
+          "diff_config",
+          "get_dependencies",
+          "read_sql_transform",
+          "compare_runs",
+          "get_api_dependency_stats"
+        ],
+        "output_summary": "Evaluated 3 hypotheses across 12 evidence items."
+      },
+      {
+        "agent_name": "DIAGNOSE",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [
+          "get_platform_status",
+          "search_pipeline_logs",
+          "search_pipeline_logs"
+        ],
+        "output_summary": "Status=CONFIRMED | conf=0.45 | needs_more=False | retries=0 | dedup=0 | diag_tokens=82387"
+      },
+      {
+        "agent_name": "RECOMMEND",
+        "cycle": 1,
+        "status": "COMPLETED",
+        "tools_called": [],
+        "output_summary": "permission_correction | verification=VERIFIED_REFERENCES | risk=HIGH | tokens=9073"
+      }
+    ]
+  },
+  "human_decisions": [],
+  "latest_decision": null,
+  "changes_applied": false,
+  "execution_allowed": false,
+  "disclaimer": "TRACEON recommends. Engineers decide. No changes are applied.",
+  "created_at": "2026-12-29T17:03:27.064459Z"
+}

@@ -115,28 +115,28 @@
   "hypotheses": [
     {
       "id": "HYP-1",
-      "statement": "Increased batch size in config v43 caused memory exhaustion in ingestion pods, triggering OOMKilled. The config change from batch_size 5000 to 500000 between runs increased data per processing cycle beyond the 2Gi memory limit.",
-      "failure_class": "data_pipeline",
-      "status": "TESTING",
-      "score": 0.75,
+      "statement": "Schema version change from v12 to v13 in run-116-104 introduced incompatible SQL transform logic causing FLOAT64/STRING type mismatch on weight_kg column",
+      "failure_class": "sql_transform",
+      "status": "SUPPORTED",
+      "score": 0.85,
       "supporting_evidence_ids": [],
       "contradicting_evidence_ids": []
     },
     {
       "id": "HYP-2",
-      "statement": "Upstream source data volume spike caused memory exhaustion. A surge in shipment events volume overwhelmed the ingestion pipeline's processing capacity, causing OOM before the config change could be the primary factor.",
-      "failure_class": "data_pipeline",
-      "status": "PROPOSED",
+      "statement": "Upstream data quality issue: weight_kg column in raw.shipments_events contains STRING values for recent shipments, causing FLOAT64/STRING signature error in SQL transform",
+      "failure_class": "data_quality",
+      "status": "TESTING",
       "score": 0.6,
       "supporting_evidence_ids": [],
       "contradicting_evidence_ids": []
     },
     {
       "id": "HYP-3",
-      "statement": "GCP platform resource constraint or node-level OOM event affecting ingestion pods, independent of application code or config changes. The pod may have been scheduled on a resource-constrained node or experienced underlying infrastructure memory pressure.",
+      "statement": "Git commit b4e5f6a introduced a configuration or code change that indirectly affected SQL transform schema handling, despite appearing as a style formatting change in ingestion constants",
       "failure_class": "unknown",
-      "status": "PROPOSED",
-      "score": 0.45,
+      "status": "REJECTED",
+      "score": 0.4,
       "supporting_evidence_ids": [],
       "contradicting_evidence_ids": []
     }
