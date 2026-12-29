@@ -4,9 +4,9 @@ Generated directly from persisted SQLite investigation records via the live back
 
 | Investigation ID | Incident ID | Bundle ID | State | Verdict | Package ID | Rec Type | Risk | Tokens | Tools | Artifacts |
 |---|---|---|---|---|---|---|---|---:|---:|---|
-| `INV-113F24DB` | `INC-050652EE` | `bundle-held-out-2-116` | `PLAN` | — | — | — | — | 0 | 0 | *Not exported: No approval package available (HTTP 404).* |
+| `INV-113F24DB` | `INC-050652EE` | `bundle-held-out-2-116` | `AWAITING_HUMAN_APPROVAL` | `CONFIRMED` | `PKG-INV-113F24DB-V1-D63C` | `sql_transform_correction` | `MEDIUM` | 162,659 | 14 | [pkg.json](INV-113F24DB/approval_package.json), [pkg.md](INV-113F24DB/approval_package.md), [trace.json](INV-113F24DB/trace.json), [trace.md](INV-113F24DB/trace.md), [usage.json](INV-113F24DB/usage.json) |
 | `INV-32ECC0F8` | `INC-26F340A0` | `bundle-held-out-2-116` | `AWAITING_HUMAN_APPROVAL` | `CONFIRMED` | `PKG-INV-32ECC0F8-V1-05EC` | `sql_transform_correction` | `MEDIUM` | 159,771 | 15 | [pkg.json](INV-32ECC0F8/approval_package.json), [pkg.md](INV-32ECC0F8/approval_package.md), [trace.json](INV-32ECC0F8/trace.json), [trace.md](INV-32ECC0F8/trace.md), [usage.json](INV-32ECC0F8/usage.json) |
-| `INV-F2D70DF8` | `INC-E93268E4` | `bundle-held-out-2-116` | `PLAN` | — | — | — | — | 0 | 0 | *Not exported: No approval package available (HTTP 404).* |
+| `INV-F2D70DF8` | `INC-E93268E4` | `bundle-held-out-2-116` | `PLAN` | — | — | — | — | 0 | 0 | *Not exported: Investigation in state 'PLAN' (no completed approval package).* |
 | `INV-A1224545` | `INC-B43F74BC` | `bundle-held-out-2-116` | `FAILED` | — | — | — | — | 0 | 0 | *Not exported: 1 validation error for DiagnoseOutput
 investigation_request.cycle_number
   Input should be greater than or equal to 1 [type=greater_than_equal, input_value=0, input_type=int]

@@ -1,16 +1,28 @@
 {
   "total_investigations": 25,
-  "exported_count": 20,
+  "exported_count": 21,
   "entries": [
     {
       "investigation_id": "INV-113F24DB",
       "incident_id": "INC-050652EE",
       "bundle_id": "bundle-held-out-2-116",
-      "state": "PLAN",
-      "verdict": null,
+      "state": "AWAITING_HUMAN_APPROVAL",
+      "verdict": "CONFIRMED",
+      "package_id": "PKG-INV-113F24DB-V1-D63C",
+      "recommendation_type": "sql_transform_correction",
+      "overall_risk": "MEDIUM",
+      "total_tokens": 162659,
+      "tool_calls": 14,
+      "llm_calls": 4,
       "replay_mode": false,
-      "exported": false,
-      "reason": "No approval package available (HTTP 404)."
+      "exported": true,
+      "files": {
+        "approval_package_json": "INV-113F24DB/approval_package.json",
+        "approval_package_md": "INV-113F24DB/approval_package.md",
+        "trace_json": "INV-113F24DB/trace.json",
+        "trace_md": "INV-113F24DB/trace.md",
+        "usage_json": "INV-113F24DB/usage.json"
+      }
     },
     {
       "investigation_id": "INV-32ECC0F8",
@@ -42,7 +54,7 @@
       "verdict": null,
       "replay_mode": false,
       "exported": false,
-      "reason": "No approval package available (HTTP 404)."
+      "reason": "Investigation in state 'PLAN' (no completed approval package)."
     },
     {
       "investigation_id": "INV-A1224545",

@@ -115,7 +115,7 @@
   "hypotheses": [
     {
       "id": "HYP-1",
-      "statement": "Schema version v13 introduced a type contract mismatch in the SQL transform where weight_kg column became STRING instead of FLOAT64, causing the FLOAT64/STRING signature error in the SAFE_DIVIDE operation.",
+      "statement": "Schema version drift in SQL transform layer (v12 -> v13) introduced incompatible FLOAT64/STRING type mismatch on weight_kg column, causing pipeline failure.",
       "failure_class": "sql_transform",
       "status": "SUPPORTED",
       "score": 0.85,
@@ -124,19 +124,19 @@
     },
     {
       "id": "HYP-2",
-      "statement": "Upstream data quality issue where weight_kg values in raw.shipments_events are now STRING type (e.g., empty strings, nulls, or text labels) that were previously FLOAT64, causing the transform to fail on type coercion.",
+      "statement": "Upstream data type change in raw.shipments_events.weight_kg from FLOAT64 to STRING caused the SQL transform signature error, independent of schema version change.",
       "failure_class": "sql_transform",
       "status": "TESTING",
-      "score": 0.65,
+      "score": 0.45,
       "supporting_evidence_ids": [],
       "contradicting_evidence_ids": []
     },
     {
       "id": "HYP-3",
-      "statement": "Pipeline configuration or dependency change altered the execution order or caching behavior, causing run-116-104 to execute with incompatible SQL transform logic against the existing raw data schema, rather than a pure type mismatch in the data itself.",
+      "statement": "Pipeline configuration or dependency change altered execution environment (e.g., Python runtime version, library versions) causing implicit type coercion failure in SQL transform, not related to source schema or data type.",
       "failure_class": "unknown",
-      "status": "UNRESOLVED",
-      "score": 0.4,
+      "status": "REJECTED",
+      "score": 0.25,
       "supporting_evidence_ids": [],
       "contradicting_evidence_ids": []
     }
