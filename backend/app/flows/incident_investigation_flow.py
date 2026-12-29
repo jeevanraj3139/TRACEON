@@ -386,11 +386,23 @@ class IncidentInvestigationFlow(Flow[IncidentFlowState]):
             self.state.investigation = inv_out
 
             # Persist hypotheses cleanly without overwriting previous evidence
+            import re as _re
+
+            def _extract_ev_id(raw: str) -> str:
+                m = _re.match(r"^\s*(EV-[A-Za-z0-9-]+)", str(raw))
+                return m.group(1) if m else str(raw).strip()
+
             existing_hyps = {h.id: h for h in self.repo.list_hypotheses(self.investigation.id)}
             for h_draft in inv_out.hypotheses:
                 mapped_status = _map_hyp_status(h_draft.status)
-                supp = [eid for eid in h_draft.supporting_evidence if eid in self.runtime.all_evidence]
-                contr = [eid for eid in h_draft.contradicting_evidence if eid in self.runtime.all_evidence]
+                supp = list(dict.fromkeys(
+                    eid for raw in h_draft.supporting_evidence
+                    if (eid := _extract_ev_id(raw)) in self.runtime.all_evidence
+                ))
+                contr = list(dict.fromkeys(
+                    eid for raw in h_draft.contradicting_evidence
+                    if (eid := _extract_ev_id(raw)) in self.runtime.all_evidence
+                ))
                 prev = existing_hyps.get(h_draft.hypothesis_id)
                 history = list(prev.status_history) if prev else []
                 if not prev or prev.status != mapped_status:

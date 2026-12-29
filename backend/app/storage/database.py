@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS evidence (
 );
 
 CREATE TABLE IF NOT EXISTS hypotheses (
-    id TEXT PRIMARY KEY,
+    id TEXT NOT NULL,
     investigation_id TEXT NOT NULL,
     statement TEXT NOT NULL,
     failure_class TEXT NOT NULL,
@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS hypotheses (
     status_history TEXT NOT NULL,
     challenge_run INTEGER NOT NULL DEFAULT 0,
     challenge_survived INTEGER,
+    PRIMARY KEY (investigation_id, id),
     FOREIGN KEY (investigation_id) REFERENCES investigations(id)
 );
 
@@ -203,6 +204,56 @@ class Database:
     def _init_schema(self) -> None:
         with self.connect() as conn:
             conn.executescript(SCHEMA_SQL)
+            self._migrate_hypotheses_composite_pk(conn)
+
+    def _migrate_hypotheses_composite_pk(self, conn: sqlite3.Connection) -> None:
+        """Non-destructively migrate legacy hypotheses(id PRIMARY KEY) to PRIMARY KEY(investigation_id, id).
+
+        Previously, generic IDs like HYP-1/HYP-2/HYP-3 collided across investigations on ON CONFLICT(id).
+        """
+        cols = conn.execute("PRAGMA table_info(hypotheses)").fetchall()
+        pk_cols = [r["name"] for r in sorted(cols, key=lambda r: r["pk"]) if r["pk"] > 0]
+        if pk_cols == ["investigation_id", "id"]:
+            return
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS hypotheses_new (
+                id TEXT NOT NULL,
+                investigation_id TEXT NOT NULL,
+                statement TEXT NOT NULL,
+                failure_class TEXT NOT NULL,
+                component TEXT NOT NULL,
+                confirming_predictions TEXT NOT NULL,
+                refuting_predictions TEXT NOT NULL,
+                supporting_evidence_ids TEXT NOT NULL,
+                contradicting_evidence_ids TEXT NOT NULL,
+                neutral_evidence_ids TEXT NOT NULL,
+                evidence_links TEXT NOT NULL,
+                status TEXT NOT NULL,
+                score REAL NOT NULL,
+                status_history TEXT NOT NULL,
+                challenge_run INTEGER NOT NULL DEFAULT 0,
+                challenge_survived INTEGER,
+                PRIMARY KEY (investigation_id, id),
+                FOREIGN KEY (investigation_id) REFERENCES investigations(id)
+            );
+            INSERT OR IGNORE INTO hypotheses_new (
+                id, investigation_id, statement, failure_class, component,
+                confirming_predictions, refuting_predictions, supporting_evidence_ids,
+                contradicting_evidence_ids, neutral_evidence_ids, evidence_links,
+                status, score, status_history, challenge_run, challenge_survived
+            )
+            SELECT
+                id, investigation_id, statement, failure_class, component,
+                confirming_predictions, refuting_predictions, supporting_evidence_ids,
+                contradicting_evidence_ids, neutral_evidence_ids, evidence_links,
+                status, score, status_history, challenge_run, challenge_survived
+            FROM hypotheses;
+            DROP TABLE hypotheses;
+            ALTER TABLE hypotheses_new RENAME TO hypotheses;
+            CREATE INDEX IF NOT EXISTS idx_hypotheses_inv ON hypotheses(investigation_id);
+            """
+        )
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:

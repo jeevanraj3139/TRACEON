@@ -260,7 +260,7 @@ class Repository:
                     contradicting_evidence_ids, neutral_evidence_ids, evidence_links,
                     status, score, status_history, challenge_run, challenge_survived
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET
+                ON CONFLICT(investigation_id, id) DO UPDATE SET
                     statement=excluded.statement,
                     failure_class=excluded.failure_class,
                     component=excluded.component,
